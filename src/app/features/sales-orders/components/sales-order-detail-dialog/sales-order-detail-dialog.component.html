@@ -77,6 +77,22 @@
         }
         <h2 class="dialog-header__folio">#{{ order()!.folio || order()!.id.substring(0, 8) }}</h2>
         @if (order()!.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
+        <!-- Relación por faltante (verificación de Mesa de Control) -->
+        @if (backorderLinks()?.parent; as parent) {
+          <button type="button" class="backorder-tag" title="Esta orden lleva lo que faltó en la original" (click)="openRelatedOrder(parent.id)">
+            Faltante de {{ parent.folio }}
+          </button>
+        }
+        @for (child of backorderLinks()?.children ?? []; track child.id) {
+          <button type="button" class="backorder-tag backorder-tag--child" [title]="'Lo que faltó se va en ' + child.folio + ' (' + child.general_status + ')'" (click)="openRelatedOrder(child.id)">
+            Faltante en {{ child.folio }}
+          </button>
+        }
+        @if (canHoldStock()) {
+          <button type="button" class="backorder-tag backorder-tag--action" [disabled]="holdingStock()" title="Apartar inventario ahora; si alcanza todo, pasa a Mesa de Control" (click)="holdStock()">
+            {{ holdingStock() ? 'Apartando…' : 'Reservar ahora' }}
+          </button>
+        }
         <app-sales-order-subscription-link [orderId]="order()!.id" />
       </div>
       @if (isCompact()) {

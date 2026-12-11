@@ -93,6 +93,23 @@ export class WarehouseControlService {
       .pipe(map((raw) => this.normalizeJob(this.unwrapRecord(raw))));
   }
 
+  /** Verificación con faltante: además del pedido, regresa la orden nueva creada con lo que no había. */
+  corroborateWithShortage(
+    jobId: string,
+    payload: CorroboratePayload,
+  ): Observable<{ backorder: { id: string; folio: string } | null; originalCancelled: boolean }> {
+    return this.http.post<unknown>(`${this.baseUrl}/${jobId}/corroborate`, payload).pipe(
+      map((raw) => {
+        const row = this.unwrapRecord(raw) as Record<string, unknown>;
+        const backorder = row?.['backorder'] as { id?: string; folio?: string } | undefined;
+        return {
+          backorder: backorder?.id ? { id: String(backorder.id), folio: String(backorder.folio ?? '') } : null,
+          originalCancelled: row?.['original_cancelled'] === true,
+        };
+      }),
+    );
+  }
+
   /** Verificación de tarima: regresa la tarea a su almacén con los productos marcados. */
   returnTask(
     jobId: string,
@@ -534,6 +551,8 @@ export class WarehouseControlService {
       ),
       warehouse_id: row['warehouse_id'] != null ? String(row['warehouse_id']) : undefined,
       warehouse_name: row['warehouse_name'] != null ? String(row['warehouse_name']) : undefined,
+      sales_order_detail_id:
+        row['sales_order_detail_id'] != null ? String(row['sales_order_detail_id']) : undefined,
       weighed: row['weighed'] === true,
       verify_issue: (row['verify_issue'] as VerifyIssue | null) ?? null,
     };

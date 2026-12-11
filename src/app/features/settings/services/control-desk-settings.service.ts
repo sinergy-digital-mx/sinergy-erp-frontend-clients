@@ -38,6 +38,7 @@ export class ControlDeskSettingsService {
       confirm_assembly_start: data['confirm_assembly_start'] === true,
       storage_positions: data['storage_positions'] === true,
       realtime: data['realtime'] === true,
+      backorder_on_shortage: data['backorder_on_shortage'] === true,
     };
   }
 }

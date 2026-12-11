@@ -50,6 +50,11 @@ export class ControlDeskProcessSettingsComponent implements OnInit {
       label: 'Tiempo real',
       hint: 'La mesa y los almacenes se actualizan solos.',
     },
+    {
+      key: 'backorder_on_shortage',
+      label: 'Faltantes en otra orden',
+      hint: 'Si al verificar falta producto, lo que no había pasa a una orden nueva relacionada que se aparta sola cuando llega inventario.',
+    },
   ];
 
   readonly settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });

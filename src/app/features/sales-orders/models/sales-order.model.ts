@@ -651,6 +651,31 @@ export interface SalesOrderDetailPayload {
   applied_line_discounts?: SalesOrderAppliedProductDiscount[];
   applied_global_discount?: SalesOrderAppliedGlobalDiscount | null;
   shipping?: SalesOrderShippingInfo;
+  /** Relación por faltante (verificación de Mesa de Control). */
+  backorder_links?: SalesOrderBackorderLinks;
+}
+
+export interface SalesOrderLinkRef {
+  id: string;
+  folio: string;
+  general_status: string;
+}
+
+/** De qué orden salió esta por faltante y qué órdenes salieron de ella. */
+export interface SalesOrderBackorderLinks {
+  parent: SalesOrderLinkRef | null;
+  children: SalesOrderLinkRef[];
+}
+
+/** Orden por faltante que espera inventario (aviso en la lista). */
+export interface WaitingBackorder {
+  id: string;
+  folio: string;
+  general_status: string;
+  expected_delivery_date: string | null;
+  backorder_of_id: string | null;
+  backorder_of_folio: string | null;
+  customer_name: string;
 }
 
 export function normalizeSalesOrderDiscountSummary(raw: unknown): SalesOrderDiscountSummary | null {

@@ -13,6 +13,7 @@ import {
   PaginatedResponse,
   SalesOrderFormData,
   SalesOrderProductsSummaryParams,
+  WaitingBackorder,
   SalesOrderDetailPayload,
   SalesOrderDetailResponse,
   RegenerateSalesDocumentResponse,
@@ -724,6 +725,29 @@ export class SalesOrderService {
   /**
    * Cancela la OV, libera lotes asignados y pasa a Cancelada.
    */
+  /** «Reservar ahora»: aparta lo que haya; si alcanza todo, pasa a Reservada y entra a Mesa de Control. */
+  holdStock(id: string): Observable<{ folio: string; general_status: string; fully_held: boolean }> {
+    return this.http
+      .post<{ folio: string; general_status: string; fully_held: boolean }>(`${this.baseUrl}/${id}/hold-stock`, {})
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /** Órdenes por faltante que esperan inventario. */
+  getWaitingBackorders(): Observable<{ count: number; items: WaitingBackorder[] }> {
+    return this.http
+      .get<{ count?: number; items?: WaitingBackorder[]; data?: { count?: number; items?: WaitingBackorder[] } }>(
+        `${this.baseUrl}/backorders/waiting`,
+      )
+      .pipe(
+        map((raw) => {
+          const source = raw?.data ?? raw;
+          const items = source?.items ?? [];
+          return { count: Number(source?.count ?? items.length) || 0, items };
+        }),
+        catchError((error) => this.handleError(error)),
+      );
+  }
+
   cancelOrder(id: string): Observable<void> {
     return this.http.post<unknown>(`${this.baseUrl}/${id}/cancel`, {}).pipe(
       map(() => undefined),

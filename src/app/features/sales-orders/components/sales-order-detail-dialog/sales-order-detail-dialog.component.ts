@@ -32,6 +32,7 @@ import {
   SalesOrderDocument,
   SalesOrderInvoice,
   SalesOrderLineItem,
+  SalesOrderBackorderLinks,
   SalesOrderShippingInfo,
   TicketReciboResponse,
   isForShippingFlag,
@@ -219,6 +220,9 @@ export class SalesOrderDetailDialogComponent {
   documents = signal<SalesOrderDocument[]>([]);
   posCollection = signal<PosSaleCollection | null>(null);
   shippingInfo = signal<SalesOrderShippingInfo | null>(null);
+  /** Relación por faltante: «Faltante de OSV-x» / «Faltante en OSV-y». */
+  backorderLinks = signal<SalesOrderBackorderLinks | null>(null);
+  holdingStock = signal(false);
   loading = signal(true);
   shippingSaving = signal(false);
   refreshing = signal(false);
@@ -422,6 +426,37 @@ export class SalesOrderDetailDialogComponent {
       });
   }
 
+  /** Abre en este mismo diálogo la orden relacionada por faltante. */
+  openRelatedOrder(orderId: string): void {
+    this.data.orderId = orderId;
+    this.activeTabIndex.set(0);
+    this.loadOrder();
+  }
+
+  /** Creada que pasa por Mesa de Control: se puede intentar apartar ya. */
+  canHoldStock(): boolean {
+    const order = this.order();
+    return !!order && order.general_status === 'Creada' && !!order.requires_selection_assembly;
+  }
+
+  holdStock(): void {
+    const order = this.order();
+    if (!order || this.holdingStock()) return;
+    this.holdingStock.set(true);
+    this.salesOrderService.holdStock(order.id).subscribe({
+      next: (result) => {
+        this.holdingStock.set(false);
+        if (result.fully_held) this.toast.success(`${result.folio} quedó Reservada y pasó a Mesa de Control.`);
+        else this.toast.info('Todavía no alcanza el inventario: se apartó lo que había.');
+        this.loadOrder(true);
+      },
+      error: (error: { message?: string }) => {
+        this.holdingStock.set(false);
+        this.toast.error(error?.message || 'No se pudo apartar el inventario.');
+      },
+    });
+  }
+
   /** Abre la orden recién clonada en este mismo diálogo. */
   onOrderCloned(newOrderId: string): void {
     this.data.orderId = newOrderId;
@@ -514,6 +549,7 @@ export class SalesOrderDetailDialogComponent {
         this.shippingInfo.set(
           payload?.shipping ?? payload?.header?.shipping ?? null
         );
+        this.backorderLinks.set(payload?.backorder_links ?? null);
         this.loading.set(false);
         this.refreshing.set(false);
         this.loadInvoiceSummaryIfAllowed();

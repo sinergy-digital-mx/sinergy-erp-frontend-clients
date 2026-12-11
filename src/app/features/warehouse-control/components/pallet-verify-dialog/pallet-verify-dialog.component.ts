@@ -74,6 +74,55 @@ export class PalletVerifyDialogComponent {
   );
   readonly allChecked = computed(() => this.allLines().length > 0 && this.checkedCount() === this.allLines().length);
 
+  // ── Faltante → otra orden (interruptor «Faltantes en otra orden» de la organización) ──
+  readonly backorderEnabled = signal(false);
+  /** Por línea de la OV: true = todo ese producto se va en la otra orden. */
+  readonly moveAll = signal<Record<string, boolean>>({});
+  readonly backorderDate = signal(tomorrowIso());
+  readonly minDate = todayIso();
+  /** Productos que no salieron completos (con peso: solo si no salió nada). */
+  readonly shortLines = computed(() =>
+    this.allLines().filter((line) => {
+      if (!line.sales_order_detail_id) return false;
+      const picked = taskLinePickedQty(line);
+      return line.weighed ? picked <= 0.0005 : picked + 0.0005 < taskLineSalesOrderedQty(line);
+    }),
+  );
+  readonly hasBackorder = computed(() => this.backorderEnabled() && this.shortLines().length > 0);
+
+  constructor() {
+    this.service.getSettings().subscribe({
+      next: (settings) => this.backorderEnabled.set(!!settings.backorder_on_shortage),
+      error: () => this.backorderEnabled.set(false),
+    });
+  }
+
+  /** Lo que falta (pedido − surtido) en la unidad de venta. */
+  missing(line: WarehouseControlTaskLine): string {
+    const picked = taskLinePickedQty(line);
+    const ordered = taskLineSalesOrderedQty(line);
+    return this.fmt(this.isMoveAll(line) ? ordered : Math.max(0, ordered - picked));
+  }
+
+  /** Salió algo de ese producto: se puede entregar lo que hay. */
+  canSplit(line: WarehouseControlTaskLine): boolean {
+    return !line.weighed && taskLinePickedQty(line) > 0.0005;
+  }
+
+  isMoveAll(line: WarehouseControlTaskLine): boolean {
+    return !this.canSplit(line) || this.moveAll()[line.sales_order_detail_id!] === true;
+  }
+
+  setMoveAll(line: WarehouseControlTaskLine, value: boolean): void {
+    const id = line.sales_order_detail_id;
+    if (!id) return;
+    this.moveAll.update((current) => ({ ...current, [id]: value }));
+  }
+
+  setBackorderDate(event: Event): void {
+    this.backorderDate.set((event.target as HTMLInputElement).value);
+  }
+
   customerName(): string {
     return jobCustomerName(this.job);
   }
@@ -147,10 +196,50 @@ export class PalletVerifyDialogComponent {
   /** Todo coincide: la tarima queda verificada y armada. */
   approve(): void {
     if (this.acting() || !this.allChecked() || this.issueCount() > 0) return;
+    if (this.hasBackorder()) {
+      this.approveWithShortage();
+      return;
+    }
     this.acting.set(true);
     this.service.corroborate(this.job.id).subscribe({
       next: () => {
         this.acting.set(false);
+        this.dialogRef.close('verified');
+      },
+      error: (err) => {
+        this.acting.set(false);
+        this.toast.error(err?.error?.message || 'No se pudo verificar la tarima');
+      },
+    });
+  }
+
+  /** Con faltante: lo que no había pasa a una orden nueva relacionada (Creada hasta que haya inventario). */
+  private approveWithShortage(): void {
+    const date = this.backorderDate();
+    if (!date) {
+      this.toast.error('Elige la fecha de entrega de la orden por faltante.');
+      return;
+    }
+    const seen = new Set<string>();
+    const shortages = this.shortLines()
+      .filter((line) => {
+        const id = line.sales_order_detail_id!;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      })
+      .map((line) => ({ sales_order_detail_id: line.sales_order_detail_id!, move_all: this.isMoveAll(line) }));
+    this.acting.set(true);
+    this.service.corroborateWithShortage(this.job.id, { shortages, backorder_date: date }).subscribe({
+      next: (result) => {
+        this.acting.set(false);
+        if (result.backorder) {
+          this.toast.success(
+            result.originalCancelled
+              ? `Todo pasó a ${result.backorder.folio}; ${this.job.folio} se canceló.`
+              : `Verificada. El faltante quedó en ${result.backorder.folio}.`,
+          );
+        }
         this.dialogRef.close('verified');
       },
       error: (err) => {
@@ -193,4 +282,23 @@ export class PalletVerifyDialogComponent {
   private fmt(value: number): string {
     return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3 }).format(value || 0);
   }
+}
+
+/** Fecha local «AAAA-MM-DD». */
+function isoLocal(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function todayIso(): string {
+  return isoLocal(new Date());
+}
+
+/** Mañana (si cae en domingo, el lunes). */
+function tomorrowIso(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  if (date.getDay() === 0) date.setDate(date.getDate() + 1);
+  return isoLocal(date);
 }

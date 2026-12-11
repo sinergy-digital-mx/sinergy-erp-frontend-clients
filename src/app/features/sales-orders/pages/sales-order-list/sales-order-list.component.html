@@ -50,6 +50,35 @@
     </app-stat-strip>
   }
 
+  <!-- Órdenes por faltante que esperan inventario (se apartan solas al recibir mercancía). -->
+  @if (waitingBackorders().length) {
+    @let waiting = waitingBackorders();
+    <div class="so-backorders" role="status">
+      <span class="so-backorders__dot" aria-hidden="true"></span>
+      <strong>{{ waiting.length }} {{ waiting.length === 1 ? 'orden por faltante espera' : 'órdenes por faltante esperan' }} inventario</strong>
+      <span class="so-backorders__hint">Se apartan solas al recibir mercancía.</span>
+      <button type="button" class="so-backorders__toggle" (click)="backordersOpen.set(!backordersOpen())">
+        {{ backordersOpen() ? 'Ocultar' : 'Ver' }}
+      </button>
+      @if (backordersOpen()) {
+        <div class="so-backorders__list">
+          @for (item of waiting; track item.id) {
+            <button type="button" class="so-backorders__item" (click)="openOrderById(item.id)">
+              <b>{{ item.folio }}</b>
+              <span>{{ item.customer_name }}</span>
+              @if (item.backorder_of_folio) {
+                <small>de {{ item.backorder_of_folio }}</small>
+              }
+              @if (item.expected_delivery_date) {
+                <small>{{ item.expected_delivery_date + 'T12:00:00' | date: 'MMM d yy' }}</small>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
   <div class="list-body">
     @if (canViewStats() && trendOpen()) {
       <app-sales-order-trend

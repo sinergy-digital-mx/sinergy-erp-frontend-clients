@@ -1,14 +1,14 @@
 {
-  "version": "0.0.355",
-  "buildId": "0.0.355-1796974881306",
-  "builtAt": "2026-12-11T07:41:21.306Z",
+  "version": "0.0.356",
+  "buildId": "0.0.356-1796978282608",
+  "builtAt": "2026-12-11T08:38:02.608Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Hora de entrega en la venta y en cada tarjeta del planificador; órdenes sin inventario (Creada) fuera de los envíos con aviso «Sin inventario»; en Viajes, valor de la mercancía por viaje y en el detalle la barra de entregadas.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
+      "message": "Faltante al verificar en Mesa de Control: lo que no había pasa a una orden nueva relacionada (Creada) con su fecha de entrega; se aparta sola al recibir mercancía o con «Reservar ahora»; aviso en Órdenes de venta. Interruptor por organizaci",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

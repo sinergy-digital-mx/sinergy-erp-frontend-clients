@@ -33,6 +33,7 @@ import {
 } from '../../models/sales-order.model';
 import { SalesOrderTrendComponent } from '../../components/sales-order-trend/sales-order-trend.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
+import { WaitingBackorder } from '../../models/sales-order.model';
 import { SalesOrderDetailDialogComponent } from '../../components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import {
   SalesOrderExportDialogComponent,
@@ -412,9 +413,25 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     this.filtersState.set(this.toApiFilters(this.filters()));
   }
 
+  /** Órdenes por faltante (verificación) que esperan inventario: aviso arriba de la lista. */
+  readonly waitingBackorders = signal<WaitingBackorder[]>([]);
+  readonly backordersOpen = signal(false);
+
+  loadWaitingBackorders(): void {
+    this.salesOrderService.getWaitingBackorders().subscribe({
+      next: (result) => this.waitingBackorders.set(result.items),
+      error: () => this.waitingBackorders.set([]),
+    });
+  }
+
+  openOrderById(id: string): void {
+    this.navigateToDetail({ id } as SalesOrder);
+  }
+
   ngOnInit(): void {
     this.fitColumns();
     this.loadOrders();
+    this.loadWaitingBackorders();
     this.loadFiscalConfigurations();
     this.loadBranchOptions(this.filters().fiscalId);
 
@@ -879,6 +896,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       .afterClosed()
       .subscribe(() => {
         this.loadOrders();
+        this.loadWaitingBackorders();
         if (this.trendOpen()) this.loadTrend();
       });
   }

@@ -56,6 +56,8 @@ export interface WarehouseControlMissingItem {
 
 export interface WarehouseControlTaskLine {
   id: string;
+  /** Línea de la OV (para decidir el faltante al verificar). */
+  sales_order_detail_id?: string;
   product_id?: string;
   product_name?: string;
   product_sku?: string;
@@ -114,6 +116,8 @@ export interface ControlDeskSettings {
   confirm_assembly_start: boolean;
   storage_positions: boolean;
   realtime: boolean;
+  /** Faltante al verificar → otra OV relacionada con lo que no había. */
+  backorder_on_shortage: boolean;
 }
 
 export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
@@ -121,6 +125,7 @@ export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
   confirm_assembly_start: false,
   storage_positions: false,
   realtime: false,
+  backorder_on_shortage: false,
 };
 
 /** Envío planeado del Planificador (agrupa órdenes de un día). */
@@ -275,6 +280,10 @@ export interface CompleteTaskPayload {
 
 export interface CorroboratePayload {
   notes?: string;
+  /** Faltantes: por línea de la OV, si todo ese producto se va en la otra orden. */
+  shortages?: { sales_order_detail_id: string; move_all: boolean }[];
+  /** Fecha de entrega de la orden por faltante («AAAA-MM-DD»). */
+  backorder_date?: string;
 }
 
 export interface AssignPositionPayload {

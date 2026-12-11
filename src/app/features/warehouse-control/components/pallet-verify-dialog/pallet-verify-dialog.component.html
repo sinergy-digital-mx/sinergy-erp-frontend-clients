@@ -69,6 +69,40 @@
     }
   </div>
 
+  <!-- Faltante: lo que no había pasa a otra orden relacionada (solo con «Faltantes en otra orden»). -->
+  @if (hasBackorder() && !tasksWithIssues().length) {
+    <section class="pv-short">
+      <header class="pv-short__head">
+        <strong>Faltante → otra orden</strong>
+        <span>Lo que no había se va en una orden nueva relacionada con {{ job.folio }}.</span>
+      </header>
+      @for (line of shortLines(); track line.id) {
+        <div class="pv-short__row">
+          <div class="pv-short__name">
+            <strong>{{ line.product_name || 'Producto' }}</strong>
+            <small>Faltan {{ missing(line) }} {{ line.uom_name }}</small>
+          </div>
+          @if (canSplit(line)) {
+            <div class="pv-short__choice" role="radiogroup" [attr.aria-label]="'Qué hacer con ' + (line.product_name || 'el producto')">
+              <button type="button" class="pv-mark" [class.is-on]="!isMoveAll(line)" [disabled]="acting()" (click)="setMoveAll(line, false)">
+                Entregar lo que hay ({{ picked(line) }})
+              </button>
+              <button type="button" class="pv-mark" [class.is-on]="isMoveAll(line)" [disabled]="acting()" (click)="setMoveAll(line, true)">
+                Todo en la otra
+              </button>
+            </div>
+          } @else {
+            <span class="pv-short__all">Todo en la otra orden</span>
+          }
+        </div>
+      }
+      <label class="pv-short__date">
+        <span>Entrega de la otra orden</span>
+        <input type="date" [min]="minDate" [value]="backorderDate()" [disabled]="acting()" (change)="setBackorderDate($event)" />
+      </label>
+    </section>
+  }
+
   <footer class="pv__foot">
     <span class="pv__count">
       {{ checkedCount() }} revisados
@@ -84,7 +118,7 @@
         </button>
       } @else {
         <button type="button" class="pv-btn pv-btn--primary" [disabled]="acting() || !allChecked()" (click)="approve()">
-          {{ acting() ? 'Guardando…' : 'Verificada · lista para envío' }}
+          {{ acting() ? 'Guardando…' : hasBackorder() ? 'Verificada · faltante a otra orden' : 'Verificada · lista para envío' }}
         </button>
       }
     </div>

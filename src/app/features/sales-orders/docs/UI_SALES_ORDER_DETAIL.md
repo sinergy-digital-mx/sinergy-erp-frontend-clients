@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-11 — Órdenes por faltante
+
+- Detalle: etiqueta **«Faltante de OSV-x»** (esta orden lleva lo que faltó) o **«Faltante en OSV-y»** (lo que faltó se fue en otra); clic abre la otra orden. En Creada que pasa por Mesa de Control, botón **«Reservar ahora»**.
+- Lista: aviso ámbar **«N órdenes por faltante esperan inventario»** con «Ver» (folio, cliente, orden original y fecha).
+
 ## 2026-12-10 — Peso real en la orden
 
 - Si el almacén pesó otro peso en Mesa de Control (pidió 5 kg, salió 4.88), la línea queda con lo entregado y el total se recalcula: se cobra y factura eso.

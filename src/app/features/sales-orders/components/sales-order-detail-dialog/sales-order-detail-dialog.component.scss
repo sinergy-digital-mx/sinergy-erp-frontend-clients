@@ -3225,3 +3225,50 @@ button.ship-flag {
   font-weight: 700;
   vertical-align: middle;
 }
+
+// Relación por faltante y «Reservar ahora».
+.backorder-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  vertical-align: middle;
+  cursor: pointer;
+
+  &:hover {
+    background: #fee2e2;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.backorder-tag--child {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+
+  &:hover {
+    background: #fef3c7;
+  }
+}
+
+.backorder-tag--action {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+  color: #3730a3;
+
+  &:hover {
+    background: #e0e7ff;
+  }
+}

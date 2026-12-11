@@ -6,6 +6,10 @@ Permisos: ver la entrada y la página con `WarehouseControl:Read`; guardar con `
 
 Relacionado: Mesa de Control › Configurar posiciones (`warehouse-control/pages/warehouse-control-positions/`), tipo de posición y frío/seco de almacenes.
 
+## 2026-12-11 — Interruptor «Faltantes en otra orden»
+
+- Nuevo interruptor por organización (`backorder_on_shortage`, apagado por defecto): el faltante al verificar en Mesa de Control pasa a una orden nueva relacionada que se aparta sola al recibir mercancía.
+
 ## 2026-12-04 — Tipo de posición y almacenes frío/seco
 
 - Configurar posiciones: campo **Tipo** (Armado / Resguardo) en el alta/edición, columna en la tabla y chip "Resguardo" con tinte violeta en tabla, vista previa y tarjetas. Las posiciones sin tipo cuentan como Armado.

@@ -8,6 +8,12 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Faltante al verificar → otra orden
+
+- Con el interruptor **«Faltantes en otra orden»** encendido (Configuración → Proceso de Mesa de Control), si al verificar la tarima un producto no salió completo, el diálogo muestra **«Faltante → otra orden»**: por producto, «Entregar lo que hay» o «Todo en la otra» (si no salió nada, siempre todo), y la **fecha de entrega** de la otra orden (mañana por defecto).
+- Al verificar: la orden original queda con lo que sí sale (total recalculado) y se crea la orden nueva relacionada con lo que faltó. Si todo pasó a la otra, la original se cancela.
+- Apagado (por defecto, p. ej. Madería) todo sigue igual.
+
 ## 2026-12-10 — Pesaje real y verificación de tarima
 
 - **Pesaje:** en la vista del almacén, los productos en kilos ya no se palomean: se pesan y se escribe el peso real (pidió 5 kg, salió 4.88). "Listo" manda esos kilos; menos kilos no cuenta como faltante. Se acepta hasta 50% arriba de lo pedido.
