@@ -2670,3 +2670,87 @@
     padding-right: 8px !important;
   }
 }
+
+// ---------- Tarima en pantalla completa (celular) ----------
+.wh-card__head {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wh-card__expand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+}
+
+.wh-card__back {
+  flex: 0 0 auto;
+  margin-right: -2px;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+// Fija sobre todo (también el header de la app); respeta notch/barra de iOS y Android.
+.wh-card--full {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+
+  .wh-card__head {
+    height: auto;
+    min-height: 52px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px;
+  }
+
+  .wh-card__pos {
+    font-size: 1.25rem;
+  }
+
+  .wh-card__ref {
+    font-size: 0.8rem;
+  }
+
+  .wh-card__expand {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .wh-card__lines {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .wh-line__tap {
+    min-height: 52px;
+  }
+
+  .wh-line__name {
+    font-size: 0.95rem;
+  }
+
+  .wh-card__foot {
+    padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  }
+
+  .wh-card__done {
+    flex: 1 1 auto;
+    height: 46px;
+    font-size: 1rem;
+  }
+}

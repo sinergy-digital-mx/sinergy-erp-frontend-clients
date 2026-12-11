@@ -398,6 +398,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.body.classList.remove('wh-focus-open');
     this.stopLive();
     this.destroy$.next();
     this.destroy$.complete();
@@ -691,6 +692,29 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     this.shorts.update((current) =>
       Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
     );
+    if (this.focusTaskId() === task.id) this.toggleFocus(task.id);
+  }
+
+  /** Tarima abierta en pantalla completa (celular): solo se trabaja esa. */
+  readonly focusTaskId = signal<string | null>(null);
+
+  toggleFocus(taskId: string): void {
+    const next = this.focusTaskId() === taskId ? null : taskId;
+    this.focusTaskId.set(next);
+    document.body.classList.toggle('wh-focus-open', !!next);
+    // Android (Chrome/Samsung) sí permite pantalla completa real y oculta la barra del navegador; iOS no: queda el modo de la app.
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+    const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+    const isTouch = window.matchMedia('(pointer: coarse)').matches;
+    try {
+      if (next && isTouch && !document.fullscreenElement && root.requestFullscreen) {
+        void root.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => undefined);
+      }
+    } catch {
+      /* sin pantalla completa del navegador: basta con la vista fija */
+    }
   }
 
   /** Faltante marcado por el almacén: texto de cuánto sí hay ('' o 0 = nada). Lo ve el verificador. */

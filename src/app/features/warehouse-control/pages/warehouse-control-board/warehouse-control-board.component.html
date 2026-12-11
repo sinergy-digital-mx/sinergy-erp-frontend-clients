@@ -276,13 +276,22 @@
 
               <div class="wh__grid">
                 @for (row of whPending(); track row.task.id) {
-                  <article class="wh-card" [class.wh-card--active]="row.task.status === 'in_progress'">
-                    <header class="wh-card__head">
+                  <article class="wh-card" [class.wh-card--active]="row.task.status === 'in_progress'" [class.wh-card--full]="focusTaskId() === row.task.id">
+                    <!-- Tocar la tarima la abre en pantalla completa para trabajar solo esa. -->
+                    <header class="wh-card__head" role="button" tabindex="0"
+                      [attr.aria-label]="(focusTaskId() === row.task.id ? 'Cerrar ' : 'Abrir en pantalla completa ') + (row.job.position?.code || 'tarima')"
+                      (click)="toggleFocus(row.task.id)" (keydown.enter)="toggleFocus(row.task.id)">
+                      @if (focusTaskId() === row.task.id) {
+                        <span class="wh-card__back" aria-hidden="true">‹</span>
+                      }
                       <span class="wh-card__pos">{{ row.job.position?.code || 'Sin tarima' }}</span>
                       <span class="wh-card__ref" [title]="customerName(row.job)">
                         {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
                       </span>
                       <span class="wh-card__count">{{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}</span>
+                      <span class="wh-card__expand" aria-hidden="true">
+                        <i class="fi" [class.fi-rr-expand]="focusTaskId() !== row.task.id" [class.fi-rr-cross-small]="focusTaskId() === row.task.id"></i>
+                      </span>
                     </header>
                     @if (row.task.return_count) {
                       <div class="wh-card__returned">

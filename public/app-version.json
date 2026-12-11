@@ -1,12 +1,12 @@
 {
-  "version": "0.0.363",
-  "buildId": "0.0.363-1797031952634",
-  "builtAt": "2026-12-11T23:32:32.634Z",
+  "version": "0.0.364",
+  "buildId": "0.0.364-1797032106268",
+  "builtAt": "2026-12-11T23:35:06.268Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control · Almacén: el campo de peso (kg) y el de «Hay» ya no toman el estilo global de formulario en celular.",
+      "message": "Mesa de Control · Almacén: tocar la tarima la abre en pantalla completa en el celular para trabajar solo esa (iOS y Android).",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }
