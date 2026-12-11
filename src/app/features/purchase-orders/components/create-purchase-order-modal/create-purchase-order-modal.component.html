@@ -24,6 +24,29 @@
     </button>
   </header>
 
+  <!-- Pestañas: datos de la orden | productos (como en órdenes de venta) -->
+  <nav class="oc-tabs" role="tablist" aria-label="Secciones">
+    <button
+      type="button"
+      role="tab"
+      class="oc-tabs__tab"
+      [class.is-on]="activeTab() === 'data'"
+      [attr.aria-selected]="activeTab() === 'data'"
+      (click)="setTab('data')">
+      Datos de la orden
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="oc-tabs__tab"
+      [class.is-on]="activeTab() === 'products'"
+      [attr.aria-selected]="activeTab() === 'products'"
+      (click)="setTab('products')">
+      Productos
+      <span class="oc-tabs__n">{{ lineItems.length }}</span>
+    </button>
+  </nav>
+
   <div class="oc-body">
     @if (isCloning) {
       <app-clone-banner
@@ -33,7 +56,7 @@
         [changes]="cloneChanges" />
     }
     <form class="oc-form" [formGroup]="form">
-      <div class="oc-top">
+      <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'">
         <!-- Proveedor -->
         <section class="oc-section">
           <div class="oc-section__head">
@@ -153,35 +176,6 @@
           </div>
           <div class="oc-grid">
             <div class="oc-field oc-field--full">
-              <label class="oc-label" for="po-wh-search">Buscar almacén</label>
-              <div class="picker">
-                <input
-                  id="po-wh-search"
-                  type="text"
-                  class="form-input picker__input"
-                  formControlName="warehouse_search"
-                  placeholder="Ej. CEDIS Bodega Ensenada"
-                  autocomplete="off"
-                  [matAutocomplete]="autoWarehouse"
-                  (focus)="onWarehouseLookupFocus()">
-                <lucide-icon [img]="ChevronDown" [size]="16" class="picker__chevron"></lucide-icon>
-              </div>
-              <mat-autocomplete
-                #autoWarehouse="matAutocomplete"
-                class="oc-ac-panel"
-                [displayWith]="displayWarehouseLookup"
-                (optionSelected)="onWarehouseLookupSelected($event.option.value)">
-                <mat-option *ngIf="filteredWarehouseLookups.length === 0" disabled>
-                  No se encontraron almacenes
-                </mat-option>
-                <mat-option *ngFor="let warehouse of filteredWarehouseLookups" [value]="warehouse">
-                  {{ displayWarehouseLookup(warehouse) }}
-                </mat-option>
-              </mat-autocomplete>
-              <p class="oc-hint">Si conoces el CEDIS, búscalo aquí: se llena razón social y sucursal.</p>
-            </div>
-
-            <div class="oc-field oc-field--full">
               <label class="oc-label" for="po-fiscal">Razón social *</label>
               <select id="po-fiscal" class="form-select" formControlName="fiscal_configuration_id">
                 <option value="">Selecciona una razón social</option>
@@ -197,16 +191,6 @@
                 <option value="">Selecciona una sucursal</option>
                 <option *ngFor="let branch of branches" [value]="branch.id">
                   {{ branchLabel(branch) }}
-                </option>
-              </select>
-            </div>
-
-            <div class="oc-field">
-              <label class="oc-label" for="po-warehouse">Almacén *</label>
-              <select id="po-warehouse" class="form-select" formControlName="warehouse_id">
-                <option value="">Selecciona un almacén</option>
-                <option *ngFor="let warehouse of warehouses" [value]="warehouse.id">
-                  {{ warehouse.name }}
                 </option>
               </select>
             </div>
@@ -229,7 +213,7 @@
       </div>
 
       <!-- Productos -->
-      <section class="oc-section">
+      <section class="oc-section oc-section--products" [class.oc-tab-off]="activeTab() !== 'products'">
         <div class="oc-section__head">
           <h3 class="oc-section__title">
             Productos
@@ -476,6 +460,9 @@
     </div>
     <div class="oc-actions">
       <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
+      @if (activeTab() === 'data') {
+        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button">Productos →</button>
+      }
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
         {{ saving ? 'Creando...' : isCloning ? 'Crear orden clonada' : 'Crear orden' }}
       </button>

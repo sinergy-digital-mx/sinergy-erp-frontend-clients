@@ -785,6 +785,7 @@
   &--kg { flex: 0 1 170px; }
   &--waste { flex: 0 1 150px; }
   &--grow { flex: 1 1 180px; }
+  &--wh { flex: 0 1 180px; min-width: 140px; }
 }
 
 .rc-label {
@@ -947,6 +948,7 @@
 @media (max-width: 640px) {
   .rc-field--qty,
   .rc-field--kg,
+  .rc-field--wh,
   .rc-field--waste { flex: 1 1 100%; max-width: none; }
 }
 

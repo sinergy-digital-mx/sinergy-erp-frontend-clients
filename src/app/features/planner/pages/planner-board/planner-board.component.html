@@ -35,6 +35,9 @@
         <span class="order-card__seq">{{ seq }}</span>
       }
       <p class="order-card__name">{{ card.customer_name }}</p>
+      @if (card.invoice) {
+        <app-planner-invoice-badge [invoice]="card.invoice" />
+      }
     </div>
     <div class="order-card__sub">
       <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
@@ -96,18 +99,41 @@
 
       @for (day of days(); track day.date) {
         <section class="column" [class.column--today]="day.date === today()" [style.flex]="colFlex(dayKey(day.date))">
-          <header class="column__head">
+          <!-- Clic en el día: vista del día a pantalla completa (hoja de control). -->
+          <button
+            type="button"
+            class="column__head column__head--btn"
+            [title]="'Ver ' + weekdayLong(day.date) + ' en pantalla completa'"
+            (click)="openDay(day)"
+          >
             <span class="column__title">{{ weekday(day.date) }} {{ dayNum(day.date) }}</span>
+            <lucide-icon [img]="Maximize2" [size]="12" class="column__expand"></lucide-icon>
             <span class="column__count">{{ dayCount(day) }}</span>
-          </header>
+          </button>
 
           @if (shipmentsEnabled()) {
             <!-- Envíos planeados arriba, sueltas abajo; un solo scroll por columna. -->
             <div class="column__body" cdkScrollable>
               @for (group of day.shipments; track group.shipment.id; let gi = $index) {
-                <div class="shipment" [class.shipment--locked]="isLocked(group)" [style.--ship]="shipmentColor(group.shipment.id)">
+                @let crew = shipmentCrew(group, gi);
+                <div
+                  class="shipment"
+                  [class.shipment--locked]="isLocked(group)"
+                  [class.shipment--closed]="isCollapsed(group.shipment.id)"
+                  [style.--ship]="shipmentColor(group.shipment.id)"
+                >
                   <div class="shipment__head">
-                    <span class="shipment__name" [title]="shipmentLabel(group, gi)">{{ shipmentLabel(group, gi) }}</span>
+                    <button
+                      type="button"
+                      class="shipment__toggle"
+                      [attr.aria-expanded]="!isCollapsed(group.shipment.id)"
+                      [attr.aria-label]="isCollapsed(group.shipment.id) ? 'Abrir envío' : 'Cerrar envío'"
+                      [title]="isCollapsed(group.shipment.id) ? 'Abrir envío' : 'Cerrar envío'"
+                      (click)="toggleShipment(group.shipment.id)"
+                    >
+                      <lucide-icon [img]="ChevronDown" [size]="14"></lucide-icon>
+                    </button>
+                    <span class="shipment__name" [title]="crew.name">{{ crew.name }}</span>
                     <span class="shipment__count">{{ group.items.length }}</span>
                     @if (canUpdate()) {
                       <button
@@ -122,24 +148,18 @@
                       </button>
                     }
                   </div>
-                  <div class="shipment__chips">
-                    <span class="shipment__chip" [class.shipment__chip--empty]="!group.shipment.truck_name" [title]="group.shipment.truck_name || 'Sin unidad'">
-                      <lucide-icon [img]="Truck" [size]="11"></lucide-icon>
-                      {{ group.shipment.truck_name || 'Sin unidad' }}
+                  <!-- Solo unidad y chofer; folio y estado del viaje van en el detalle (title). -->
+                  <div class="shipment__crew" [title]="tripHint(group.shipment)">
+                    <span class="shipment__dot" [class.shipment__dot--pending]="!group.shipment.shipping_id"></span>
+                    <span class="shipment__crew-item" [class.is-empty]="!crew.hasUnit">
+                      <lucide-icon [img]="Truck" [size]="11"></lucide-icon>{{ crew.unit }}
                     </span>
-                    <span class="shipment__chip" [class.shipment__chip--empty]="!group.shipment.driver_name" [title]="group.shipment.driver_name || 'Sin chofer'">
-                      <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>
-                      {{ group.shipment.driver_name || 'Sin chofer' }}
+                    <span class="shipment__crew-item" [class.is-empty]="!crew.hasDriver">
+                      <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>{{ crew.driver }}
                     </span>
-                    @if (group.shipment.shipping_id) {
-                      <span class="shipment__badge" [title]="'Viaje en Viajes · ' + (group.shipment.shipping_status || 'Creado')">
-                        {{ group.shipment.shipping_folio || 'Viaje' }} · {{ group.shipment.shipping_status || 'Creado' }}
-                      </span>
-                    } @else {
-                      <span class="shipment__badge shipment__badge--pending" title="Elige unidad y chofer para crear el viaje">Sin viaje</span>
-                    }
                   </div>
                   <div
+                    [hidden]="isCollapsed(group.shipment.id)"
                     class="shipment__list"
                     cdkDropList
                     [id]="'planner-ship-' + group.shipment.id"

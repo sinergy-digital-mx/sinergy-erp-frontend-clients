@@ -115,19 +115,10 @@
             }
           </div>
 
-          <div class="form-field">
-            <label for="warehouse">Almacén *</label>
-            <select id="warehouse" formControlName="warehouse_id">
-              <option value="">Selecciona un almacén</option>
-              <option *ngFor="let warehouse of warehouses()" [value]="warehouse.id">
-                {{ warehouse.name }}
-              </option>
-            </select>
-            <span class="error" *ngIf="getFieldError('warehouse_id')">
-              {{ getFieldError('warehouse_id') }}
-            </span>
-            <p class="hint-patch-lines" *ngIf="locationHint()">{{ locationHint() }}</p>
-          </div>
+          <!-- El almacén ya no va en la OC: se elige por artículo al recibir. -->
+          @if (locationHint()) {
+            <p class="hint-patch-lines">{{ locationHint() }}</p>
+          }
 
           <div class="form-field">
             <label for="payment">Estado de pago</label>

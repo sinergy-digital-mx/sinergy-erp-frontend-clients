@@ -21,6 +21,9 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
 import { formatPurchaseOrderUnitCost } from '../../utils/purchase-order-display.util';
 import { ToastService } from '../../../../core/services/toast.service';
+import { PurchaseOrderService } from '../../services/purchase-order.service';
+import { PurchaseOrderLocationWarehouse } from '../../models/purchase-order-location.model';
+import { activePurchaseOrderBranches, activePurchaseOrderWarehouses } from '../../utils/purchase-order-location.util';
 
 @Component({
   selector: 'app-receipt-modal',
@@ -56,6 +59,11 @@ export class ReceiptModalComponent implements OnInit {
   /** Kilos reales que marcó la báscula para toda la línea. */
   weighedKilos: Record<string, number | null> = {};
 
+  /** Almacenes de la sucursal de la OC: cada artículo elige a cuál entra (seco, frío…). */
+  private readonly purchaseOrderService = inject(PurchaseOrderService);
+  warehouses: PurchaseOrderLocationWarehouse[] = [];
+  lineWarehouse: Record<string, string> = {};
+
   /** La merma se captura solo si la organización tiene el módulo Mermas. */
   readonly canRegisterWaste = this.authService.hasEntityAccess('waste');
 
@@ -90,12 +98,44 @@ export class ReceiptModalComponent implements OnInit {
       }
       this.cdr.detectChanges();
     });
+    this.loadWarehouses();
     this.receiptService.getUomCatalog(200).subscribe({
       next: (items) => {
         this.uomCatalog = items ?? [];
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** Almacenes activos de la sucursal de la OC y el de cada artículo por defecto. */
+  private loadWarehouses(): void {
+    this.purchaseOrderService.getLocations().subscribe({
+      next: (res) => {
+        const fiscal = (res.data ?? []).find((row) => row.id === this.purchaseOrder?.fiscal_configuration_id);
+        const branchId = this.purchaseOrder?.billing_branch_id || '';
+        const branches = activePurchaseOrderBranches(fiscal);
+        const branch = branches.find((row) => row.id === branchId);
+        this.warehouses = branch
+          ? activePurchaseOrderWarehouses(branch)
+          : branches.flatMap((row) => activePurchaseOrderWarehouses(row));
+        const fallback = this.defaultWarehouseId();
+        for (const item of this.purchaseOrder?.line_items ?? []) {
+          if (!this.lineWarehouse[item.id]) this.lineWarehouse[item.id] = fallback;
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => this.toast.error('No se pudieron cargar los almacenes'),
+    });
+  }
+
+  /** El de la OC (si es vieja), uno asignado al usuario en esta sucursal, o el primero. */
+  private defaultWarehouseId(): string {
+    const ids = new Set(this.warehouses.map((row) => row.id));
+    const fromOrder = this.purchaseOrder?.warehouse_id || '';
+    if (fromOrder && ids.has(fromOrder)) return fromOrder;
+    const assigned = this.authService.getAssignedWarehouses().find((row) => ids.has(row.id));
+    if (assigned) return assigned.id;
+    return this.warehouses[0]?.id || '';
   }
 
   /** La organización pesa y la línea no está ya en kilos (en kilos, la cantidad ya es el peso). */
@@ -440,11 +480,17 @@ export class ReceiptModalComponent implements OnInit {
           return;
         }
 
+        if (!this.lineWarehouse[lineItem.id]) {
+          this.toast.notify({ message: `Elige el almacén de ${this.getProductName(lineItem)}`, type: 'error', duration: 4000 });
+          return;
+        }
+
         hasValidItems = true;
         const item: ReceivedItem = {
           line_item_id: lineItem.id,
           product_id: lineItem.product_id,
           product_uom_id: lineUomId,
+          warehouse_id: this.lineWarehouse[lineItem.id],
           quantity: quantity,
           unit_total: lineItem.unit_total || 0,
           iva_percentage: lineItem.iva_percentage || 0,
@@ -524,6 +570,11 @@ export class ReceiptModalComponent implements OnInit {
           return;
         }
 
+        if (!this.lineWarehouse[lineItem.id]) {
+          this.toast.notify({ message: `Elige el almacén de ${this.getProductName(lineItem)}`, type: 'error', duration: 4000 });
+          return;
+        }
+
         hasValidItems = true;
         const payloadLots: ReceivedLot[] = lots.map((lot) => {
           const row: ReceivedLot = {
@@ -543,6 +594,7 @@ export class ReceiptModalComponent implements OnInit {
           line_item_id: lineItem.id,
           product_id: lineItem.product_id,
           product_uom_id: lineUomId,
+          warehouse_id: this.lineWarehouse[lineItem.id],
           quantity: lots.reduce((sum, lot) => sum + lot.quantity, 0),
           unit_total: lineItem.unit_total || 0,
           iva_percentage: lineItem.iva_percentage || 0,

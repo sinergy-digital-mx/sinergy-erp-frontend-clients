@@ -13,6 +13,19 @@ export interface PlannerCard {
   has_placement?: boolean;
   /** Envío planeado del día donde va la orden (null = suelta en el día). */
   planner_shipment_id?: string | null;
+  /** Factura timbrada de la orden (la más reciente). Null si no está facturada. */
+  invoice?: PlannerInvoiceSummary | null;
+}
+
+export interface PlannerInvoiceSummary {
+  series: string | null;
+  folio: string | null;
+  uuid: string | null;
+  total: number;
+  currency: string;
+  stamped_at: string | null;
+  receptor: string | null;
+  count: number;
 }
 
 /** Envío planeado: agrupa órdenes de un día con unidad y chofer opcionales. */
@@ -24,8 +37,12 @@ export interface PlannerShipmentCard {
   billing_branch_id: string | null;
   truck_id: string | null;
   truck_name: string | null;
+  /** Nomenclatura corta de la unidad (código o nombre sin placas). */
+  truck_label?: string | null;
   driver_id: string | null;
   driver_name: string | null;
+  /** Nombre y primer apellido. */
+  driver_short?: string | null;
   /** Viaje real (Viajes). Nace al tener unidad y chofer; mientras está Creado se puede editar. */
   shipping_id: string | null;
   shipping_status: string | null;

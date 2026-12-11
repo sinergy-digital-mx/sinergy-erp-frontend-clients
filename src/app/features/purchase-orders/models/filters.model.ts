@@ -102,7 +102,8 @@ export interface PurchaseOrderFormData {
   billing_branch_id: string;
   vendor_id: string;
   purpose: string;
-  warehouse_id: string;
+  /** Opcional: el almacén se elige por artículo en la recepción. */
+  warehouse_id?: string;
   tentative_receipt_date: string;
   payment_status: string;
   line_items: LineItemFormData[];
@@ -115,7 +116,8 @@ export interface PurchaseOrderFormData {
 export interface WritePurchaseOrderDto {
   fiscal_configuration_id: string;
   billing_branch_id?: string;
-  warehouse_id: string;
+  /** Opcional: el almacén se elige por artículo en la recepción. */
+  warehouse_id?: string;
   vendor_id: string;
   expected_delivery_date: string;
   payment_currency?: 'MXN' | 'USD';

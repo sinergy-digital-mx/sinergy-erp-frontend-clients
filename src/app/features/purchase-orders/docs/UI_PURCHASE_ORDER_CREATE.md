@@ -2,6 +2,13 @@
 
 Componente: `purchase-orders/components/create-purchase-order-modal`. Formulario de página (editar): `pages/purchase-order-form`.
 
+## 2026-12-10 — Sin almacén, razón social por defecto y pestaña Productos
+
+- Se quita "Buscar almacén" y el campo Almacén: el almacén se elige por artículo al recibir (un producto va al seco y otro al frío).
+- Razón social: se elige sola la predeterminada del usuario (o la activa; si solo hay una, esa). Sucursal: la predeterminada del usuario si es de esa razón social, si no la primera. Se pueden cambiar.
+- Pestañas arriba como en orden de venta: "Datos de la orden" | "Productos N", con botón "Productos →" en el pie. Si falta algo al crear, lleva a la pestaña correspondiente.
+- La edición (`pages/purchase-order-form`) también deja de pedir almacén.
+
 ## 2026-12-10 — "+ Nota" por línea como en orden de venta
 
 - La nota de cada producto ya no sale abierta: botón "+ Nota" (igual que en orden de venta) junto al SKU o en la tarjeta; se abre al tocarlo y queda abierta si ya tiene texto.

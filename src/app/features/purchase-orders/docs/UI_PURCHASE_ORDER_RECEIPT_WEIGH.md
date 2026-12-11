@@ -1,5 +1,11 @@
 # UI — Pesaje en la recepción de compras
 
+## 2026-12-10 — Almacén por producto en la recepción
+
+- Cada producto trae un select "Almacén" (34px) con los almacenes activos de la sucursal de la OC. Por defecto: el de la OC (si es vieja), uno asignado al usuario en esa sucursal, o el primero.
+- Se manda `warehouse_id` por artículo (lote único y múltiples). Sin almacén no se confirma ("Elige el almacén de …").
+- El detalle de la OC muestra en Almacén los almacenes de sus lotes o "Se elige al recibir".
+
 ## 2026-12-10 — Ventana de recibo ordenada
 
 - Cada producto en una fila: Lotes · Cantidad recibida (MAX y unidad) · Kilos (báscula) · Merma, todos a 34px. "Pesar en báscula" e "Indicar medida" pasan a chips. Motivo y nota de merma en una segunda fila solo si hay merma.

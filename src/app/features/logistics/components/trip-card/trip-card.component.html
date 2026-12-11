@@ -1,9 +1,10 @@
-<!-- Tarjeta única .lp-card (_list-page.scss): folio + ruta + estado · km + avance + fecha · detalle. -->
+<!-- Tarjeta única .lp-card (_list-page.scss): unidad · chofer + estado · km + avance + fecha · detalle.
+     El folio del viaje va en el detalle (title y el diálogo del viaje). -->
 @let c = card();
-<button type="button" class="lp-card" (click)="open()">
+<button type="button" class="lp-card" [title]="c.folio + ' · ' + c.routeLine" (click)="open()">
   <span class="lp-card__row">
-    <span class="lp-card__code">{{ c.folio }}</span>
-    <span class="lp-card__title" [title]="c.routeLine">{{ c.origin }} → {{ c.destination }}</span>
+    <span class="lp-card__code">{{ c.unitShort }}</span>
+    <span class="lp-card__title">{{ c.driverShort }}</span>
     <span class="lp-status" [attr.data-tone]="statusTone()">{{ c.status }}</span>
   </span>
   <span class="lp-card__row">

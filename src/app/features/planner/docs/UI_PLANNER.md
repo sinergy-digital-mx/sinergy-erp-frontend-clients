@@ -3,6 +3,14 @@
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
 
+## 2026-12-10 — Día a pantalla completa, flechita por envío y «F» de facturada
+
+- **Clic en el encabezado del día** (LUN 7, JUE 10…): abre el día a pantalla completa (`PlannerDayDialogComponent`), como la hoja de control: una columna por envío con encabezado naranja (nombre, unidad y chofer) y sus pedidos abajo; al final «Sin envío». Las columnas bajan a otra fila si no caben (30+ envíos). Clic en un pedido abre su detalle. X para regresar.
+- **Flechita** junto al nombre del envío: lo cierra/abre (se recuerda en este equipo, `planner.collapsed_shipments`).
+- **Encabezado corto del envío**: solo unidad (código o nombre sin placas) y chofer (nombre y primer apellido). El folio y estado del viaje van en el detalle (title); un punto verde/ámbar dice si ya hay viaje.
+- **«F» verde** en pedidos facturados (factura timbrada). Detalle al pasar el mouse; en iPad un toque lo abre y otro lo cierra (`PlannerInvoiceBadgeComponent`).
+- **Sin selección de texto** en todo el tablero: en iPad, mantener presionado para arrastrar seleccionaba y arrastraba texto.
+
 ## 2026-12-09 — Color por envío
 
 - Cada envío lleva un color fijo de una paleta sobria (índigo, teal, ámbar, rosa, cielo, violeta, esmeralda, naranja), elegido por su id (`shipmentColor`): borde izquierdo, fondo tenue, nombre y chips en ese tono. Así se separan a simple vista las órdenes de cada envío.

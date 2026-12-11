@@ -5,6 +5,8 @@ export interface ReceivedItem {
   line_item_id: string;
   /** Pesaje: kilos reales de toda la línea según la báscula. */
   received_weight?: number;
+  /** Almacén donde entra el artículo (la OC ya no trae almacén). */
+  warehouse_id?: string;
   product_id: string;
   product_uom_id: string;
   quantity: number;

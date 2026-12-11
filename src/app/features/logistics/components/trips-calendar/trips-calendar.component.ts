@@ -239,9 +239,9 @@ export class TripsCalendarComponent {
     const card = buildTripCard(trip);
     return {
       id: trip.id,
-      folio: card.folio,
-      title: `${card.origin} → ${card.destination}`,
-      sub: [card.unitLine, card.driverLine].filter(Boolean).join(' · '),
+      folio: card.unitShort,
+      title: card.driverShort,
+      sub: card.destination,
       status: card.status,
       tone: TRIP_STATUS_TONE[card.tone] ?? 'neutral',
       hint: [card.folio, card.routeLine, card.status, card.metaLine].filter(Boolean).join(' · '),

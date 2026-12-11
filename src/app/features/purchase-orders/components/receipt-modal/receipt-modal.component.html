@@ -85,6 +85,21 @@
 
               <!-- Una sola fila: lotes · cantidad · kilos (si se pesa) · merma. Mismo alto en todo. -->
               <div class="rc-row">
+                <div class="rc-field rc-field--wh">
+                  <label class="rc-label" [attr.for]="'wh-' + lineItem.id">Almacén</label>
+                  <!-- capture-control: fuera del select global de 40px; aquí mide 34px como la fila. -->
+                  <select
+                    class="rc-select capture-control"
+                    [id]="'wh-' + lineItem.id"
+                    [(ngModel)]="lineWarehouse[lineItem.id]"
+                    [ngModelOptions]="{standalone: true}">
+                    <option value="" disabled>{{ warehouses.length ? 'Elige almacén' : 'Sin almacenes' }}</option>
+                    @for (warehouse of warehouses; track warehouse.id) {
+                      <option [value]="warehouse.id">{{ warehouse.name }}</option>
+                    }
+                  </select>
+                </div>
+
                 <div class="rc-field rc-field--mode">
                   <span class="rc-label">Lotes</span>
                   <div class="rc-seg" role="group" aria-label="Modo de lotes">

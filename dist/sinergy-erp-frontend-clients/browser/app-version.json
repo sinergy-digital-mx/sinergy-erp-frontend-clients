@@ -1,7 +1,20 @@
 {
-  "version": "0.0.350",
-  "buildId": "0.0.350-1796954756303",
-  "builtAt": "2026-12-11T02:05:56.303Z",
+  "version": "0.0.351",
+  "buildId": "0.0.351-1796971216801",
+  "builtAt": "2026-12-11T06:40:16.801Z",
   "channel": "frontend",
-  "changes": []
+  "changes": [
+    {
+      "scope": "frontend",
+      "message": "Crear orden de compra: sin almacén (se elige por producto al recibir), razón social y sucursal por defecto, y pestaña Productos como en órdenes de venta",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
+    },
+    {
+      "scope": "frontend",
+      "message": "Planificador: clic en el día lo abre a pantalla completa con los envíos en columnas (unidad y chofer), flechita para cerrar cada envío, «F» en pedidos facturados con detalle, encabezados con solo unidad y chofer, y sin selección de texto en",
+      "module": "logistics",
+      "moduleLabel": "Logística"
+    }
+  ]
 }

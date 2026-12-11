@@ -1,0 +1,75 @@
+<div class="pdd">
+  <header class="pdd__head">
+    <div class="pdd__title">
+      <h2>{{ data.title }}</h2>
+      <span class="pdd__meta">
+        {{ data.shipments.length }} {{ data.shipments.length === 1 ? 'envío' : 'envíos' }} ·
+        {{ orderCount() }} {{ orderCount() === 1 ? 'pedido' : 'pedidos' }}
+        @if (invoicedCount()) {
+          · <span class="pdd__inv">{{ invoicedCount() }} facturados</span>
+        }
+      </span>
+    </div>
+    <button type="button" class="pdd__close" (click)="close()" aria-label="Cerrar" title="Cerrar">
+      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="pdd__body">
+    @if (!data.shipments.length && !data.loose.length) {
+      <p class="pdd__empty">No hay envíos ni pedidos este día.</p>
+    }
+    <div class="pdd__grid">
+      @for (group of data.shipments; track group.shipment.id; let gi = $index) {
+        @let crew = crewOf(group.shipment, gi);
+        <section class="pdd-col">
+          <header class="pdd-col__head" [title]="tripHint(group.shipment)">
+            <span class="pdd-col__name">{{ crew.name }}</span>
+            <span class="pdd-col__n">{{ group.items.length }}</span>
+            <span class="pdd-col__crew">
+              <span class="pdd-col__unit" [class.is-empty]="!crew.hasUnit">
+                <lucide-icon [img]="Truck" [size]="12"></lucide-icon>{{ crew.unit }}
+              </span>
+              <span class="pdd-col__driver" [class.is-empty]="!crew.hasDriver">
+                <lucide-icon [img]="UserRound" [size]="12"></lucide-icon>{{ crew.driver }}
+              </span>
+            </span>
+          </header>
+          <ol class="pdd-col__list">
+            @for (card of group.items; track card.sales_order_id; let i = $index) {
+              <li class="pdd-row" (click)="openOrder(card)">
+                <span class="pdd-row__seq">{{ i + 1 }}</span>
+                <span class="pdd-row__name" [title]="card.customer_name">{{ card.customer_name }}</span>
+                @if (card.invoice) {
+                  <app-planner-invoice-badge [invoice]="card.invoice" />
+                }
+              </li>
+            } @empty {
+              <li class="pdd-row pdd-row--empty">Sin pedidos</li>
+            }
+          </ol>
+        </section>
+      }
+
+      @if (data.loose.length) {
+        <section class="pdd-col pdd-col--loose">
+          <header class="pdd-col__head">
+            <span class="pdd-col__name">Sin envío</span>
+            <span class="pdd-col__n">{{ data.loose.length }}</span>
+          </header>
+          <ol class="pdd-col__list">
+            @for (card of data.loose; track card.sales_order_id; let i = $index) {
+              <li class="pdd-row" (click)="openOrder(card)">
+                <span class="pdd-row__seq">{{ i + 1 }}</span>
+                <span class="pdd-row__name" [title]="card.customer_name">{{ card.customer_name }}</span>
+                @if (card.invoice) {
+                  <app-planner-invoice-badge [invoice]="card.invoice" />
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  </div>
+</div>

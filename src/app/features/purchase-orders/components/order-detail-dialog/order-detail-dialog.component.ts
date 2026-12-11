@@ -1467,7 +1467,17 @@ export class OrderDetailDialogComponent {
   getWarehouseDisplayName(): string {
     const name = this.order()?.warehouse?.name;
     if (!name?.trim()) {
-      return '—';
+      // OC nueva: el almacén va por artículo. Si ya se recibió, se listan los de sus lotes.
+      const fromBatches = [
+        ...new Set(
+          (this.order()?.batches ?? [])
+            .map((batch) => (batch.warehouse?.name || batch.warehouse_name || '').trim())
+            .filter(Boolean),
+        ),
+      ];
+      return fromBatches.length
+        ? fromBatches.map((label) => formatTitleCase(label)).join(', ')
+        : 'Se elige al recibir';
     }
     return formatTitleCase(name.trim());
   }

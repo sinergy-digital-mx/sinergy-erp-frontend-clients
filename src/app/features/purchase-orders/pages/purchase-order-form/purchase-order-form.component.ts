@@ -155,7 +155,6 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
       billing_branch_id: [branchId, Validators.required],
       vendor_id: [order?.vendor_id || '', Validators.required],
       purpose: [order?.notes ?? order?.purpose ?? '', this.isEditMode() ? [] : [Validators.required]],
-      warehouse_id: [order?.warehouse_id || '', Validators.required],
       tentative_receipt_date: [
         this.dateOnlyForInput(order?.expected_delivery_date || order?.tentative_receipt_date),
         Validators.required
@@ -321,9 +320,7 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
 
     if (resetChildren) {
       if (!selectedBranch) {
-        this.orderForm.patchValue({ billing_branch_id: '', warehouse_id: '' }, { emitEvent: false });
-      } else {
-        this.orderForm.patchValue({ warehouse_id: '' }, { emitEvent: false });
+        this.orderForm.patchValue({ billing_branch_id: '' }, { emitEvent: false });
       }
     }
 
@@ -331,8 +328,6 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
       this.locationHint.set('');
     } else if (!nextBranches.length) {
       this.locationHint.set('Esta razón social no tiene sucursales activas.');
-    } else if (branchId && !nextWarehouses.length) {
-      this.locationHint.set('Esta sucursal no tiene almacenes activos. Revisa que el CEDIS / bodega tenga sucursal asignada.');
     } else {
       this.locationHint.set('');
     }
@@ -590,7 +585,6 @@ export class PurchaseOrderFormComponent implements OnInit, OnDestroy {
     const body: WritePurchaseOrderDto = {
       fiscal_configuration_id: raw.fiscal_configuration_id,
       billing_branch_id: raw.billing_branch_id,
-      warehouse_id: raw.warehouse_id,
       vendor_id: raw.vendor_id,
       expected_delivery_date: this.dateOnlyForInput(raw.tentative_receipt_date),
       payment_currency: paymentCurrency,

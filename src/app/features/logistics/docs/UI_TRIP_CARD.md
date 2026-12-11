@@ -2,6 +2,11 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-10 — Unidad y chofer en lugar del folio
+
+- Tarjeta y calendario de viajes muestran **unidad corta** (`shortUnitLabel`: nombre sin placas, 16 caracteres) y **chofer corto** (`shortPersonName`: nombre y primer apellido). El folio pasa al detalle (title y diálogo del viaje). La tabla de escritorio conserva su columna Folio.
+- Viajes y calendario sin selección de texto (iPad).
+
 ## 2026-12-08 — Cancelar viaje suelta sus órdenes
 
 - Al cancelar, las órdenes salen del viaje (se borran sus paradas) y quedan libres para otro viaje; en la nota del viaje queda qué órdenes llevaba. Camión y chofer ya no cuentan como ocupados.

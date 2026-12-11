@@ -6,8 +6,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import {
   LucideAngularModule,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Maximize2,
   CalendarDays,
   ExternalLink,
   FileText,
@@ -32,6 +34,9 @@ import {
   PlannerShipmentDialogResult,
 } from '../../components/planner-shipment-dialog/planner-shipment-dialog.component';
 import { PLANNER_PERMISSIONS } from '../../config/permissions.config';
+import { PlannerInvoiceBadgeComponent } from '../../components/planner-invoice-badge/planner-invoice-badge.component';
+import { PlannerDayDialogComponent, PlannerDayDialogData } from '../../components/planner-day-dialog/planner-day-dialog.component';
+import { ShipmentCrew, shipmentCrew, shipmentTripHint } from '../../utils/planner-crew.util';
 import {
   PlannerCard,
   PlannerPlacementUpdate,
@@ -77,6 +82,25 @@ interface CardMenu {
 }
 
 const PLANNER_BRANCH_KEY = 'planner.billing_branch_id';
+const PLANNER_COLLAPSED_KEY = 'planner.collapsed_shipments';
+
+function readCollapsed(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLANNER_COLLAPSED_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveCollapsed(ids: Set<string>): void {
+  try {
+    // Solo los últimos 200 para no crecer sin fin.
+    localStorage.setItem(PLANNER_COLLAPSED_KEY, JSON.stringify([...ids].slice(-200)));
+  } catch {
+    /* sin almacenamiento: queda en memoria */
+  }
+}
 
 /** Paleta sobria para los envíos (índigo, teal, ámbar, rosa, cielo, violeta, esmeralda, naranja). */
 const SHIPMENT_COLORS = ['#6366f1', '#0d9488', '#d97706', '#e11d48', '#0284c7', '#7c3aed', '#059669', '#ea580c'];
@@ -84,11 +108,13 @@ const SHIPMENT_COLORS = ['#6366f1', '#0d9488', '#d97706', '#e11d48', '#0284c7', 
 @Component({
   selector: 'app-planner-board',
   standalone: true,
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, NgTemplateOutlet, LucideAngularModule, SpinnerComponent, PageHeaderComponent, LogisticsTabsComponent],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, CdkScrollable, NgTemplateOutlet, LucideAngularModule, SpinnerComponent, PageHeaderComponent, LogisticsTabsComponent, PlannerInvoiceBadgeComponent],
   templateUrl: './planner-board.component.html',
   styleUrl: './planner-board.component.scss',
 })
 export class PlannerBoardComponent implements OnInit {
+  readonly ChevronDown = ChevronDown;
+  readonly Maximize2 = Maximize2;
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
   readonly ExternalLink = ExternalLink;
@@ -194,6 +220,55 @@ export class PlannerBoardComponent implements OnInit {
 
   shipmentLabel(group: ShipmentGroup, index: number): string {
     return group.shipment.name || `Envío ${index + 1}`;
+  }
+
+  shipmentCrew(group: ShipmentGroup, index: number): ShipmentCrew {
+    return shipmentCrew(group.shipment, index);
+  }
+
+  tripHint(shipment: PlannerShipmentCard): string {
+    return shipmentTripHint(shipment);
+  }
+
+  /** Envíos cerrados con la flechita (se recuerdan en este equipo). */
+  readonly collapsed = signal<Set<string>>(readCollapsed());
+
+  isCollapsed(id: string): boolean {
+    return this.collapsed().has(id);
+  }
+
+  toggleShipment(id: string): void {
+    this.collapsed.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      saveCollapsed(next);
+      return next;
+    });
+  }
+
+  weekdayLong(date: string): string {
+    return `${weekdayName(date)} ${formatCompactBusinessDate(date)}`;
+  }
+
+  /** Vista del día a pantalla completa: envíos en columnas, como la hoja de control. */
+  openDay(day: DayColumn): void {
+    if (this.pointerDragged) return;
+    const name = weekdayName(day.date);
+    const data: PlannerDayDialogData = {
+      title: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${formatCompactBusinessDate(day.date)}`,
+      shipments: day.shipments.map((group) => ({ shipment: group.shipment, items: [...group.items] })),
+      loose: [...day.items],
+    };
+    this.dialog.open(PlannerDayDialogComponent, {
+      data,
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
+      autoFocus: false,
+      panelClass: 'planner-day-panel',
+    });
   }
 
   /** Ancho fijado a mano por columna ('inbox' o día de la semana 0-6); se guarda en este equipo. */

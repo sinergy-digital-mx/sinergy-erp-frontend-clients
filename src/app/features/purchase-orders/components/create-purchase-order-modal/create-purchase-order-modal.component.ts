@@ -14,14 +14,10 @@ import { WritePurchaseOrderDto } from '../../models/filters.model';
 import { VendorService } from '../../../../features/settings/services/vendor.service';
 import { Vendor } from '../../../../features/settings/models/vendor.model';
 import { VendorDetailModalComponent, VENDOR_FORM_DIALOG_CONFIG } from '../../../../features/settings/components/vendor-detail-modal/vendor-detail-modal.component';
-import { PurchaseOrderLocationBranch, PurchaseOrderLocationFiscal, PurchaseOrderLocationWarehouse, PurchaseOrderWarehouseLookup } from '../../models/purchase-order-location.model';
+import { PurchaseOrderLocationBranch, PurchaseOrderLocationFiscal } from '../../models/purchase-order-location.model';
 import {
   activePurchaseOrderBranches,
   activePurchaseOrderFiscals,
-  activePurchaseOrderWarehouses,
-  filterWarehouseLookups,
-  flattenPurchaseOrderWarehouses,
-  warehouseLookupLabel,
 } from '../../utils/purchase-order-location.util';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import {
@@ -94,9 +90,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   locationTree: PurchaseOrderLocationFiscal[] = [];
   fiscalConfigurations: PurchaseOrderLocationFiscal[] = [];
   branches: PurchaseOrderLocationBranch[] = [];
-  warehouses: PurchaseOrderLocationWarehouse[] = [];
-  warehouseLookups: PurchaseOrderWarehouseLookup[] = [];
-  filteredWarehouseLookups: PurchaseOrderWarehouseLookup[] = [];
   vendorOptions: any[] = [];
   filteredVendors: any[] = [];
   loadingVendors = false;
@@ -104,6 +97,8 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   /** < 1024px: una columna y renglones como tarjetas. */
   readonly compact = signal(false);
+  /** Pestañas como en OV: datos de la orden | productos. */
+  readonly activeTab = signal<'data' | 'products'>('data');
   private readonly destroyRef = inject(DestroyRef);
   /** Búsqueda en línea de la sección Productos (abre la captura con el producto elegido). */
   inlineProductTerm = '';
@@ -136,7 +131,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     vendor_id: 'Proveedor',
     fiscal_configuration_id: 'Razón social',
     billing_branch_id: 'Sucursal',
-    warehouse_id: 'Almacén',
     notes: 'Notas',
   });
 
@@ -161,7 +155,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         vendor_id: String(fv.vendor_id ?? ''),
         fiscal_configuration_id: String(fv.fiscal_configuration_id ?? ''),
         billing_branch_id: String(fv.billing_branch_id ?? ''),
-        warehouse_id: String(fv.warehouse_id ?? ''),
         notes: String(fv.notes ?? ''),
       },
       lines: this.lineItems.map((item) => ({
@@ -190,8 +183,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       fiscal_configuration_id: ['', Validators.required],
       billing_branch_id: [{ value: '', disabled: true }, Validators.required],
-      warehouse_id: [{ value: '', disabled: true }, Validators.required],
-      warehouse_search: [''],
       vendor_search: [''],
       vendor_id: ['', Validators.required],
       expected_delivery_date: ['', Validators.required],
@@ -209,7 +200,10 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.setupLocationCascade();
     this.loadVendorOptions();
     this.setupVendorSearch();
-    this.setupWarehouseSearch();
+  }
+
+  setTab(tab: 'data' | 'products'): void {
+    this.activeTab.set(tab);
   }
 
   private loadLocations(): void {
@@ -218,17 +212,16 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.locationTree = res.data ?? [];
         this.fiscalConfigurations = activePurchaseOrderFiscals(this.locationTree);
-        this.warehouseLookups = flattenPurchaseOrderWarehouses(
-          this.locationTree,
-          res.unassigned_warehouses ?? [],
-        );
-        this.filteredWarehouseLookups = this.warehouseLookups;
         this.loading = false;
+        if (this.isCloning) {
+          this.hydrateClone();
+        } else {
+          this.prefillFiscalAndBranch();
+        }
         this.cdr.detectChanges();
-        if (this.isCloning) this.hydrateClone();
       },
       error: () => {
-        this.toast.error('Error al cargar razones sociales y almacenes');
+        this.toast.error('Error al cargar razones sociales y sucursales');
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -254,19 +247,17 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     this.cloneFolio = order.folio || this.cloneFolio;
     const fiscalId = order.fiscal_configuration_id || '';
     const branchId = order.billing_branch_id || '';
-    const warehouseId = order.warehouse_id || '';
 
     if (fiscalId && this.fiscalConfigurations.some((row) => row.id === fiscalId)) {
       this.form.patchValue({ fiscal_configuration_id: fiscalId }, { emitEvent: false });
       this.applyFiscal(fiscalId, { resetChildren: false });
-      if (branchId) {
+      if (branchId && this.branches.some((row) => row.id === branchId)) {
         this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
-        this.applyBranch(branchId, { resetWarehouse: false });
-        const warehouse = this.warehouses.find((row) => row.id === warehouseId);
-        if (warehouse) {
-          this.form.patchValue({ warehouse_id: warehouse.id, warehouse_search: warehouse.name }, { emitEvent: false });
-        }
+      } else {
+        this.pickDefaultBranch();
       }
+    } else {
+      this.prefillFiscalAndBranch();
     }
 
     this.form.patchValue(
@@ -338,36 +329,44 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((fiscalId) => {
         this.applyFiscal(fiscalId, { resetChildren: true });
-        this.cdr.detectChanges();
-      });
-
-    this.form.get('billing_branch_id')?.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((branchId) => {
-        this.applyBranch(branchId, { resetWarehouse: true });
+        // Al cambiar de razón social se elige sola la sucursal (la del usuario o la primera).
+        this.pickDefaultBranch();
         this.cdr.detectChanges();
       });
   }
 
-  private setupWarehouseSearch(): void {
-    this.form.get('warehouse_search')?.valueChanges
-      .pipe(debounceTime(120), takeUntil(this.destroy$))
-      .subscribe((value) => {
-        if (value && typeof value !== 'string') {
-          return;
-        }
-        this.filteredWarehouseLookups = filterWarehouseLookups(this.warehouseLookups, value || '');
-        this.cdr.detectChanges();
-      });
+  /**
+   * Razón social por defecto: la que el usuario tiene como predeterminada o la activa;
+   * si solo hay una, esa. Luego su sucursal.
+   */
+  private prefillFiscalAndBranch(): void {
+    if (this.form.get('fiscal_configuration_id')?.value) return;
+    const preferred =
+      this.authService.getDefaultListFiscalConfigurationId() || this.authService.getFiscalConfigurationId();
+    const match = this.fiscalConfigurations.find((row) => row.id === preferred);
+    const pick = match || (this.fiscalConfigurations.length === 1 ? this.fiscalConfigurations[0] : null);
+    if (!pick?.id) return;
+    this.form.patchValue({ fiscal_configuration_id: pick.id }, { emitEvent: false });
+    this.applyFiscal(pick.id, { resetChildren: true });
+    this.pickDefaultBranch();
+  }
+
+  /** Sucursal: la predeterminada del usuario si es de esta razón social; si no, la primera. */
+  private pickDefaultBranch(): void {
+    if (!this.branches.length) return;
+    const preferred =
+      this.authService.getDefaultListBillingBranchId() || this.authService.getBillingBranchId();
+    const pick = this.branches.find((row) => row.id === preferred) ?? this.branches[0];
+    this.form.get('billing_branch_id')?.enable({ emitEvent: false });
+    this.form.patchValue({ billing_branch_id: pick.id }, { emitEvent: false });
   }
 
   private applyFiscal(fiscalId: string, options: { resetChildren: boolean }): void {
     const fiscal = this.fiscalConfigurations.find((item) => item.id === fiscalId);
     if (options.resetChildren) {
-      this.form.patchValue({ billing_branch_id: '', warehouse_id: '' }, { emitEvent: false });
+      this.form.patchValue({ billing_branch_id: '' }, { emitEvent: false });
     }
     this.branches = activePurchaseOrderBranches(fiscal);
-    this.warehouses = [];
     this.locationHint = '';
 
     if (fiscalId) {
@@ -378,7 +377,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     } else {
       this.form.get('billing_branch_id')?.disable({ emitEvent: false });
     }
-    this.form.get('warehouse_id')?.disable({ emitEvent: false });
     this.clampLineTaxes();
   }
 
@@ -403,69 +401,8 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     }
   }
 
-  private applyBranch(branchId: string, options: { resetWarehouse: boolean }): void {
-    const fiscalId = this.form.get('fiscal_configuration_id')?.value;
-    const fiscal = this.fiscalConfigurations.find((item) => item.id === fiscalId);
-    const branch = this.branches.find((item) => item.id === branchId)
-      ?? fiscal?.branches.find((item) => item.id === branchId);
-    if (options.resetWarehouse) {
-      this.form.patchValue({ warehouse_id: '' }, { emitEvent: false });
-    }
-    this.warehouses = activePurchaseOrderWarehouses(branch);
-    this.locationHint = '';
-
-    if (branchId) {
-      this.form.get('warehouse_id')?.enable({ emitEvent: false });
-      if (!this.warehouses.length) {
-        this.locationHint = 'Esta sucursal no tiene almacenes activos. Revisa que el CEDIS / bodega tenga sucursal asignada.';
-      }
-    } else {
-      this.form.get('warehouse_id')?.disable({ emitEvent: false });
-    }
-  }
-
   branchLabel(branch: PurchaseOrderLocationBranch): string {
     return branch.name?.trim() || '—';
-  }
-
-  displayWarehouseLookup = (item: PurchaseOrderWarehouseLookup | string | null): string => {
-    if (!item) {
-      return '';
-    }
-    if (typeof item === 'string') {
-      return item;
-    }
-    return warehouseLookupLabel(item);
-  };
-
-  onWarehouseLookupFocus(): void {
-    const term = String(this.form.get('warehouse_search')?.value || '');
-    this.filteredWarehouseLookups = filterWarehouseLookups(
-      this.warehouseLookups,
-      typeof term === 'string' ? term : '',
-    );
-  }
-
-  onWarehouseLookupSelected(item: PurchaseOrderWarehouseLookup): void {
-    if (!item?.id) {
-      return;
-    }
-    if (!item.assigned || !item.fiscalId || !item.branchId) {
-      this.toast.warning(
-        `${item.name} no tiene sucursal ni razón social. Asígnasela en Configuración → Almacenes.`,
-      );
-      this.form.patchValue({ warehouse_search: '' }, { emitEvent: false });
-      this.filteredWarehouseLookups = this.warehouseLookups;
-      this.cdr.detectChanges();
-      return;
-    }
-
-    this.form.patchValue({ fiscal_configuration_id: item.fiscalId }, { emitEvent: false });
-    this.applyFiscal(item.fiscalId, { resetChildren: false });
-    this.form.patchValue({ billing_branch_id: item.branchId }, { emitEvent: false });
-    this.applyBranch(item.branchId, { resetWarehouse: false });
-    this.form.patchValue({ warehouse_id: item.id, warehouse_search: item.name }, { emitEvent: false });
-    this.cdr.detectChanges();
   }
 
   private loadVendorOptions(): void {
@@ -1136,6 +1073,8 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   save(): void {
     if (!this.form.valid || this.lineItems.length === 0) {
       this.form.markAllAsTouched();
+      // Lleva a la pestaña donde falta algo.
+      this.activeTab.set(!this.form.valid ? 'data' : 'products');
       const pedimentoMessage = this.form.get('pedimento_number')?.errors?.['pedimentoFormat']?.message;
       this.toast.warning(pedimentoMessage || 'Por favor completa todos los campos y agrega al menos un producto');
       return;
@@ -1158,7 +1097,6 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     const payload: WritePurchaseOrderDto = {
       fiscal_configuration_id: fv.fiscal_configuration_id,
       billing_branch_id: fv.billing_branch_id,
-      warehouse_id: fv.warehouse_id,
       vendor_id: fv.vendor_id,
       expected_delivery_date: fv.expected_delivery_date,
       payment_currency: paymentCurrency,

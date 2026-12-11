@@ -697,3 +697,17 @@ $accent: #2563eb;
   font-weight: 700;
   line-height: 1;
 }
+
+// Sin selección de texto en la vista (en iPad, mantener presionado seleccionaba/arrastraba texto).
+// Inputs y textareas conservan su selección normal.
+:host {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:host input,
+:host textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}

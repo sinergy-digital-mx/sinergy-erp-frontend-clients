@@ -19,6 +19,10 @@ export interface TripCardModel {
   routeLine: string;
   unitLine: string;
   driverLine: string;
+  /** Unidad corta (nombre sin placas, recortado). */
+  unitShort: string;
+  /** Nombre y primer apellido del chofer. */
+  driverShort: string;
   distanceLabel: string;
   kmValue: string;
   stopsValue: string;
@@ -110,6 +114,20 @@ export function shippingRouteLabels(shipping: ShippingListItem | null | undefine
   return { origin, destination };
 }
 
+/** Nomenclatura corta de unidad: el nombre sin placas, máximo 16 caracteres. */
+export function shortUnitLabel(value: string | null | undefined): string {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return 'Sin unidad';
+  return text.length > 16 ? `${text.slice(0, 15)}…` : text;
+}
+
+/** «Rodolfo Pruebas García» → «Rodolfo Pruebas». */
+export function shortPersonName(value: string | null | undefined): string {
+  const parts = String(value ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'Sin chofer';
+  return parts.slice(0, 2).join(' ');
+}
+
 export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const stops = [...(shipping.stops ?? [])].sort(
     (a, b) => (a.stop_sequence ?? 0) - (b.stop_sequence ?? 0),
@@ -170,6 +188,8 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
     clientsLabel,
     routeLine: `${origin} → ${destination}`,
     unitLine: unit,
+    unitShort: shortUnitLabel(truckName || plate),
+    driverShort: shortPersonName(shipping.driver_name),
     driverLine,
     distanceLabel,
     kmValue,

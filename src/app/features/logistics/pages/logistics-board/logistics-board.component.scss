@@ -483,3 +483,17 @@ thead th.lb-col-km {
 
 // Folio NOV926-LUN-1 en una sola línea.
 .lb-folio { white-space: nowrap; }
+
+// Sin selección de texto en la vista (en iPad, mantener presionado seleccionaba/arrastraba texto).
+// Inputs y textareas conservan su selección normal.
+:host {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+:host input,
+:host textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}

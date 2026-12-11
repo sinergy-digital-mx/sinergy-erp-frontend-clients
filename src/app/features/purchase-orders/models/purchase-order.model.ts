@@ -269,7 +269,8 @@ export interface PurchaseOrder {
   vendor_id: string;
   creator_id: string;
   purpose: string;
-  warehouse_id: string;
+  /** Solo OC anteriores: el almacén ahora se elige por artículo al recibir. */
+  warehouse_id?: string | null;
   fiscal_configuration_id?: string;
   billing_branch_id?: string;
   razon_social?: string;
