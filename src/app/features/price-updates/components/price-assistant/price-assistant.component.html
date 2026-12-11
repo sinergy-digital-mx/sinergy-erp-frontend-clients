@@ -1,0 +1,127 @@
+<div
+  class="pa"
+  role="dialog"
+  aria-label="Asistente de precio"
+  [class.pa--above]="anchor()?.above"
+  [style.top.px]="anchor()?.top"
+  [style.left.px]="anchor()?.left"
+  (keydown)="onKey($event)"
+  (mousedown)="onMouseDown($event)">
+  <!-- Precio en vivo -->
+  <header class="pa__head">
+    <div class="pa__title">
+      <span class="pa__list">{{ list().label }}</span>
+      <span class="pa__uom">{{ slot().uomTitle }}</span>
+    </div>
+    <div class="pa__live">
+      <strong>{{ money(current()) }}</strong>
+      <span class="pa__delta" [attr.data-tone]="deltaTone()">{{ deltaText() }}</span>
+    </div>
+    <div class="pa__meta">
+      <span>{{ marginText() }}</span>
+      @if (unitCost() != null) {
+        <span>Costo {{ money(unitCost()) }}</span>
+      }
+      @if (reference() != null) {
+        <span>Anterior {{ money(reference()) }}</span>
+      }
+    </div>
+  </header>
+
+  <!-- Slider con marcas de los sugeridos -->
+  <div class="pa__slider">
+    <button type="button" class="pa__nudge" title="Bajar" (click)="nudge(-range().step)">−</button>
+    <div class="pa__track">
+      @if (costPct() != null) {
+        <span class="pa__cost" [style.left.%]="costPct()" title="Costo"></span>
+      }
+      @for (tick of ticks(); track tick.key) {
+        <button
+          type="button"
+          class="pa__tick"
+          tabindex="-1"
+          [class.is-on]="isActive(tick.value)"
+          [style.left.%]="tick.pct"
+          [title]="tick.label + ' · ' + money(tick.value)"
+          (click)="pick(tick.value)"></button>
+      }
+      <input
+        type="range"
+        aria-label="Precio"
+        [min]="range().min"
+        [max]="range().max"
+        [step]="range().step"
+        [value]="current()"
+        (input)="onSlide($any($event.target).value)" />
+    </div>
+    <button type="button" class="pa__nudge" title="Subir" (click)="nudge(range().step)">+</button>
+  </div>
+
+  <nav class="pa__tabs" role="tablist">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'suggested'" [class.is-on]="tab() === 'suggested'" (click)="tab.set('suggested')">Sugeridos</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'formula'" [class.is-on]="tab() === 'formula'" (click)="tab.set('formula')">Fórmula</button>
+  </nav>
+
+  @if (tab() === 'suggested') {
+    <div class="pa__chips">
+      @for (item of suggestions(); track item.key) {
+        <button
+          type="button"
+          class="pa-chip"
+          [class.is-on]="isActive(item.value)"
+          [title]="item.hint"
+          (click)="pick(item.value)"
+          (dblclick)="confirm(item.value)">
+          <span class="pa-chip__label">{{ item.label }}</span>
+          <strong>{{ money(item.value) }}</strong>
+          <span class="pa-chip__delta" [attr.data-tone]="chipTone(item.value)">{{ chipDelta(item.value) }}</span>
+        </button>
+      } @empty {
+        <p class="pa__empty">Sin costos ni precios para sugerir. Escribe el precio.</p>
+      }
+    </div>
+    <p class="pa__hint">Clic elige · doble clic guarda · flechas ↑↓ en la celda suben o bajan.</p>
+  } @else {
+    <div class="pa__formula">
+      <span class="pa__label">Tomar</span>
+      <div class="pa-seg pa-seg--wrap">
+        @for (base of bases; track base.key) {
+          <button type="button" [class.is-on]="formulaBase() === base.key" [title]="base.hint" (click)="setBase(base.key)">{{ base.label }}</button>
+        }
+      </div>
+
+      <div class="pa__row">
+        <label class="pa__field">
+          <span class="pa__label">Margen %</span>
+          <input type="text" inputmode="decimal" [value]="marginRaw()" (input)="setMargin($any($event.target).value)" />
+        </label>
+        <div class="pa__field">
+          <span class="pa__label">Redondeo</span>
+          <div class="pa-seg">
+            @for (option of roundings; track option.key) {
+              <button type="button" [class.is-on]="rounding() === option.key" (click)="setRounding(option.key)">{{ option.label }}</button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="pa__result">
+        <span class="pa__formula-text">{{ formulaText() }}</span>
+        <span>{{ money(formulaBaseValue()) }} →</span>
+        <strong>{{ money(formulaResult()) }}</strong>
+      </div>
+      @if (formulaBaseValue() == null) {
+        <p class="pa__empty">Este producto no tiene ese valor.</p>
+      }
+    </div>
+  }
+
+  <footer class="pa__foot">
+    <button type="button" class="pa-btn pa-btn--ghost" (click)="cancel.emit()">Cancelar</button>
+    @if (tab() === 'formula') {
+      <button type="button" class="pa-btn pa-btn--primary" [disabled]="formulaResult() == null" (click)="confirm(formulaResult())">Aplicar fórmula</button>
+    } @else {
+      <button type="button" class="pa-btn pa-btn--primary" (click)="confirm()">Guardar {{ money(current()) }}</button>
+    }
+  </footer>
+</div>

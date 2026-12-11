@@ -25,6 +25,7 @@ import { ListAddEvent, ListSaveEvent } from '../../components/list-picker/list-p
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog.component';
 import { ListPickerComponent } from '../../components/list-picker/list-picker.component';
+import { PriceAssistantComponent } from '../../components/price-assistant/price-assistant.component';
 import { PublishDialogComponent } from '../../components/publish-dialog/publish-dialog.component';
 import { VersionSendsPanelComponent } from '../../components/version-sends-panel/version-sends-panel.component';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
@@ -69,6 +70,7 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   selector: 'app-price-list-version-page',
   standalone: true,
   imports: [
+    PriceAssistantComponent,
     PageHeaderComponent,
     StatStripComponent,
     FilterChipsComponent,
@@ -92,6 +94,18 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly filter = signal<SheetFilter>('all');
   readonly tab = signal<Tab>('prices');
   readonly editing = signal<EditState | null>(null);
+  /** Precio en edición (lo mueven la celda y el asistente). */
+  readonly priceDraft = signal<number | null>(null);
+  readonly assistAnchor = signal<{ top: number; left: number; above: boolean } | null>(null);
+  /** Celda de precio en edición: fila, unidad y lista para el asistente. */
+  readonly assist = computed(() => {
+    const edit = this.editing();
+    if (!edit || edit.field !== 'price' || !edit.slotKey) return null;
+    const row = this.rows().find((item) => item.id === edit.productId);
+    const slot = row?.slots.find((item) => item.key === edit.slotKey);
+    const list = slot ? this.lists().find((item) => item.id === slot.listId) : undefined;
+    return row && slot && list ? { row, slot, list } : null;
+  });
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly visibleIds = signal<ReadonlySet<string>>(new Set());
   readonly savingLists = signal(false);
@@ -177,11 +191,14 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.versionId = this.route.snapshot.paramMap.get('id') ?? '';
     if (this.route.snapshot.queryParamMap.get('tab') === 'sends') this.tab.set('sends');
     this.loadDetail(true);
+    // El scroll de la tabla no sube a window: se escucha en captura.
+    document.addEventListener('scroll', this.onScrollCapture, true);
   }
 
   ngOnDestroy(): void {
     this.alive = false;
     clearTimeout(this.searchTimer);
+    document.removeEventListener('scroll', this.onScrollCapture, true);
   }
 
   // ---------------------------------------------------------------------------
@@ -481,7 +498,78 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       slotKey: slot.key,
       initial: editorValue(slot.price ?? slot.calculated ?? slot.current),
     });
-    this.focusEditor();
+    this.priceDraft.set(slot.price ?? slot.calculated ?? slot.current);
+    this.focusEditor(true);
+  }
+
+  priceDraftText(): string {
+    return editorValue(this.priceDraft());
+  }
+
+  onPriceInput(raw: string): void {
+    const parsed = parseAmount(raw);
+    if (parsed !== 'invalid') this.priceDraft.set(parsed);
+  }
+
+  /** Al salir de la celda guarda, salvo que el foco pase al asistente. */
+  onPriceBlur(row: ViewRow, slot: ViewSlot, event: FocusEvent): void {
+    const next = event.relatedTarget as HTMLElement | null;
+    if (next?.closest('app-price-assistant')) return;
+    this.commitPrice(row, slot, (event.target as HTMLInputElement).value);
+  }
+
+  /** Flechas: ↑↓ suben o bajan 1 (Shift 10, Alt 0.10). */
+  onPriceKey(event: KeyboardEvent): void {
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : event.altKey ? 0.1 : 1;
+      const base = this.priceDraft() ?? 0;
+      const next = Math.max(Math.round((base + (event.key === 'ArrowUp' ? step : -step)) * 100) / 100, 0);
+      this.priceDraft.set(next);
+      return;
+    }
+    this.onEditorKey(event);
+  }
+
+  onAssistPreview(value: number): void {
+    this.priceDraft.set(value);
+  }
+
+  onAssistApply(value: number): void {
+    const current = this.assist();
+    if (current) this.commitPrice(current.row, current.slot, String(value));
+  }
+
+  onAssistLeave(): void {
+    const current = this.assist();
+    if (current) this.commitPrice(current.row, current.slot, this.priceDraftText());
+  }
+
+  onAssistCancel(): void {
+    this.editing.set(null);
+    this.assistAnchor.set(null);
+  }
+
+  /** Recoloca el asistente si la tabla o la ventana se mueven. */
+  @HostListener('window:resize')
+  onViewportMove(): void {
+    if (this.assist()) this.placeAssistant();
+  }
+
+  private readonly onScrollCapture = () => this.onViewportMove();
+
+  private placeAssistant(): void {
+    const editors = Array.from(document.querySelectorAll<HTMLInputElement>('.pv-editor'));
+    const editor = editors.find((item) => item.offsetParent !== null) ?? editors[0];
+    if (!editor) {
+      this.assistAnchor.set(null);
+      return;
+    }
+    const rect = editor.getBoundingClientRect();
+    const width = Math.min(360, window.innerWidth - 16);
+    const left = Math.min(Math.max(rect.right - width, 8), window.innerWidth - width - 8);
+    const above = window.innerHeight - rect.bottom < 430 && rect.top > 430;
+    this.assistAnchor.set({ top: above ? rect.top - 6 : rect.bottom + 6, left, above });
   }
 
   onEditorKey(event: KeyboardEvent): void {
@@ -739,9 +827,10 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   }
 
   /** Enfoca el editor visible (la tabla y las tarjetas existen a la vez; una está oculta). */
-  private focusEditor(): void {
+  private focusEditor(withAssistant = false): void {
     afterNextRender(
       () => {
+        if (withAssistant) this.placeAssistant();
         const editors = Array.from(document.querySelectorAll<HTMLInputElement>('.pv-editor'));
         const editor = editors.find((item) => item.offsetParent !== null) ?? editors[0];
         editor?.focus();

@@ -1,5 +1,12 @@
 # UI — Actualización de precios
 
+## 2026-12-11 — Asistente de precio (sugeridos, slider y fórmula)
+- Al editar una celda de precio sale un asistente flotante (`components/price-assistant`): precio en vivo con % contra el anterior y margen sobre costo.
+- **Sugeridos**: varios valores a elegir (margen de la lista, anterior, actual, C1/C2/mayor + margen, redondeado y el mismo precio en otras listas). Clic elige, doble clic guarda.
+- **Slider** con marcas de cada sugerido y del costo; botones − / +. En la celda, ↑↓ suben o bajan 1 (Shift 10, Alt 0.10).
+- **Fórmula**: tomar C1, C2, PC, mayor de C1/C2, precio anterior o actual + margen % (por defecto el de la lista) + redondeo (.00 / .50 / .90). La base y el redondeo se recuerdan.
+- Guarda con Enter, «Guardar», «Aplicar fórmula» o al salir; Esc cancela.
+
 ## 2026-12-09 — Verdulería: listas del Excel VTI (datos)
 
 - Se borraron las listas viejas (Hoteleros, Precio Comercal, Precio Mayoreo, Menudeo, Especiales; 9 precios, sin clientes ni órdenes). El borrador Semana 49 queda con Lista 5–8 (L5–L8), Grupo Demaj, La Espadaña y Lion Fish, sembrado con sus precios actuales (1,650).

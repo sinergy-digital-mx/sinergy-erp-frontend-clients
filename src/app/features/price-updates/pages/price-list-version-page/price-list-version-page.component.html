@@ -214,7 +214,7 @@
                         @if (isEditingPrice(row.id, slot.key)) {
                           <label class="price-line is-editing">
                             <span class="um">{{ slot.uomName }}</span>
-                            <input class="pv-editor pv-editor--line" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
+                            <input class="pv-editor pv-editor--line" inputmode="decimal" autocomplete="off" [value]="priceDraftText()" (input)="onPriceInput($any($event.target).value)" (blur)="onPriceBlur(row, slot, $event)" (keydown)="onPriceKey($event)">
                           </label>
                         } @else {
                           <button type="button" class="price-line" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed" [attr.data-dir]="slot.direction"
@@ -298,7 +298,7 @@
                       @if (slot.uomId) {
                         <div class="pv-card__price" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed">
                           @if (isEditingPrice(row.id, slot.key)) {
-                            <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitPrice(row, slot, $any($event.target).value)" (keydown)="onEditorKey($event)">
+                            <input class="pv-editor" inputmode="decimal" autocomplete="off" [value]="priceDraftText()" (input)="onPriceInput($any($event.target).value)" (blur)="onPriceBlur(row, slot, $event)" (keydown)="onPriceKey($event)">
                           } @else {
                             <button type="button" [disabled]="!canEditCells() || !slot.editable" (click)="beginPrice(row, slot)">
                               <small>{{ slot.uomName }}</small>
@@ -392,4 +392,22 @@
       Configuración de producto
     </button>
   </div>
+}
+
+<!-- Asistente de precio: sugeridos, slider y fórmula bajo la celda en edición -->
+@if (assist(); as a) {
+  @if (assistAnchor()) {
+    <app-price-assistant
+      [row]="a.row"
+      [slot]="a.slot"
+      [list]="a.list"
+      [lists]="lists()"
+      [draft]="priceDraft()"
+      [anchor]="assistAnchor()"
+      (preview)="onAssistPreview($event)"
+      (apply)="onAssistApply($event)"
+      (cancel)="onAssistCancel()"
+      (leave)="onAssistLeave()">
+    </app-price-assistant>
+  }
 }

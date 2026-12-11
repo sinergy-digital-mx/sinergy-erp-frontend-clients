@@ -1,0 +1,393 @@
+// Asistente de precio: tarjeta flotante bajo la celda en edición.
+.pa {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 10px;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  font-size: 12px;
+  animation: pa-in 0.12s ease-out;
+
+  &--above {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes pa-in {
+  from {
+    opacity: 0;
+    margin-top: -4px;
+  }
+}
+
+.pa__head {
+  display: grid;
+  gap: 2px;
+}
+
+.pa__title {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  color: #64748b;
+}
+
+.pa__list {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-weight: 600;
+}
+
+.pa__live {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+
+  strong {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+.pa__delta,
+.pa-chip__delta {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  &[data-tone='up'] {
+    color: #b45309;
+  }
+
+  &[data-tone='down'] {
+    color: #047857;
+  }
+
+  &[data-tone='flat'],
+  &[data-tone='new'] {
+    color: #94a3b8;
+  }
+}
+
+.pa__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+// Slider: barra con marcas de los sugeridos y del costo.
+.pa__slider {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  gap: 6px;
+  align-items: center;
+}
+
+.pa__nudge {
+  height: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 15px;
+  cursor: pointer;
+
+  &:hover {
+    background: #eef2ff;
+  }
+}
+
+.pa__track {
+  position: relative;
+  height: 28px;
+
+  input[type='range'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+
+    &::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e0e7ff, #c7d2fe);
+    }
+
+    &::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+      margin-top: -6px;
+      border: 3px solid #4f46e5;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(79, 70, 229, 0.4);
+      appearance: none;
+    }
+
+    &::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #c7d2fe;
+    }
+
+    &::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid #4f46e5;
+      border-radius: 50%;
+      background: #fff;
+    }
+  }
+}
+
+.pa__tick,
+.pa__cost {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  transform: translateX(-50%);
+}
+
+.pa__tick {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #818cf8;
+  box-shadow: 0 0 0 1px #c7d2fe;
+  cursor: pointer;
+
+  &.is-on {
+    background: #4f46e5;
+  }
+}
+
+.pa__cost {
+  top: 0;
+  width: 2px;
+  height: 12px;
+  background: #e11d48;
+  pointer-events: none;
+}
+
+.pa__tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #e5e7eb;
+
+  button {
+    position: relative;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: #64748b;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.is-on {
+      color: #3730a3;
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        background: #4f46e5;
+      }
+    }
+  }
+}
+
+.pa__chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.pa-chip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 6px;
+  padding: 6px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+
+  &:hover {
+    border-color: #a5b4fc;
+  }
+
+  &.is-on {
+    border-color: #4f46e5;
+    background: #eef2ff;
+  }
+
+  &__label {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    color: #64748b;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__delta {
+    font-size: 11px;
+  }
+}
+
+.pa__formula {
+  display: grid;
+  gap: 8px;
+}
+
+.pa__row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+}
+
+.pa__field {
+  display: grid;
+  gap: 4px;
+
+  input {
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      border-color: #818cf8;
+      outline: none;
+    }
+  }
+}
+
+.pa__label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pa-seg {
+  display: flex;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  button {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &.is-on {
+      background: #fff;
+      color: #3730a3;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+  }
+}
+
+.pa__result {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #64748b;
+
+  strong {
+    margin-left: auto;
+    color: #3730a3;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pa__formula-text {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.pa__hint,
+.pa__empty {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.pa__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pa-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &--ghost {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    color: #475569;
+  }
+
+  &--primary {
+    border: 0;
+    background: #4f46e5;
+    color: #fff;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
