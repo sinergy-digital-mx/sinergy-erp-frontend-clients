@@ -8,6 +8,10 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Faltante: sin fecha de entrega
+
+- Se quitó «Entrega de la otra orden» del diálogo de verificación: la fecha la pone Ventas (no se sabe cuándo llega el producto). La orden nueva nace «Fecha por definir» y Ventas recibe el aviso.
+
 ## 2026-12-11 — Faltante al verificar → otra orden
 
 - Con el interruptor **«Faltantes en otra orden»** encendido (Configuración → Proceso de Mesa de Control), si al verificar la tarima un producto no salió completo, el diálogo muestra **«Faltante → otra orden»**: por producto, «Entregar lo que hay» o «Todo en la otra» (si no salió nada, siempre todo), y la **fecha de entrega** de la otra orden (mañana por defecto).

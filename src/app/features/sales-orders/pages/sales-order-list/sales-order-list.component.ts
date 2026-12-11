@@ -34,6 +34,7 @@ import {
 import { SalesOrderTrendComponent } from '../../components/sales-order-trend/sales-order-trend.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
 import { WaitingBackorder } from '../../models/sales-order.model';
+import { BackorderNoticeService } from '../../services/backorder-notice.service';
 import { SalesOrderDetailDialogComponent } from '../../components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import {
   SalesOrderExportDialogComponent,
@@ -416,10 +417,17 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   /** Órdenes por faltante (verificación) que esperan inventario: aviso arriba de la lista. */
   readonly waitingBackorders = signal<WaitingBackorder[]>([]);
   readonly backordersOpen = signal(false);
+  readonly waitingWithoutDate = computed(() => this.waitingBackorders().filter((item) => item.delivery_date_pending).length);
+  private readonly backorderNotice = inject(BackorderNoticeService);
 
   loadWaitingBackorders(): void {
     this.salesOrderService.getWaitingBackorders().subscribe({
-      next: (result) => this.waitingBackorders.set(result.items),
+      next: (result) => {
+        this.waitingBackorders.set(result.items);
+        this.backorderNotice.pendingDate.set(result.pending_date);
+        // Con órdenes sin fecha, el aviso sale abierto para que Ventas las vea.
+        if (result.pending_date) this.backordersOpen.set(true);
+      },
       error: () => this.waitingBackorders.set([]),
     });
   }
@@ -432,6 +440,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     this.fitColumns();
     this.loadOrders();
     this.loadWaitingBackorders();
+    // Aviso de faltante (menú / notificación): `?open=<id>` abre esa orden.
+    const openId = this.route.snapshot.queryParamMap.get('open');
+    if (openId) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      this.openOrderById(openId);
+    }
     this.loadFiscalConfigurations();
     this.loadBranchOptions(this.filters().fiscalId);
 

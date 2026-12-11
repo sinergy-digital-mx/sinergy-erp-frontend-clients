@@ -78,8 +78,6 @@ export class PalletVerifyDialogComponent {
   readonly backorderEnabled = signal(false);
   /** Por línea de la OV: true = todo ese producto se va en la otra orden. */
   readonly moveAll = signal<Record<string, boolean>>({});
-  readonly backorderDate = signal(tomorrowIso());
-  readonly minDate = todayIso();
   /** Productos que no salieron completos (con peso: solo si no salió nada). */
   readonly shortLines = computed(() =>
     this.allLines().filter((line) => {
@@ -117,10 +115,6 @@ export class PalletVerifyDialogComponent {
     const id = line.sales_order_detail_id;
     if (!id) return;
     this.moveAll.update((current) => ({ ...current, [id]: value }));
-  }
-
-  setBackorderDate(event: Event): void {
-    this.backorderDate.set((event.target as HTMLInputElement).value);
   }
 
   customerName(): string {
@@ -215,11 +209,6 @@ export class PalletVerifyDialogComponent {
 
   /** Con faltante: lo que no había pasa a una orden nueva relacionada (Creada hasta que haya inventario). */
   private approveWithShortage(): void {
-    const date = this.backorderDate();
-    if (!date) {
-      this.toast.error('Elige la fecha de entrega de la orden por faltante.');
-      return;
-    }
     const seen = new Set<string>();
     const shortages = this.shortLines()
       .filter((line) => {
@@ -230,14 +219,14 @@ export class PalletVerifyDialogComponent {
       })
       .map((line) => ({ sales_order_detail_id: line.sales_order_detail_id!, move_all: this.isMoveAll(line) }));
     this.acting.set(true);
-    this.service.corroborateWithShortage(this.job.id, { shortages, backorder_date: date }).subscribe({
+    this.service.corroborateWithShortage(this.job.id, { shortages }).subscribe({
       next: (result) => {
         this.acting.set(false);
         if (result.backorder) {
           this.toast.success(
             result.originalCancelled
               ? `Todo pasó a ${result.backorder.folio}; ${this.job.folio} se canceló.`
-              : `Verificada. El faltante quedó en ${result.backorder.folio}.`,
+              : `Verificada. El faltante quedó en ${result.backorder.folio}; Ventas le pone la fecha.`,
           );
         }
         this.dialogRef.close('verified');
@@ -284,21 +273,3 @@ export class PalletVerifyDialogComponent {
   }
 }
 
-/** Fecha local «AAAA-MM-DD». */
-function isoLocal(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function todayIso(): string {
-  return isoLocal(new Date());
-}
-
-/** Mañana (si cae en domingo, el lunes). */
-function tomorrowIso(): string {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  if (date.getDay() === 0) date.setDate(date.getDate() + 1);
-  return isoLocal(date);
-}

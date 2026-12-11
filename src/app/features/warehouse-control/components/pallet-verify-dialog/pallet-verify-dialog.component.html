@@ -96,10 +96,8 @@
           }
         </div>
       }
-      <label class="pv-short__date">
-        <span>Entrega de la otra orden</span>
-        <input type="date" [min]="minDate" [value]="backorderDate()" [disabled]="acting()" (change)="setBackorderDate($event)" />
-      </label>
+      <!-- La fecha de entrega la pone Ventas: no se sabe cuándo llega el producto. -->
+      <p class="pv-short__note">Ventas recibe el aviso y le pone la fecha de entrega.</p>
     </section>
   }
 

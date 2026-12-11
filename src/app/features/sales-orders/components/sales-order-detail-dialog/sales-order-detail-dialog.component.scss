@@ -3272,3 +3272,51 @@ button.ship-flag {
     background: #e0e7ff;
   }
 }
+
+// Orden por faltante: fecha de entrega por definir (la pone Ventas).
+.backorder-tag--pending {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  cursor: default;
+}
+
+.delivery-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.delivery-pending__input {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 12px;
+}
+
+.delivery-pending__save {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #4f46e5;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.delivery-pending__tag {
+  color: #b91c1c;
+  font-weight: 600;
+}

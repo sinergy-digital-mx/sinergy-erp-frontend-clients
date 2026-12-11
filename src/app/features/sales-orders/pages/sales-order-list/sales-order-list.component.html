@@ -56,7 +56,10 @@
     <div class="so-backorders" role="status">
       <span class="so-backorders__dot" aria-hidden="true"></span>
       <strong>{{ waiting.length }} {{ waiting.length === 1 ? 'orden por faltante espera' : 'órdenes por faltante esperan' }} inventario</strong>
-      <span class="so-backorders__hint">Se apartan solas al recibir mercancía.</span>
+      @if (waitingWithoutDate(); as noDate) {
+        <span class="so-backorders__pending">{{ noDate }} sin fecha de entrega</span>
+      }
+      <span class="so-backorders__hint">Ponles fecha; se apartan solas al recibir mercancía.</span>
       <button type="button" class="so-backorders__toggle" (click)="backordersOpen.set(!backordersOpen())">
         {{ backordersOpen() ? 'Ocultar' : 'Ver' }}
       </button>
@@ -69,7 +72,9 @@
               @if (item.backorder_of_folio) {
                 <small>de {{ item.backorder_of_folio }}</small>
               }
-              @if (item.expected_delivery_date) {
+              @if (item.delivery_date_pending) {
+                <small class="so-backorders__nodate">Sin fecha</small>
+              } @else if (item.expected_delivery_date) {
                 <small>{{ item.expected_delivery_date + 'T12:00:00' | date: 'MMM d yy' }}</small>
               }
             </button>

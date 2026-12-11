@@ -78,6 +78,8 @@ import { ExchangeRateService } from '../../services/exchange-rate.service';
 import { PolluxBrandTextComponent } from '../pollux-brand-text/pollux-brand-text.component';
 import { Subscription } from 'rxjs';
 import { SpecialOrderSalesService } from '../../../features/purchase-orders/services/special-order-sales.service';
+import { BackorderNoticeService } from '../../../features/sales-orders/services/backorder-notice.service';
+import { SalesOrderService } from '../../../features/sales-orders/services/sales-order.service';
 
 interface MenuItem {
   label: string;
@@ -552,6 +554,9 @@ export class Sidebar implements OnInit, OnDestroy {
   private specialSalesSub: Subscription | null = null;
   /** OV Sobre pedido por comprar (badge en Compras / Órdenes de Compra). */
   private readonly specialSales = inject(SpecialOrderSalesService);
+  private readonly backorderNotice = inject(BackorderNoticeService);
+  private readonly salesOrderApi = inject(SalesOrderService);
+  private backorderSub: Subscription | null = null;
 
   async installApp(): Promise<void> {
     if (this.pwa.platform() === 'native') {
@@ -577,6 +582,7 @@ export class Sidebar implements OnInit, OnDestroy {
     this.listenSpecialOrders();
     this.permissionsSubscription = this.auth_service.permissions$.subscribe(() => {
       this.listenSpecialOrderSales();
+      this.listenBackorders();
       this.updateVisibleMenuSections();
       this.syncPrinterConnector();
     });
@@ -752,10 +758,82 @@ export class Sidebar implements OnInit, OnDestroy {
     return this.auth_service.hasPermission('purchase_orders:Read') && this.auth_service.hasFeature(SUBMODULES.specialOrders);
   }
 
-  /** Número en rojo junto a Compras / Órdenes de Compra cuando hay OV Sobre pedido por comprar. */
+  /**
+   * Número en rojo: Compras / Órdenes de Compra (Sobre pedido por comprar) y
+   * Ventas / Órdenes de venta (órdenes por faltante sin fecha de entrega).
+   */
   menuBadge(id: string): number {
+    if (id === 'menu-sales-orders' || id === 'sales') {
+      return this.canSeeBackorders() ? this.backorderNotice.pendingDate() : 0;
+    }
     if (id !== 'menu-purchase-orders' && id !== 'purchases') return 0;
     return this.canSeeSpecialSales() ? this.specialSales.count() : 0;
+  }
+
+  /** Texto del badge al pasar el mouse. */
+  menuBadgeTitle(id: string, badge: number): string {
+    return id === 'menu-sales-orders' || id === 'sales'
+      ? `${badge} orden(es) por faltante sin fecha de entrega`
+      : `${badge} pedido(s) sobre pedido por comprar`;
+  }
+
+  private canSeeBackorders(): boolean {
+    return this.auth_service.hasPermission('sales_orders:Read');
+  }
+
+  /**
+   * Faltante en Mesa de Control → orden nueva sin fecha: aviso fijo a Ventas con «Ver».
+   * Solo pasa con «Faltantes en otra orden» encendido (Verdulería); al entrar, si hay sin fecha,
+   * el aviso sale una vez por sesión.
+   */
+  private listenBackorders(): void {
+    if (this.backorderSub || !this.canSeeBackorders()) return;
+    this.salesOrdersForBackorders().subscribe({
+      next: (res) => {
+        this.backorderNotice.pendingDate.set(res.pending_date);
+        if (res.pending_date > 0 && !sessionStorage.getItem('backorder-date-notice')) {
+          sessionStorage.setItem('backorder-date-notice', '1');
+          this.showBackorderToast(
+            res.pending_date === 1
+              ? 'Hay una orden por faltante sin fecha de entrega. Pónsela en Órdenes de venta.'
+              : `Hay ${res.pending_date} órdenes por faltante sin fecha de entrega. Pónselas en Órdenes de venta.`,
+            null,
+          );
+        }
+      },
+      error: () => undefined,
+    });
+    this.backorderSub = this.realtime
+      .on<{ id: string; folio: string; parent_folio: string }>('sales-order:backorder')
+      .subscribe((event) => {
+        if (!this.canSeeBackorders()) return;
+        this.backorderNotice.refresh();
+        this.showBackorderToast(
+          `${event.folio} lleva lo que faltó de ${event.parent_folio}. Ponle fecha de entrega.`,
+          event.id,
+        );
+      });
+    this.backorderSub.add(
+      this.realtime.on('sales-order:backorder-dated').subscribe(() => {
+        if (this.canSeeBackorders()) this.backorderNotice.refresh();
+      }),
+    );
+  }
+
+  private salesOrdersForBackorders() {
+    return this.salesOrderApi.getWaitingBackorders();
+  }
+
+  private showBackorderToast(message: string, orderId: string | null): void {
+    this.toast.show(message, 'warning', {
+      title: 'Faltante: orden nueva',
+      duration: 0,
+      action: {
+        label: 'Ver',
+        handler: () =>
+          this.router.navigate(['/sales-orders'], { queryParams: orderId ? { open: orderId } : {} }),
+      },
+    });
   }
 
   /**
@@ -819,6 +897,7 @@ export class Sidebar implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.specialOrderSub?.unsubscribe();
+    this.backorderSub?.unsubscribe();
     this.specialSalesSub?.unsubscribe();
     window.removeEventListener('focus', this.onWindowFocus);
     window.clearTimeout(this.peekOpenTimer);

@@ -83,6 +83,9 @@
             Faltante de {{ parent.folio }}
           </button>
         }
+        @if (order()!.delivery_date_pending) {
+          <span class="backorder-tag backorder-tag--pending" title="Ventas tiene que poner la fecha de entrega (Entrega estimada)">Fecha por definir</span>
+        }
         @for (child of backorderLinks()?.children ?? []; track child.id) {
           <button type="button" class="backorder-tag backorder-tag--child" [title]="'Lo que faltó se va en ' + child.folio + ' (' + child.general_status + ')'" (click)="openRelatedOrder(child.id)">
             Faltante en {{ child.folio }}
@@ -381,7 +384,34 @@
           }
           <div class="section-item">
             <span class="section-label">Entrega estimada</span>
-            <span class="section-value">{{ formatShortDate(order()!.expected_delivery_date || order()!.delivery_date) }}</span>
+            @if (order()!.delivery_date_pending) {
+              <!-- Orden por faltante: la fecha la pone Ventas. -->
+              <span class="section-value delivery-pending">
+                @if (canSetDeliveryDate()) {
+                  <input
+                    type="date"
+                    class="delivery-pending__input"
+                    aria-label="Fecha de entrega"
+                    [min]="todayIso"
+                    [value]="deliveryDateDraft()"
+                    [disabled]="savingDeliveryDate()"
+                    (change)="deliveryDateDraft.set($any($event.target).value)"
+                  />
+                  <button
+                    type="button"
+                    class="delivery-pending__save"
+                    [disabled]="!deliveryDateDraft() || savingDeliveryDate()"
+                    (click)="saveDeliveryDate()"
+                  >
+                    {{ savingDeliveryDate() ? 'Guardando…' : 'Guardar' }}
+                  </button>
+                } @else {
+                  <span class="delivery-pending__tag">Por definir</span>
+                }
+              </span>
+            } @else {
+              <span class="section-value">{{ formatShortDate(order()!.expected_delivery_date || order()!.delivery_date) }}</span>
+            }
           </div>
           @if (order()!.requires_selection_assembly) {
             <div class="section-item">

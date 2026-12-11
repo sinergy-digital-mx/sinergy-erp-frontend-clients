@@ -23,6 +23,7 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { formatApiDate, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { SalesOrderService } from '../../services/sales-order.service';
+import { BackorderNoticeService } from '../../services/backorder-notice.service';
 import { SalesOrderControlDeskTabComponent } from '../sales-order-control-desk-tab/sales-order-control-desk-tab.component';
 import {
   SalesDocumentLanguage,
@@ -221,6 +222,7 @@ export class SalesOrderDetailDialogComponent {
   posCollection = signal<PosSaleCollection | null>(null);
   shippingInfo = signal<SalesOrderShippingInfo | null>(null);
   /** Relación por faltante: «Faltante de OSV-x» / «Faltante en OSV-y». */
+  private readonly backorderNotice = inject(BackorderNoticeService);
   backorderLinks = signal<SalesOrderBackorderLinks | null>(null);
   holdingStock = signal(false);
   loading = signal(true);
@@ -431,6 +433,40 @@ export class SalesOrderDetailDialogComponent {
     this.data.orderId = orderId;
     this.activeTabIndex.set(0);
     this.loadOrder();
+  }
+
+  // ── Orden por faltante: Ventas pone la fecha de entrega ──
+  readonly todayIso = localIsoDate(new Date());
+  readonly deliveryDateDraft = signal('');
+  readonly savingDeliveryDate = signal(false);
+
+  canSetDeliveryDate(): boolean {
+    const order = this.order();
+    return (
+      !!order?.delivery_date_pending &&
+      !['Cancelada', 'Entregada'].includes(order.general_status || '') &&
+      (this.authService.hasAdminRole() || this.authService.hasPermission(SALES_ORDER_PERMISSIONS.update))
+    );
+  }
+
+  saveDeliveryDate(): void {
+    const order = this.order();
+    const date = this.deliveryDateDraft();
+    if (!order || !date || this.savingDeliveryDate()) return;
+    this.savingDeliveryDate.set(true);
+    this.salesOrderService.setDeliveryDate(order.id, date).subscribe({
+      next: () => {
+        this.savingDeliveryDate.set(false);
+        this.deliveryDateDraft.set('');
+        this.toast.success(`Fecha de entrega de ${order.folio} guardada.`);
+        this.backorderNotice.refresh();
+        this.loadOrder();
+      },
+      error: (err) => {
+        this.savingDeliveryDate.set(false);
+        this.toast.error(err?.error?.message || err?.message || 'No se pudo guardar la fecha.');
+      },
+    });
   }
 
   /** Creada que pasa por Mesa de Control: se puede intentar apartar ya. */
@@ -2348,4 +2384,11 @@ export class SalesOrderDetailDialogComponent {
       },
     });
   }
+}
+
+/** Fecha local «AAAA-MM-DD» (mínimo del selector de entrega). */
+function localIsoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }

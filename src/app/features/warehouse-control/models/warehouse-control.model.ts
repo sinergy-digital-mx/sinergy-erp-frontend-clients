@@ -282,8 +282,6 @@ export interface CorroboratePayload {
   notes?: string;
   /** Faltantes: por línea de la OV, si todo ese producto se va en la otra orden. */
   shortages?: { sales_order_detail_id: string; move_all: boolean }[];
-  /** Fecha de entrega de la orden por faltante («AAAA-MM-DD»). */
-  backorder_date?: string;
 }
 
 export interface AssignPositionPayload {

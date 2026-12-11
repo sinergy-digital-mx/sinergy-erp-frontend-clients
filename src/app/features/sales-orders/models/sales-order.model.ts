@@ -207,6 +207,8 @@ export interface PosUserSummary {
 export interface SalesOrder {
   id: string;
   tenant_id?: string;
+  /** Orden por faltante con fecha de entrega por definir (la pone Ventas). */
+  delivery_date_pending?: boolean;
   folio?: string;
   /** Folio del ticket de autofactura (`MZN-CTR-INV-000033`). Null si aún no hay ticket. */
   public_invoice_code?: string | null;
@@ -676,6 +678,8 @@ export interface WaitingBackorder {
   backorder_of_id: string | null;
   backorder_of_folio: string | null;
   customer_name: string;
+  /** Fecha de entrega por definir: Ventas tiene que ponerla. */
+  delivery_date_pending?: boolean;
 }
 
 export function normalizeSalesOrderDiscountSummary(raw: unknown): SalesOrderDiscountSummary | null {

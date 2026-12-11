@@ -2,6 +2,12 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-11 — Orden por faltante: Ventas pone la fecha
+
+- Orden por faltante sin fecha: etiqueta roja «Fecha por definir» y, en Entrega estimada, selector de fecha + «Guardar» (permiso de editar OV). Al guardar deja de estar pendiente.
+- Aviso a Ventas (solo organizaciones con «Faltantes en otra orden», p. ej. Verdulería): notificación fija al crearse la orden («OSV-… lleva lo que faltó de OSV-…. Ponle fecha de entrega.» con «Ver», que abre la orden), número rojo en Ventas / Órdenes de venta con las que no tienen fecha, y el mismo aviso una vez por sesión al entrar si hay pendientes.
+- En la lista, el aviso de órdenes por faltante marca «N sin fecha de entrega», cada una «Sin fecha», y sale abierto si hay pendientes. `/sales-orders?open=<id>` abre esa orden.
+
 ## 2026-12-11 — Órdenes por faltante
 
 - Detalle: etiqueta **«Faltante de OSV-x»** (esta orden lleva lo que faltó) o **«Faltante en OSV-y»** (lo que faltó se fue en otra); clic abre la otra orden. En Creada que pasa por Mesa de Control, botón **«Reservar ahora»**.

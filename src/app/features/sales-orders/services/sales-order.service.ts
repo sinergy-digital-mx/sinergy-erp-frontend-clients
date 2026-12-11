@@ -732,17 +732,32 @@ export class SalesOrderService {
       .pipe(catchError((error) => this.handleError(error)));
   }
 
-  /** Órdenes por faltante que esperan inventario. */
-  getWaitingBackorders(): Observable<{ count: number; items: WaitingBackorder[] }> {
+  /** Ventas pone la fecha de entrega (orden por faltante «por definir»). */
+  setDeliveryDate(id: string, date: string): Observable<{ id: string; expected_delivery_date: string }> {
     return this.http
-      .get<{ count?: number; items?: WaitingBackorder[]; data?: { count?: number; items?: WaitingBackorder[] } }>(
-        `${this.baseUrl}/backorders/waiting`,
-      )
+      .patch<{ id: string; expected_delivery_date: string }>(`${this.baseUrl}/${id}/delivery-date`, {
+        expected_delivery_date: date,
+      })
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /** Órdenes por faltante que esperan inventario (`pending_date`: sin fecha de entrega). */
+  getWaitingBackorders(): Observable<{ count: number; pending_date: number; items: WaitingBackorder[] }> {
+    type Payload = { count?: number; pending_date_count?: number; items?: WaitingBackorder[] };
+    return this.http
+      .get<Payload & { data?: Payload }>(`${this.baseUrl}/backorders/waiting`)
       .pipe(
         map((raw) => {
           const source = raw?.data ?? raw;
-          const items = source?.items ?? [];
-          return { count: Number(source?.count ?? items.length) || 0, items };
+          const items = (source?.items ?? []).map((item) => ({
+            ...item,
+            delivery_date_pending: !!item.delivery_date_pending && String(item.delivery_date_pending) !== '0',
+          }));
+          return {
+            count: Number(source?.count ?? items.length) || 0,
+            pending_date: Number(source?.pending_date_count ?? items.filter((item) => item.delivery_date_pending).length) || 0,
+            items,
+          };
         }),
         catchError((error) => this.handleError(error)),
       );

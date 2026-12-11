@@ -396,25 +396,11 @@
   font-weight: 600;
 }
 
-.pv-short__date {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.pv-short__note {
+  margin: 0;
   padding-top: 6px;
   border-top: 1px solid #fef3c7;
   color: #92400e;
   font-size: 12px;
-  font-weight: 600;
-
-  input {
-    height: 32px;
-    padding: 0 8px;
-    border: 1px solid #fcd34d;
-    border-radius: 6px;
-    background: #fff;
-    font: inherit;
-    font-weight: 500;
-    color: #0f172a;
-  }
+  font-weight: 500;
 }
