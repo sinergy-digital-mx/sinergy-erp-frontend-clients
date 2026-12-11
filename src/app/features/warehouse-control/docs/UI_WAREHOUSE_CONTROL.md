@@ -12,7 +12,7 @@ POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
 - Vista Almacén compacta para celular: encabezado de tarjeta de 34px con tarima, folio/envío y avance; una columna en pantallas chicas; cada producto en un renglón (nombre arriba, cantidad abajo) con el peso a la derecha sin encimarse. Se quitaron el texto de ayuda y el chip de almacén/razón social.
 - Botón **«Falta»** por producto: sin cantidad = no hay; en piezas se puede escribir cuánto sí hay («Hay __ de 2 Pieza»). Cuenta como resuelto para «Listo» y se manda como surtido parcial.
-- Celular: el título es solo el nombre del almacén (Frío / Seco) y va en una fila con el día; el peso real es una cajita «[ 4.88 kg ]» que se pone verde al capturarlo.
+- Celular: el título es solo el nombre del almacén (Frío / Seco) con la etiqueta «N por surtir», en una fila con el día (sin renglón aparte); el peso real es una cajita «[ 4.88 kg ]» que se pone verde al capturarlo.
 - Pantalla completa: tocar el encabezado de la tarima (o su ícono ⤢) la abre sola sobre todo, con la lista con scroll y «Listo» grande abajo; respeta notch y barra de iOS/Android (`safe-area`). En Android también pide la pantalla completa del navegador; en iOS no existe, queda la vista fija. Se cierra con ✕ o al dar «Listo».
 - Verificador: aviso **«El almacén reportó faltante»** arriba y etiqueta naranja en cada producto («Almacén: no hay» / «faltan X»). Sigue decidiendo el faltante a otra orden como antes.
 

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.364",
-  "buildId": "0.0.364-1797032106268",
-  "builtAt": "2026-12-11T23:35:06.268Z",
+  "version": "0.0.365",
+  "buildId": "0.0.365-1797032583131",
+  "builtAt": "2026-12-11T23:43:03.131Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control · Almacén: tocar la tarima la abre en pantalla completa en el celular para trabajar solo esa (iOS y Android).",
+      "message": "Mesa de Control · Almacén: «N por surtir» junto al nombre del almacén, menos espacio arriba.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }

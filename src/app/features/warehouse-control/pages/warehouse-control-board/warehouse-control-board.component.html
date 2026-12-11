@@ -4,6 +4,9 @@
       <div class="wc-toolbar" [class.wc-toolbar--wh]="view() === 'warehouse'">
         <div class="wc-toolbar__title">
           <h2>{{ view() === 'warehouse' ? (warehouseTitle() || 'Almacén') : 'Mesa de Control' }}</h2>
+          @if (view() === 'warehouse') {
+            <span class="wc-wh-pending" [attr.aria-label]="whPending().length + ' por surtir'">{{ whPending().length }} por surtir</span>
+          }
 
         </div>
 
@@ -270,9 +273,6 @@
             </section>
           } @else {
             <section class="wh">
-              <header class="wh__bar">
-                <h3>Por surtir <span>{{ whPending().length }}</span></h3>
-              </header>
 
               <div class="wh__grid">
                 @for (row of whPending(); track row.task.id) {
