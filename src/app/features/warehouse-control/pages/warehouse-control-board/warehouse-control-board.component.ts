@@ -319,6 +319,27 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     return label || code;
   });
   /** Nombre del almacén asignado (Almacén Frío / Seco) para el título en celular. */
+  /** Verificador: usuario sin almacén y sin rol admin (o admin que eligió «Verificar»). */
+  readonly verifyPane = signal(false);
+  verifierMode = computed(
+    () => this.view() === 'admin' && (!this.authService.hasAdminRole() || this.verifyPane())
+  );
+  /** Tarimas del día para el verificador: primero las listas para verificar, luego en armado, al final verificadas. */
+  verifyRows = computed(() => {
+    const rank = (job: WarehouseControlJob) =>
+      this.isVerified(job) ? 2 : allTasksClosed(job.tasks) ? 0 : 1;
+    return this.dayJobs()
+      .filter((job) => (job.tasks ?? []).some((task) => task.status !== 'cancelled'))
+      .sort((a, b) => rank(a) - rank(b) || (a.position?.code || '').localeCompare(b.position?.code || ''));
+  });
+  verifyCounts = computed(() => {
+    const rows = this.verifyRows();
+    return {
+      ready: rows.filter((job) => !this.isVerified(job) && allTasksClosed(job.tasks)).length,
+      working: rows.filter((job) => !this.isVerified(job) && !allTasksClosed(job.tasks)).length,
+      done: rows.filter((job) => this.isVerified(job)).length,
+    };
+  });
   warehouseTitle = computed(() => this.scopeLabel() || this.assignedWarehouses()[0]?.name || '');
   scopeKindClass = computed(
     () => `wc-wh wc-wh--${warehouseKindFromLabel(this.scopeLabel() || this.assignedWarehouses()[0]?.name)}`
@@ -342,7 +363,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     private branchService: BranchService,
     private dialog: MatDialog,
     private toast: ToastService,
-    private authService: AuthService,
+    protected authService: AuthService,
     private route: ActivatedRoute,
     private router: Router,
     private realtime: RealtimeService
@@ -367,8 +388,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       .map((item) => item.billing_branch_id)
       .filter((id): id is string => !!id);
     const cached = readCachedWarehouseControlBranchId();
+    const isAdmin = this.authService.hasAdminRole();
     const cacheOk =
       !!cached &&
+      (isAdmin || assignedBranchIds.includes(cached)) &&
       (this.view() === 'admin' || assignedBranchIds.length === 0 || assignedBranchIds.includes(cached));
     const defaultBranch =
       branchFromQuery ||
@@ -595,6 +618,34 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
         if (result === 'stored') this.toast.success('Orden guardada en resguardo');
         if (result) this.loadBoard();
       });
+  }
+
+  isVerified(job: WarehouseControlJob): boolean {
+    const desk = deskOrderStatus(job);
+    return desk === 'ready' || desk === 'truck';
+  }
+
+  canVerify(job: WarehouseControlJob): boolean {
+    return !this.isVerified(job) && allTasksClosed(job.tasks);
+  }
+
+  verifyTasks(job: WarehouseControlJob): WarehouseControlTask[] {
+    return (job.tasks ?? []).filter((task) => task.status !== 'cancelled');
+  }
+
+  taskStateLabel(task: WarehouseControlTask): string {
+    if (task.status === 'picked') return 'Surtido';
+    if (task.status === 'short') return 'Con faltante';
+    if (task.status === 'in_progress') return 'Surtiendo';
+    return 'Pendiente';
+  }
+
+  taskWarehouseName(task: WarehouseControlTask): string {
+    return task.warehouse?.name || (task as { warehouse_name?: string }).warehouse_name || 'Almacén';
+  }
+
+  toggleVerifyPane(): void {
+    this.verifyPane.update((value) => !value);
   }
 
   /** Verificador: revisa la tarima producto por producto antes de dejarla armada. */

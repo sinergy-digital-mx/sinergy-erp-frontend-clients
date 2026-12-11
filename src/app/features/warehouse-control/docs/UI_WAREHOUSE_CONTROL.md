@@ -8,6 +8,12 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Vista del verificador (celular)
+
+- Usuario sin almacén asignado y sin rol admin (rol «Verificador») ya no ve el tablero de escritorio: entra a **«Verificar tarimas»**. Cada tarima del día es una tarjeta con el estado de cada almacén (Pendiente, Surtiendo, Surtido, Con faltante); cuando todos terminaron sale **«Verificar tarima»**, que abre la verificación producto por producto. Orden: por verificar, en armado, verificadas.
+- Los admin tienen el botón **«Verificar»** en la barra para cambiar a esta vista y regresar al tablero.
+- El verificador ya no usa la sucursal guardada de otra sesión del mismo teléfono (en su prueba salía todo en cero por eso); toma la suya.
+
 ## 2026-12-11 — Almacén en celular y faltante desde el almacén
 
 - Vista Almacén compacta para celular: encabezado de tarjeta de 34px con tarima, folio/envío y avance; una columna en pantallas chicas; cada producto en un renglón (nombre arriba, cantidad abajo) con el peso a la derecha sin encimarse. Se quitaron el texto de ayuda y el chip de almacén/razón social.

@@ -1,9 +1,9 @@
 <div class="purchase-order-list-container">
   <div class="purchase-content">
     <div class="px-4 wc-page">
-      <div class="wc-toolbar" [class.wc-toolbar--wh]="view() === 'warehouse'">
+      <div class="wc-toolbar" [class.wc-toolbar--wh]="view() === 'warehouse' || verifierMode()">
         <div class="wc-toolbar__title">
-          <h2>{{ view() === 'warehouse' ? (warehouseTitle() || 'Almacén') : 'Mesa de Control' }}</h2>
+          <h2>{{ view() === 'warehouse' ? (warehouseTitle() || 'Almacén') : verifierMode() ? 'Verificar tarimas' : 'Mesa de Control' }}</h2>
           @if (view() === 'warehouse') {
             <span class="wc-wh-pending" [attr.aria-label]="whPending().length + ' por surtir'">{{ whPending().length }} por surtir</span>
           }
@@ -22,6 +22,12 @@
         }
 
         <div class="wc-toolbar__end">
+          @if (view() === 'admin' && authService.hasAdminRole()) {
+            <button type="button" class="page-export-btn" [class.wc-queue-btn--on]="verifyPane()" (click)="toggleVerifyPane()">
+              <i class="fi fi-rr-checkbox" aria-hidden="true"></i>
+              {{ verifyPane() ? 'Tablero' : 'Verificar' }}
+            </button>
+          }
           @if (showBranchCombo()) {
             <select class="wc-branch" [formControl]="branchControl" aria-label="Sucursal">
               @for (branch of branchOptions(); track branch.id) {
@@ -53,7 +59,7 @@
               Configurar
             </a>
           }
-          @if (view() === 'admin') {
+          @if (view() === 'admin' && !verifierMode()) {
             <button
               type="button"
               class="page-export-btn wc-queue-btn"
@@ -90,6 +96,50 @@
           <app-spinner></app-spinner>
         </div>
       } @else {
+        @if (verifierMode()) {
+          <!-- Verificador (celular): cada tarima con el avance de cada almacén; «Verificar» cuando todos terminaron. -->
+          <section class="vf" [class.vf--busy]="loading()">
+            <div class="vf__counts">
+              <span class="vf-count vf-count--ready"><b>{{ verifyCounts().ready }}</b> por verificar</span>
+              <span class="vf-count"><b>{{ verifyCounts().working }}</b> en armado</span>
+              <span class="vf-count vf-count--done"><b>{{ verifyCounts().done }}</b> verificadas</span>
+            </div>
+            @for (job of verifyRows(); track job.id) {
+              <article class="vf-card" [class.vf-card--ready]="canVerify(job)" [class.vf-card--done]="isVerified(job)">
+                <header class="vf-card__head">
+                  <span class="vf-card__pos">{{ job.position?.code || '—' }}</span>
+                  <span class="vf-card__ref">
+                    <b>{{ job.folio }}</b> · {{ customerName(job) }}@if (shipmentShort(job); as ship) { · {{ ship }} }
+                  </span>
+                </header>
+                <ul class="vf-card__wh">
+                  @for (task of verifyTasks(job); track task.id) {
+                    <li class="vf-wh" [attr.data-state]="task.status">
+                      <span class="vf-wh__dot" aria-hidden="true"></span>
+                      <span class="vf-wh__name">{{ taskWarehouseName(task) }}</span>
+                      <span class="vf-wh__state">{{ taskStateLabel(task) }}</span>
+                    </li>
+                  }
+                </ul>
+                <footer class="vf-card__foot">
+                  @if (isVerified(job)) {
+                    <span class="vf-card__ok"><i class="fi fi-rr-check" aria-hidden="true"></i> Verificada</span>
+                  } @else if (canVerify(job)) {
+                    <button type="button" class="vf-card__go" [disabled]="acting()" (click)="markAssembled(job, $event)">Verificar tarima</button>
+                  } @else {
+                    <span class="vf-card__wait">Esperando a los almacenes</span>
+                  }
+                </footer>
+              </article>
+            } @empty {
+              <div class="wh__empty">
+                <i class="fi fi-rr-box-open" aria-hidden="true"></i>
+                <strong>Sin tarimas este día</strong>
+                <span>Cuando los almacenes surtan una orden, aparece aquí.</span>
+              </div>
+            }
+          </section>
+        } @else {
         <div
           class="wc-layout"
           [class.wc-layout--wh]="view() === 'warehouse'"
@@ -398,6 +448,7 @@
             </section>
           }
         </div>
+        }
       }
 
       @if (queueOpen() && view() === 'admin') {
