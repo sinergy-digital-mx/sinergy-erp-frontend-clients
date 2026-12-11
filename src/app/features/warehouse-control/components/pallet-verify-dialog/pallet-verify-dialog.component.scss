@@ -404,3 +404,39 @@
   font-size: 12px;
   font-weight: 500;
 }
+
+// Faltante reportado por el almacén: salta a la vista del verificador.
+.pv__alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 8px 10px;
+  border: 1px solid #fdba74;
+  border-radius: 8px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 0.8rem;
+
+  i {
+    color: #ea580c;
+  }
+}
+
+.pv-line.is-wh-short {
+  background: #fff7ed;
+  box-shadow: inset 3px 0 0 #ea580c;
+}
+
+.pv-line__wh-short {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #c2410c;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+}

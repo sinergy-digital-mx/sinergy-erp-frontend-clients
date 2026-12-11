@@ -4,9 +4,7 @@
       <div class="wc-toolbar">
         <div class="wc-toolbar__title">
           <h2>Mesa de Control</h2>
-          @if (view() === 'warehouse' && scopeChip()) {
-            <span [class]="scopeKindClass()">{{ scopeChip() }}</span>
-          }
+
         </div>
 
         @if (view() === 'admin' || view() === 'warehouse') {
@@ -274,7 +272,6 @@
             <section class="wh">
               <header class="wh__bar">
                 <h3>Por surtir <span>{{ whPending().length }}</span></h3>
-                <p>Toca cada producto al ponerlo en la tarima; lo que va en kilos, pésalo y escribe el peso real. Cuando estén todos, "Listo".</p>
               </header>
 
               <div class="wh__grid">
@@ -282,6 +279,9 @@
                   <article class="wh-card" [class.wh-card--active]="row.task.status === 'in_progress'">
                     <header class="wh-card__head">
                       <span class="wh-card__pos">{{ row.job.position?.code || 'Sin tarima' }}</span>
+                      <span class="wh-card__ref" [title]="customerName(row.job)">
+                        {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
+                      </span>
                       <span class="wh-card__count">{{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}</span>
                     </header>
                     @if (row.task.return_count) {
@@ -294,45 +294,71 @@
                     }
                     <ul class="wh-card__lines">
                       @for (line of row.task.lines; track line.id) {
-                        <li>
+                        <li class="wh-line" [class.is-done]="lineResolved(line) && !isShort(line)" [class.is-short]="isShort(line)" [class.is-flagged]="!!line.verify_issue">
                           @if (line.weighed) {
                             <!-- Se pesa: el almacén escribe los kilos que marcó la báscula. -->
-                            <div class="wh-line wh-line--weigh" [class.is-done]="weightOf(line) > 0" [class.is-flagged]="!!line.verify_issue">
-                              <span class="wh-line__box" aria-hidden="true">@if (weightOf(line) > 0) { <i class="fi fi-rr-check"></i> }</span>
-                              <span class="wh-line__qty">{{ lineQtyLabel(line) }}</span>
-                              <span class="wh-line__name">
-                                {{ line.product_name || 'Producto' }}
+                            <span class="wh-line__box" aria-hidden="true">
+                              @if (isShort(line)) { ! } @else if (weightOf(line) > 0) { <i class="fi fi-rr-check"></i> }
+                            </span>
+                            <span class="wh-line__text">
+                              <span class="wh-line__name">{{ line.product_name || 'Producto' }}</span>
+                              <span class="wh-line__qty">
+                                {{ lineQtyLabel(line) }}
                                 @if (line.verify_issue) { <em class="wh-line__issue">{{ verifyIssueLabel(line) }}</em> }
+                                @if (isShort(line)) { <em class="wh-line__short">No hay</em> }
                               </span>
+                            </span>
+                            @if (!isShort(line)) {
                               <label class="wh-line__weight">
-                                <input type="text" inputmode="decimal" placeholder="Peso real"
+                                <input type="text" inputmode="decimal" placeholder="kg"
                                   [value]="weightText(line)"
                                   [disabled]="acting()"
                                   [attr.aria-label]="'Kilos reales de ' + (line.product_name || 'producto')"
                                   (focus)="onWeightFocus(row.task, row.job)"
                                   (input)="onWeightInput(line, $event)" />
-                                <span>{{ line.uom_name || 'kg' }}</span>
                               </label>
-                            </div>
+                            }
                           } @else {
-                            <button type="button" class="wh-line" [class.is-done]="isLineChecked(line)" [class.is-flagged]="!!line.verify_issue"
-                              [disabled]="acting()"
+                            <button type="button" class="wh-line__tap" [disabled]="acting() || isShort(line)"
                               (click)="toggleLine(row.task, line, $event, row.job)">
-                              <span class="wh-line__box" aria-hidden="true">@if (isLineChecked(line)) { <i class="fi fi-rr-check"></i> }</span>
-                              <span class="wh-line__qty">{{ lineQtyLabel(line) }}</span>
-                              <span class="wh-line__name">
-                                {{ line.product_name || 'Producto' }}
-                                @if (line.verify_issue) { <em class="wh-line__issue">{{ verifyIssueLabel(line) }}</em> }
+                              <span class="wh-line__box" aria-hidden="true">
+                                @if (isShort(line)) { ! } @else if (isLineChecked(line)) { <i class="fi fi-rr-check"></i> }
+                              </span>
+                              <span class="wh-line__text">
+                                <span class="wh-line__name">{{ line.product_name || 'Producto' }}</span>
+                                <span class="wh-line__qty">
+                                  {{ lineQtyLabel(line) }}
+                                  @if (line.verify_issue) { <em class="wh-line__issue">{{ verifyIssueLabel(line) }}</em> }
+                                  @if (isShort(line)) { <em class="wh-line__short">{{ shortLabel(line) }}</em> }
+                                </span>
                               </span>
                             </button>
+                          }
+                          <button type="button" class="wh-line__flag" [class.is-on]="isShort(line)"
+                            [disabled]="acting()"
+                            [attr.aria-label]="(isShort(line) ? 'Quitar faltante de ' : 'Marcar faltante de ') + (line.product_name || 'producto')"
+                            (click)="toggleShort(row.task, line, $event, row.job)">
+                            {{ isShort(line) ? 'Quitar' : 'Falta' }}
+                          </button>
+                          <!-- Faltante parcial: cuánto sí hay (en la unidad de la orden). -->
+                          @if (isShort(line) && !line.weighed) {
+                            <div class="wh-line__have">
+                              <span>Hay</span>
+                              <input type="text" inputmode="decimal"
+                                [value]="shortText(line)"
+                                [disabled]="acting()"
+                                [attr.aria-label]="'Cuánto hay de ' + (line.product_name || 'producto')"
+                                (input)="onShortInput(line, $event)" />
+                              <span>de {{ lineQtyLabel(line) }}</span>
+                            </div>
                           }
                         </li>
                       }
                     </ul>
                     <footer class="wh-card__foot">
-                      <span class="wh-card__ref" [title]="customerName(row.job)">
-                        {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
-                      </span>
+                      @if (shortCount(row.task); as n) {
+                        <span class="wh-card__warn">{{ n }} con faltante</span>
+                      }
                       <button type="button" class="wh-card__done"
                         [disabled]="acting() || row.task.status !== 'in_progress' || !allLinesChecked(row.task)"
                         (click)="completeTask(row.job, row.task, $event)">

@@ -8,6 +8,12 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Almacén en celular y faltante desde el almacén
+
+- Vista Almacén compacta para celular: encabezado de tarjeta de 34px con tarima, folio/envío y avance; una columna en pantallas chicas; cada producto en un renglón (nombre arriba, cantidad abajo) con el peso a la derecha sin encimarse. Se quitaron el texto de ayuda y el chip de almacén/razón social.
+- Botón **«Falta»** por producto: sin cantidad = no hay; en piezas se puede escribir cuánto sí hay («Hay __ de 2 Pieza»). Cuenta como resuelto para «Listo» y se manda como surtido parcial.
+- Verificador: aviso **«El almacén reportó faltante»** arriba y etiqueta naranja en cada producto («Almacén: no hay» / «faltan X»). Sigue decidiendo el faltante a otra orden como antes.
+
 ## 2026-12-11 — Faltante: sin fecha de entrega
 
 - Se quitó «Entrega de la otra orden» del diálogo de verificación: la fecha la pone Ventas (no se sabe cuándo llega el producto). La orden nueva nace «Fecha por definir» y Ventas recibe el aviso.

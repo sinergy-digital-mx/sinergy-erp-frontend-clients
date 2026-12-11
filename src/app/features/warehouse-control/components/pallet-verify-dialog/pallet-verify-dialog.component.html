@@ -16,6 +16,13 @@
     Revisa cada producto en la tarima. Si coincide, "Bien"; si no, marca qué pasa y se regresa a su almacén.
   </p>
 
+  @if (shortLines().length) {
+    <div class="pv__alert" role="alert">
+      <i class="fi fi-rr-triangle-warning" aria-hidden="true"></i>
+      <span><b>El almacén reportó faltante</b> en {{ shortLines().length === 1 ? '1 producto' : shortLines().length + ' productos' }}. Corrobora en la tarima.</span>
+    </div>
+  }
+
   <div class="pv__body">
     @for (task of tasks(); track task.id) {
       <section class="pv-wh" [class]="kindClass(task)" [class.pv-wh--issue]="taskHasIssue(task)">
@@ -31,10 +38,13 @@
           <span>Producto</span><span>Pedido</span><span>Surtido</span><span></span>
         </div>
         @for (line of task.lines; track line.id) {
-          <div class="pv-line" [class.is-ok]="markOf(line) === 'ok'" [class.is-issue]="markOf(line) && markOf(line) !== 'ok'">
+          <div class="pv-line" [class.is-ok]="markOf(line) === 'ok'" [class.is-issue]="markOf(line) && markOf(line) !== 'ok'" [class.is-wh-short]="whShortIds().has(line.id)">
             <div class="pv-line__name">
               <strong [title]="line.product_name || 'Producto'">{{ line.product_name || 'Producto' }}</strong>
               <small>{{ line.uom_name }}@if (line.weighed) { · pesado }</small>
+              @if (whShortIds().has(line.id)) {
+                <em class="pv-line__wh-short">{{ whShortLabel(line) }}</em>
+              }
             </div>
             <span class="pv-line__qty">{{ ordered(line) }}</span>
             <span class="pv-line__qty" [class.pv-line__qty--warn]="differs(line)">

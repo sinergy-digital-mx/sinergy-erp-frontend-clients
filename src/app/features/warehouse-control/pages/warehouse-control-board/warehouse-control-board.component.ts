@@ -660,14 +660,18 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   completeTask(job: WarehouseControlJob, task: WarehouseControlTask, event?: Event): void {
     event?.stopPropagation();
     const lines = task.lines ?? [];
-    // Con productos pesados se mandan los kilos reales; lo demás sale completo.
-    const payload = lines.some((line) => line.weighed)
+    // Pesados: kilos reales; con faltante: lo que sí hay (nada = 0); lo demás sale completo.
+    const payload = lines.some((line) => line.weighed || this.isShort(line))
       ? {
           lines: lines.map((line) => ({
             id: line.id,
-            quantity_base_picked: line.weighed
-              ? salesQtyToBase(line, this.weightOf(line))
-              : taskLineBaseOrderedQty(line),
+            quantity_base_picked: this.isShort(line)
+              ? line.weighed
+                ? 0
+                : salesQtyToBase(line, Math.min(this.shortHave(line), taskLineSalesOrderedQty(line)))
+              : line.weighed
+                ? salesQtyToBase(line, this.weightOf(line))
+                : taskLineBaseOrderedQty(line),
           })),
         }
       : undefined;
@@ -682,6 +686,64 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     this.weights.update((current) =>
       Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
     );
+    this.shorts.update((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
+    );
+  }
+
+  /** Faltante marcado por el almacén: texto de cuánto sí hay ('' o 0 = nada). Lo ve el verificador. */
+  readonly shorts = signal<Record<string, string>>({});
+
+  isShort(line: WarehouseControlTaskLine): boolean {
+    return line.id in this.shorts();
+  }
+
+  shortText(line: WarehouseControlTaskLine): string {
+    return this.shorts()[line.id] ?? '';
+  }
+
+  shortHave(line: WarehouseControlTaskLine): number {
+    const value = Number((this.shorts()[line.id] ?? '').replace(',', '.'));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  shortLabel(line: WarehouseControlTaskLine): string {
+    const have = Math.min(this.shortHave(line), taskLineSalesOrderedQty(line));
+    return have > 0 ? `Solo ${this.formatLineQty(have)}` : 'No hay';
+  }
+
+  shortCount(task: WarehouseControlTask): number {
+    return (task.lines ?? []).filter((line) => this.isShort(line)).length;
+  }
+
+  toggleShort(task: WarehouseControlTask, line: WarehouseControlTaskLine, event?: Event, job?: WarehouseControlJob): void {
+    event?.stopPropagation();
+    if (this.isShort(line)) {
+      this.shorts.update((current) => {
+        const next = { ...current };
+        delete next[line.id];
+        return next;
+      });
+      return;
+    }
+    if (task.status === 'pending' && job && !this.acting()) this.startTask(job, task);
+    this.shorts.update((current) => ({ ...current, [line.id]: '' }));
+    this.checkedLines.update((current) => {
+      const next = { ...current };
+      delete next[line.id];
+      return next;
+    });
+  }
+
+  onShortInput(line: WarehouseControlTaskLine, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.shorts.update((current) => ({ ...current, [line.id]: value }));
+  }
+
+  /** Producto resuelto: puesto, pesado o con faltante marcado. */
+  lineResolved(line: WarehouseControlTaskLine): boolean {
+    if (this.isShort(line)) return true;
+    return line.weighed ? this.weightOf(line) > 0 : this.isLineChecked(line);
   }
 
   /** Kilos reales capturados por el almacén (lo que marcó la báscula). */
@@ -774,8 +836,9 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   checkedCount(task: WarehouseControlTask): number {
-    const checked = this.checkedLines();
-    return (task.lines ?? []).filter((line) => (line.weighed ? this.weightOf(line) > 0 : checked[line.id])).length;
+    this.checkedLines();
+    this.shorts();
+    return (task.lines ?? []).filter((line) => this.lineResolved(line)).length;
   }
 
   allLinesChecked(task: WarehouseControlTask): boolean {

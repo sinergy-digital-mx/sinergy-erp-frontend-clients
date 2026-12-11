@@ -1,14 +1,14 @@
 {
-  "version": "0.0.360",
-  "buildId": "0.0.360-1797020758246",
-  "builtAt": "2026-12-11T20:25:58.246Z",
+  "version": "0.0.361",
+  "buildId": "0.0.361-1797031316013",
+  "builtAt": "2026-12-11T23:21:56.013Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualizador de precios: al editar un precio sale un asistente con varios precios sugeridos, un slider para ajustar el precio y una fórmula (C1, C2, promedio, precio anterior o actual + margen y redondeo).",
-      "module": "products",
-      "moduleLabel": "Productos"
+      "message": "Mesa de Control · Almacén: tarjetas compactas para celular y botón «Falta» por producto (nada o parcial); el verificador ve el faltante que reportó el almacén.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }

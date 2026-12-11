@@ -2165,6 +2165,7 @@
 
 
 // ---------- Almacén (Frío / Seco): tarima → productos ----------
+// Pensado para celular: tarjetas compactas, una columna; muchas líneas sin crecer de más.
 .wh {
   display: flex;
   flex-direction: column;
@@ -2174,60 +2175,61 @@
 }
 
 .wh__bar {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 
   h3 {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #0f172a;
 
     span {
-      padding: 0 8px;
+      padding: 0 7px;
       border-radius: 999px;
       background: #0f172a;
       color: #fff;
-      font-size: 0.75rem;
-      line-height: 22px;
+      font-size: 0.7rem;
+      line-height: 18px;
     }
-  }
-
-  p {
-    margin: 2px 0 0;
-    font-size: 0.78rem;
-    color: #64748b;
   }
 }
 
 .wh__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
   align-items: start;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
 }
 
 .wh-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 10px;
   background: #fff;
   overflow: hidden;
 
   &--active {
     border-color: #818cf8;
-    box-shadow: 0 0 0 3px #e0e7ff;
+    box-shadow: 0 0 0 2px #e0e7ff;
   }
 }
 
 .wh-card__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
   background: #0f172a;
   color: #fff;
 
@@ -2237,17 +2239,28 @@
 }
 
 .wh-card__pos {
-  font-size: 1.75rem;
+  flex: 0 0 auto;
+  font-size: 0.95rem;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.01em;
+}
+
+.wh-card__ref {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wh-card__count {
-  padding: 2px 8px;
+  flex: 0 0 auto;
+  padding: 1px 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -2256,25 +2269,21 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 6px;
+  padding: 0;
   list-style: none;
 }
 
+// Línea: [casilla + nombre/cantidad] [peso] [Falta]; el «Hay __» baja a su propio renglón.
 .wh-line {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  column-gap: 6px;
+  padding: 4px 8px 4px 4px;
+  border-bottom: 1px solid #f1f5f9;
 
-  &:hover:not(:disabled) {
-    background: #f8fafc;
+  &:last-child {
+    border-bottom: 0;
   }
 
   &.is-done {
@@ -2284,11 +2293,56 @@
       color: #fff;
     }
 
-    .wh-line__qty,
-    .wh-line__name {
+    .wh-line__name,
+    .wh-line__qty {
       color: #94a3b8;
     }
   }
+
+  &.is-short {
+    background: #fff7ed;
+
+    .wh-line__box {
+      border-color: #ea580c;
+      background: #ea580c;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+  }
+
+  &.is-flagged {
+    box-shadow: inset 3px 0 0 #ef4444;
+  }
+}
+
+.wh-line__tap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// Pesado: casilla + texto sin botón (el toque va al campo de kilos).
+.wh-line > .wh-line__box {
+  margin-left: 4px;
+}
+
+.wh-line:has(> .wh-line__box) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 42px;
 }
 
 .wh-line__box {
@@ -2296,54 +2350,149 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border: 2px solid #cbd5e1;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
 }
 
-.wh-line__qty {
-  flex: 0 0 auto;
-  min-width: 4.75rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
+.wh-line__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px 0;
 }
 
 .wh-line__name {
-  min-width: 0;
-  padding: 6px 0;
-  font-size: 0.9rem;
-  line-height: 1.25;
-  color: #1e293b;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #0f172a;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.wh-line__qty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-line__weight input {
+  width: 64px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 16px; // iOS no hace zoom con 16px
+  font-weight: 600;
+  text-align: right;
+  background: #fff;
+
+  &:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+}
+
+.wh-line__flag {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid #fed7aa;
+  border-radius: 999px;
+  background: #fff;
+  color: #c2410c;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-on {
+    border-color: #e2e8f0;
+    color: #64748b;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.wh-line__have {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 6px 32px;
+  font-size: 0.75rem;
+  color: #9a3412;
+
+  input {
+    width: 60px;
+    height: 30px;
+    padding: 0 6px;
+    border: 1px solid #fdba74;
+    border-radius: 7px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: right;
+    background: #fff;
+  }
+}
+
+.wh-line__issue,
+.wh-line__short {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.wh-line__issue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.wh-line__short {
+  background: #ffedd5;
+  color: #c2410c;
 }
 
 .wh-card__foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 8px 10px 10px 14px;
+  padding: 6px 8px;
   border-top: 1px solid #f1f5f9;
 }
 
-.wh-card__ref {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 0.7rem;
-  color: #94a3b8;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.wh-card__warn {
+  margin-right: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #c2410c;
 }
 
 .wh-card__done {
   flex: 0 0 auto;
-  height: 36px;
+  height: 34px;
   padding: 0 18px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #16a34a;
   color: #fff;
   font: inherit;
@@ -2364,25 +2513,25 @@
   align-items: center;
   gap: 6px;
   grid-column: 1 / -1;
-  padding: 48px 16px;
+  padding: 32px 16px;
   border: 1px dashed #cbd5e1;
-  border-radius: 14px;
+  border-radius: 10px;
   color: #64748b;
   text-align: center;
 
   i {
-    font-size: 28px;
+    font-size: 24px;
     color: #94a3b8;
   }
 
   strong {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     color: #0f172a;
   }
 
   span {
     max-width: 26rem;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -2391,14 +2540,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 16px;
-  padding-top: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid #e2e8f0;
 }
 
 .wh__done-label {
   margin-right: 4px;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2409,12 +2558,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
   background: #dcfce7;
   color: #15803d;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
 
   i {
@@ -2427,66 +2576,14 @@
   }
 }
 
-// Pesaje: producto en kilos con su campo de peso real.
-.wh-line--weigh {
-  cursor: default;
-}
-
-.wh-line__weight {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  flex-shrink: 0;
-
-  input {
-    width: 76px;
-    height: 30px;
-    padding: 0 8px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    text-align: right;
-    background: #fff;
-
-    &:focus {
-      outline: none;
-      border-color: #6366f1;
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-    }
-  }
-
-  span {
-    font-size: 12px;
-    color: #64748b;
-  }
-}
-
-.wh-line.is-flagged {
-  box-shadow: inset 3px 0 0 #ef4444;
-}
-
-.wh-line__issue {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #fee2e2;
-  color: #b91c1c;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 600;
-}
-
 // Verificador la regresó: aviso arriba de la lista.
 .wh-card__returned {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  margin: 6px 8px 0;
+  padding: 6px 8px;
+  border-radius: 7px;
   background: #fef2f2;
   border: 1px solid #fecaca;
   font-size: 12px;

@@ -86,6 +86,15 @@ export class PalletVerifyDialogComponent {
       return line.weighed ? picked <= 0.0005 : picked + 0.0005 < taskLineSalesOrderedQty(line);
     }),
   );
+  /** Faltante que reportó el almacén (para resaltarlo al verificador). */
+  readonly whShortIds = computed(() => new Set(this.shortLines().map((line) => line.id)));
+
+  whShortLabel(line: WarehouseControlTaskLine): string {
+    const picked = taskLinePickedQty(line);
+    if (picked <= 0.0005) return 'Almacén: no hay';
+    return `Almacén: faltan ${this.fmt(Math.max(0, taskLineSalesOrderedQty(line) - picked))}`;
+  }
+
   readonly hasBackorder = computed(() => this.backorderEnabled() && this.shortLines().length > 0);
 
   constructor() {
