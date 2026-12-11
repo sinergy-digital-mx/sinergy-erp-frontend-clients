@@ -1,12 +1,12 @@
 {
-  "version": "0.0.353",
-  "buildId": "0.0.353-1796972620170",
-  "builtAt": "2026-12-11T07:03:40.170Z",
+  "version": "0.0.354",
+  "buildId": "0.0.354-1796972952963",
+  "builtAt": "2026-12-11T07:09:12.963Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Planificador: vuelve el arrastrar en la vista del día a pantalla completa y las tarjetas muestran solo folio y estado a la derecha (sin ruta ni fecha)",
+      "message": "Planificador: en la vista del día los envíos se acomodan como notas, uno debajo de otro en la columna que quieras, y se guarda el acomodo",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

@@ -8,67 +8,90 @@
         · <span class="pdd__inv">{{ invoicedCount() }} {{ invoicedCount() === 1 ? 'facturado' : 'facturados' }}</span>
       }
     </span>
+    <button type="button" class="pdd__reset" (click)="resetLayout()" title="Volver al acomodo automático">
+      Reacomodar
+    </button>
     <button type="button" class="pdd__close" (click)="close()" aria-label="Cerrar" title="Cerrar">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
 
   <div class="pdd__body">
-    <!-- Bloques en columnas (como la hoja de control): un envío no se parte entre columnas. -->
-    <div class="pdd__sheet" cdkDropListGroup>
-      @for (block of blocks(); track block.key) {
-        <section class="ship" [class.ship--loose]="!block.crew" [style.--ship]="block.color">
-          <header class="ship__head" [title]="block.hint">
-            @if (block.crew; as crew) {
-              <span class="ship__dot" [class.ship__dot--pending]="block.pending"></span>
-              <span class="ship__name">{{ crew.name }}</span>
-              <span class="ship__crew" [class.is-empty]="!crew.hasUnit">
-                <lucide-icon [img]="Truck" [size]="11"></lucide-icon>{{ crew.unit }}
-              </span>
-              <span class="ship__crew" [class.is-empty]="!crew.hasDriver">
-                <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>{{ crew.driver }}
-              </span>
-            } @else {
-              <span class="ship__name">Sin envío</span>
-            }
-            <span class="ship__count">{{ block.items.length }}</span>
-          </header>
+    <!-- Hoja: columnas de envíos acomodables como notas (se arrastran por el encabezado). -->
+    <div class="pdd__sheet">
+      @for (column of columns(); track $index; let ci = $index) {
+        <div
+          class="pdd__col"
+          cdkDropList
+          [id]="'pdd-col-' + ci"
+          [cdkDropListData]="column"
+          [cdkDropListConnectedTo]="columnIds()"
+          (cdkDropListDropped)="onBlockDrop($event)"
+        >
+          @for (key of column; track key) {
+            @if (blockMap().get(key); as block) {
+              <section class="ship" [class.ship--loose]="!block.crew" [style.--ship]="block.color" cdkDrag>
+                <header class="ship__head" cdkDragHandle [title]="block.hint || 'Arrastra para acomodar'">
+                  @if (block.crew; as crew) {
+                    <span class="ship__dot" [class.ship__dot--pending]="block.pending"></span>
+                    <span class="ship__name">{{ crew.name }}</span>
+                    <span class="ship__crew" [class.is-empty]="!crew.hasUnit">
+                      <lucide-icon [img]="Truck" [size]="11"></lucide-icon>{{ crew.unit }}
+                    </span>
+                    <span class="ship__crew" [class.is-empty]="!crew.hasDriver">
+                      <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>{{ crew.driver }}
+                    </span>
+                  } @else {
+                    <span class="ship__name">Sin envío</span>
+                  }
+                  <span class="ship__count">{{ block.items.length }}</span>
+                </header>
 
-          <ol
-            class="ship__list"
-            cdkDropList
-            [id]="'pdd-' + block.key"
-            [cdkDropListData]="block.items"
-            [cdkDropListDisabled]="!data.canUpdate || block.locked"
-            (cdkDropListDropped)="onDrop($event, block)"
-          >
-            @for (card of block.items; track card.sales_order_id; let i = $index) {
-              <li
-                class="ship__item"
-                cdkDrag
-                [cdkDragDisabled]="!data.canUpdate || block.locked"
-                (cdkDragStarted)="onDragStarted()"
-                (cdkDragEnded)="onDragEnded()"
-              >
-                <button type="button" class="order" (click)="openOrder(card)" [title]="'Ver orden ' + card.folio">
-                  <span class="order__line">
-                    <span class="order__seq">{{ i + 1 }}</span>
-                    <span class="order__name">{{ card.customer_name }}</span>
-                    @if (card.invoice) {
-                      <app-planner-invoice-badge [invoice]="card.invoice" (click)="$event.stopPropagation()" />
-                    }
-                  </span>
-                  <span class="order__sub">
-                    <span class="dt-folio-badge">{{ card.folio }}</span>
-                    <span class="order__status" [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
-                  </span>
-                </button>
-              </li>
-            } @empty {
-              <li class="ship__empty">{{ data.canUpdate && !block.locked ? 'Arrastra pedidos aquí' : 'Sin pedidos' }}</li>
+                <ol
+                  class="ship__list"
+                  cdkDropList
+                  [id]="'pdd-' + block.key"
+                  [cdkDropListData]="block.items"
+                  [cdkDropListConnectedTo]="orderListIds()"
+                  [cdkDropListDisabled]="!data.canUpdate || block.locked"
+                  (cdkDropListDropped)="onDrop($event, block)"
+                >
+                  @for (card of block.items; track card.sales_order_id; let i = $index) {
+                    <li
+                      class="ship__item"
+                      cdkDrag
+                      [cdkDragDisabled]="!data.canUpdate || block.locked"
+                      (cdkDragStarted)="onDragStarted()"
+                      (cdkDragEnded)="onDragEnded()"
+                    >
+                      <button type="button" class="order" (click)="openOrder(card)" [title]="'Ver orden ' + card.folio">
+                        <span class="order__line">
+                          <span class="order__seq">{{ i + 1 }}</span>
+                          <span class="order__name">{{ card.customer_name }}</span>
+                          @if (card.invoice) {
+                            <app-planner-invoice-badge [invoice]="card.invoice" (click)="$event.stopPropagation()" />
+                          }
+                        </span>
+                        <span class="order__sub">
+                          <span class="dt-folio-badge">{{ card.folio }}</span>
+                          <span class="order__status" [class]="statusClass(card.general_status)">{{
+                            card.general_status
+                          }}</span>
+                        </span>
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="ship__empty">
+                      {{ data.canUpdate && !block.locked ? 'Arrastra pedidos aquí' : 'Sin pedidos' }}
+                    </li>
+                  }
+                </ol>
+              </section>
             }
-          </ol>
-        </section>
+          } @empty {
+            <p class="pdd__col-empty">Suelta un envío aquí</p>
+          }
+        </div>
       }
     </div>
   </div>

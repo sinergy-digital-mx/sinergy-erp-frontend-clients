@@ -1,5 +1,12 @@
-import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { Component, computed, inject } from '@angular/core';
+import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDropList,
+  moveItemInArray,
+  transferArrayItem,
+} from '@angular/cdk/drag-drop';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, Truck, UserRound, X } from 'lucide-angular';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
@@ -32,16 +39,48 @@ interface DayBlock {
   items: PlannerCard[];
 }
 
+/** Acomodo de los envíos por día (columnas con llaves de envío), guardado en este equipo. */
+const LAYOUT_KEY = 'planner.day_layout';
+const LAYOUT_MAX_DAYS = 40;
+/** Ancho de una columna de la hoja (bloque de 250px + separación). */
+const COLUMN_WIDTH = 262;
+
+function readLayouts(): Record<string, string[][]> {
+  try {
+    const raw = localStorage.getItem(LAYOUT_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveLayout(date: string, columns: string[][]): void {
+  try {
+    const layouts = readLayouts();
+    delete layouts[date];
+    layouts[date] = columns;
+    // Solo se guardan los días más recientes.
+    const dates = Object.keys(layouts);
+    for (const old of dates.slice(0, Math.max(0, dates.length - LAYOUT_MAX_DAYS))) delete layouts[old];
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(layouts));
+  } catch {
+    /* Sin almacenamiento: el acomodo dura mientras esté abierta. */
+  }
+}
+
 /**
  * Vista del día a pantalla completa, como la hoja de control de logística: bloques por
- * envío (unidad y chofer arriba) con sus pedidos, acomodados en columnas para ver 30+ envíos.
- * Mismo estilo que las tarjetas del planificador: folio, estado y «F» si está facturada.
- * Se arrastran pedidos entre envíos igual que en el tablero.
+ * envío (unidad y chofer arriba) con sus pedidos. Mismo estilo que las tarjetas del
+ * planificador: folio, estado y «F» si está facturada.
+ * - Los pedidos se arrastran entre envíos igual que en el tablero.
+ * - Los envíos se acomodan como notas (arrastrando su encabezado): uno debajo de otro,
+ *   en la columna que se quiera. El acomodo se guarda por día en este equipo.
  */
 @Component({
   selector: 'app-planner-day-dialog',
   standalone: true,
-  imports: [LucideAngularModule, PlannerInvoiceBadgeComponent, CdkDropListGroup, CdkDropList, CdkDrag],
+  imports: [LucideAngularModule, PlannerInvoiceBadgeComponent, CdkDropList, CdkDrag, CdkDragHandle],
   templateUrl: './planner-day-dialog.component.html',
   styleUrl: './planner-day-dialog.component.scss',
 })
@@ -79,10 +118,81 @@ export class PlannerDayDialogComponent {
     return blocks;
   });
 
+  readonly blockMap = computed(() => new Map(this.blocks().map((block) => [block.key, block])));
+  /** Las listas de pedidos solo se conectan entre ellas (no con las columnas de envíos). */
+  readonly orderListIds = computed(() => this.blocks().map((block) => 'pdd-' + block.key));
+
+  private readonly viewportWidth = signal(window.innerWidth);
+  readonly columnCount = computed(() => Math.max(1, Math.floor((this.viewportWidth() - 24) / COLUMN_WIDTH)));
+  /** Columnas de la hoja con las llaves de los envíos, de arriba abajo. */
+  readonly columns = signal<string[][]>([]);
+  readonly columnIds = computed(() => this.columns().map((_, index) => 'pdd-col-' + index));
+
   readonly orderCount = computed(() => this.blocks().reduce((sum, block) => sum + block.items.length, 0));
   readonly invoicedCount = computed(() =>
     this.blocks().reduce((sum, block) => sum + block.items.filter((card) => card.invoice).length, 0),
   );
+
+  /** Tras arrastrar no se abre la orden con el clic que suelta la tarjeta. */
+  private dragged = false;
+
+  constructor() {
+    this.columns.set(this.buildColumns(readLayouts()[this.data.date]));
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    const before = this.columnCount();
+    this.viewportWidth.set(window.innerWidth);
+    if (this.columnCount() !== before) this.columns.set(this.buildColumns(this.columns()));
+  }
+
+  /**
+   * Respeta el acomodo guardado; los envíos que no estén ahí van a la columna más corta.
+   * Si ahora caben menos columnas, las sobrantes se juntan en la última.
+   */
+  private buildColumns(saved?: string[][]): string[][] {
+    const count = this.columnCount();
+    const valid = new Set(this.blocks().map((block) => block.key));
+    const columns: string[][] = Array.from({ length: count }, () => []);
+    const placed = new Set<string>();
+    (saved ?? []).forEach((column, index) => {
+      const target = columns[Math.min(index, count - 1)];
+      for (const key of column) {
+        if (valid.has(key) && !placed.has(key)) {
+          target.push(key);
+          placed.add(key);
+        }
+      }
+    });
+    const height = (column: string[]) =>
+      column.reduce((sum, key) => sum + (this.blockMap().get(key)?.items.length ?? 0) + 2, 0);
+    for (const block of this.blocks()) {
+      if (placed.has(block.key)) continue;
+      const shortest = columns.reduce((best, column) => (height(column) < height(best) ? column : best), columns[0]);
+      shortest.push(block.key);
+    }
+    return columns;
+  }
+
+  /** Soltar un envío en una columna: queda debajo de (o entre) los demás. */
+  onBlockDrop(event: CdkDragDrop<string[]>): void {
+    if (event.previousContainer === event.container) {
+      if (event.previousIndex === event.currentIndex) return;
+      moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
+    } else {
+      transferArrayItem(event.previousContainer.data, event.container.data, event.previousIndex, event.currentIndex);
+    }
+    const next = this.columns().map((column) => [...column]);
+    this.columns.set(next);
+    saveLayout(this.data.date, next);
+  }
+
+  /** Vuelve al acomodo automático (por tamaño). */
+  resetLayout(): void {
+    this.columns.set(this.buildColumns());
+    saveLayout(this.data.date, this.columns());
+  }
 
   statusClass(status: string): string {
     const base = 'dt-status-pill';
@@ -99,9 +209,6 @@ export class PlannerDayDialogComponent {
         return `${base} dt-status-pill--neutral`;
     }
   }
-
-  /** Tras arrastrar no se abre la orden con el clic que suelta la tarjeta. */
-  private dragged = false;
 
   onDragStarted(): void {
     this.dragged = true;
