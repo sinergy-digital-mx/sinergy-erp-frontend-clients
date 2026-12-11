@@ -13,13 +13,13 @@
   }
 
   <div class="close-shift-summary">
-    <div class="close-shift-summary__row">
-      <span>Efectivo inicial</span>
-      <strong>{{ formatMxn(data.openingCashMxn) }}</strong>
+    <div class="close-shift-summary__row close-shift-summary__row--fund">
+      <span>Fondo de caja (aparte)</span>
+      <strong>{{ formatMxn(data.openingCashMxn) }} · USD {{ data.openingCashUsd | number:'1.2-2' }}</strong>
     </div>
     <div class="close-shift-summary__row">
       <span>+ Cobrado en efectivo</span>
-      <strong>{{ formatMxn(data.collectedCashMxn) }}</strong>
+      <strong>{{ formatMxn(data.collectedCashMxn) }}{{ data.collectedCashUsd > 0 ? ' · USD ' + (data.collectedCashUsd | number:'1.2-2') : '' }}</strong>
     </div>
     @if ((data.advanceCashMxn ?? 0) > 0) {
       <p class="close-shift-summary__aside">
@@ -28,11 +28,21 @@
     }
     <div class="close-shift-summary__row">
       <span>− Retiros ({{ data.partialCount }} parcial{{ data.partialCount === 1 ? '' : 'es' }})</span>
-      <strong>{{ formatMxn(data.removedMxn) }}</strong>
+      <strong>{{ formatMxn(data.removedMxn) }}{{ data.removedUsd > 0 ? ' · USD ' + (data.removedUsd | number:'1.2-2') : '' }}</strong>
+    </div>
+    @if ((data.outflowMxn ?? 0) > 0 || (data.outflowUsd ?? 0) > 0) {
+      <div class="close-shift-summary__row">
+        <span>− Salidas de dinero</span>
+        <strong>{{ formatMxn(data.outflowMxn ?? 0) }}{{ (data.outflowUsd ?? 0) > 0 ? ' · USD ' + ((data.outflowUsd ?? 0) | number:'1.2-2') : '' }}</strong>
+      </div>
+    }
+    <div class="close-shift-summary__row">
+      <span>= Saldo de caja (sin fondo)</span>
+      <strong>{{ formatMxn(balanceMxn()) }}{{ balanceUsd() !== 0 ? ' · USD ' + (balanceUsd() | number:'1.2-2') : '' }}</strong>
     </div>
     <div class="close-shift-summary__row close-shift-summary__row--expected">
-      <span>Esperado en caja</span>
-      <strong>{{ formatMxn(expectedMxn()) }}</strong>
+      <span>Esperado en caja (con fondo)</span>
+      <strong>{{ formatMxn(expectedMxn()) }}{{ expectedUsd() !== 0 ? ' · USD ' + (expectedUsd() | number:'1.2-2') : '' }}</strong>
     </div>
     @if (data.collectedTransferMxn > 0 || data.collectedCardMxn > 0 || data.collectedCheckMxn > 0 || (data.collectedCheckUsd ?? 0) > 0 || data.collectedCreditMxn > 0) {
       <p class="close-shift-summary__aside">
@@ -161,6 +171,15 @@
       [class.close-shift-diff--shortage]="activeDifferenceType() === 'shortage'">
       <span>{{ differenceLabel(activeDifferenceType()) }}</span>
       <strong>{{ formatMoney(activeTab(), abs(activeDifference())) }}</strong>
+    </div>
+    <div class="close-shift-count-totals__row close-shift-count-totals__row--deliver">
+      <span>Se entrega (contado − fondo)</span>
+      <strong>
+        {{ formatMxn(deliverMxn()) }}{{ deliverUsd() !== 0 ? ' + USD ' + (deliverUsd() | number:'1.2-2') : '' }}
+        @if (rate() && deliverUsd() !== 0) {
+          = {{ formatMxn(deliverInMxn()) }}
+        }
+      </strong>
     </div>
   </div>
 

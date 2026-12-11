@@ -1,0 +1,67 @@
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">Salida de dinero</h2>
+      <p class="pdm__sub">Dinero que sale de caja. Resta del saldo del corte.</p>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="cancel()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="pdm__body">
+    <div class="pdm-field">
+      <span class="pdm-label">Motivo</span>
+      <div class="co-seg" role="radiogroup" aria-label="Motivo">
+        <button type="button" role="radio" [attr.aria-checked]="reason() === 'expense'" [class.is-on]="reason() === 'expense'" (click)="reason.set('expense')">Gasto</button>
+        <button type="button" role="radio" [attr.aria-checked]="reason() === 'voucher'" [class.is-on]="reason() === 'voucher'" (click)="reason.set('voucher')">Vale</button>
+      </div>
+    </div>
+
+    <div class="co-row">
+      <div class="pdm-field">
+        <span class="pdm-label">Moneda</span>
+        <div class="co-seg" role="radiogroup" aria-label="Moneda">
+          <button type="button" role="radio" [attr.aria-checked]="currency() === 'MXN'" [class.is-on]="currency() === 'MXN'" (click)="currency.set('MXN')">Pesos</button>
+          <button type="button" role="radio" [attr.aria-checked]="currency() === 'USD'" [class.is-on]="currency() === 'USD'" (click)="currency.set('USD')">Dólares</button>
+        </div>
+      </div>
+      <div class="pdm-field">
+        <label class="pdm-label" for="co-amount">Monto</label>
+        <input
+          id="co-amount"
+          class="pdm-input"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0.00"
+          [ngModel]="amountRaw()"
+          (ngModelChange)="amountRaw.set($event); error.set(null)" />
+      </div>
+    </div>
+    <p class="co-hint" [class.co-hint--warn]="overBalance()">
+      Saldo en caja: {{ formatBalance() }}{{ overBalance() ? ' · la salida es mayor al saldo' : '' }}
+    </p>
+
+    <div class="pdm-field">
+      <label class="pdm-label" for="co-comment">Comentario</label>
+      <textarea
+        id="co-comment"
+        class="pdm-input co-comment"
+        rows="3"
+        maxlength="500"
+        [placeholder]="reason() === 'voucher' ? '¿A quién y por qué? (vale de…)' : '¿En qué se gastó?'"
+        [ngModel]="comment()"
+        (ngModelChange)="comment.set($event); error.set(null)"></textarea>
+    </div>
+
+    @if (error()) {
+      <p class="co-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--ghost" (click)="cancel()">Cancelar</button>
+    <button type="button" class="pdm__btn pdm__btn--primary" (click)="confirm()">Registrar salida</button>
+  </div>
+</div>

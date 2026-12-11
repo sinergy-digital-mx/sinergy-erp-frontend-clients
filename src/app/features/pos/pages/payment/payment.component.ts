@@ -62,9 +62,12 @@ import {
   dailyShiftSalesTotal,
   dailyShiftTerminalLabel,
   expectedCashInDrawer,
+  formatPosMixed,
   formatPosMoney,
+  formatPosUsd,
   parsePosMoney,
   partialPerformedByLabel,
+  PosLedgerSegment,
   partialShiftSequence,
   partialShiftTotalLabel,
   PosDailyShiftDetail,
@@ -76,6 +79,10 @@ import {
   OpenDailyShiftDialogComponent,
   OpenDailyShiftDialogResult,
 } from '../../components/open-daily-shift-dialog/open-daily-shift-dialog.component';
+import {
+  CashOutflowDialogComponent,
+  CashOutflowDialogResult,
+} from '../../components/cash-outflow-dialog/cash-outflow-dialog.component';
 import {
   PartialShiftDialogComponent,
   PartialShiftDialogResult,
@@ -1075,7 +1082,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       maxHeight: '90vh',
       disableClose: true,
       panelClass: 'pos-dialog-panel',
-      data: { dailyShiftId: shift.id },
+      data: {
+        dailyShiftId: shift.id,
+        entries: this.shiftSegment(shift, null)?.entries ?? [],
+        usdRate: this.shiftUsdRate(shift),
+      },
     });
 
     dialogRef.afterClosed().subscribe((result: PartialShiftDialogResult | undefined) => {
@@ -1089,10 +1100,86 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         next: () => {
           this.toast.success('Corte parcial registrado');
           this.setDashboardTab('shifts');
+          this.loadShiftDetail();
         },
         error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),
       });
     });
+  }
+
+  /** Salida de dinero (Gasto / Vale con comentario). Sin autorización; resta del saldo. */
+  openCashOutflow(): void {
+    this.ensureCashier(() => {
+      const shift = this.shift();
+      if (!shift?.id) {
+        return;
+      }
+      const balance = shift.cash_balance;
+      const drawer = this.shiftDrawer();
+      const dialogRef = this.dialog.open(CashOutflowDialogComponent, {
+        width: '440px',
+        maxWidth: '95vw',
+        maxHeight: '90vh',
+        disableClose: true,
+        panelClass: 'pos-dialog-panel',
+        data: {
+          balanceMxn: balance?.mxn ?? (drawer ? (drawer.expectedCashMxn ?? 0) - drawer.openingCashMxn : 0),
+          balanceUsd: balance?.usd ?? (drawer ? (drawer.expectedCashUsd ?? 0) - drawer.openingCashUsd : 0),
+        },
+      });
+      dialogRef.afterClosed().subscribe((result: CashOutflowDialogResult | undefined) => {
+        if (!result) {
+          return;
+        }
+        this.posService.createCashOutflow(shift.id, result).subscribe({
+          next: () => {
+            this.toast.success(`Salida registrada: ${result.reason === 'voucher' ? 'Vale' : 'Gasto'}`);
+            this.setDashboardTab('shifts');
+            this.loadShiftDetail();
+          },
+          error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),
+        });
+      });
+    });
+  }
+
+  /** Tramo del corte: lo que recogió el parcial N, o lo que sigue en caja (`null`). */
+  shiftSegment(shift: PosDailyShiftDetail, partialNumber: number | null): PosLedgerSegment | null {
+    return shift.segments?.find((segment) => segment.partial_number === partialNumber) ?? null;
+  }
+
+  shiftUsdRate(shift: PosDailyShiftDetail): number | null {
+    const rate = Number(shift.usd_exchange_rate ?? this.collectForm().usdExchangeRate ?? 0);
+    return rate > 0 ? rate : null;
+  }
+
+  mixedMoney(mxn: unknown, usd: unknown): string {
+    return formatPosMixed(mxn, usd);
+  }
+
+  usdMoney(value: unknown): string {
+    return formatPosUsd(value);
+  }
+
+  shiftFundLabel(shift: PosDailyShiftDetail): string {
+    return formatPosMixed(shift.opening_cash_mxn, shift.opening_cash_usd);
+  }
+
+  /** Saldo de caja sin fondo, en pesos (USD al tipo de cambio). */
+  shiftBalanceLabel(shift: PosDailyShiftDetail): string {
+    if (shift.cash_balance) {
+      return formatPosMoney(shift.cash_balance.total_in_mxn);
+    }
+    const drawer = this.shiftDrawer();
+    return drawer ? formatPosMoney((drawer.expectedCashMxn ?? 0) - drawer.openingCashMxn) : '—';
+  }
+
+  partialNumberOf(partial: PosDailyShiftPartial, index: number): number {
+    return Number(partial.partial_number ?? this.resolvePartialShiftSequence(partial, index));
+  }
+
+  entryKindLabel(kind: string): string {
+    return kind === 'abono' ? 'Abono' : kind === 'advance' ? 'Anticipo' : 'Cobro';
   }
 
   closeDailyShift(): void {
@@ -1145,9 +1232,13 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     const collectedCashMxn = useDrawer
       ? parsePosMoney(drawer.collected_cash_mxn)
       : parsePosMoney(summary?.cash_mxn) + advanceCashMxn;
-    const collectedCashUsd = parsePosMoney(summary?.cash_usd ?? drawer?.collected_cash_usd);
+    const collectedCashUsd = useDrawer
+      ? parsePosMoney(drawer.collected_cash_usd)
+      : parsePosMoney(summary?.cash_usd);
     const removedMxn = parsePosMoney(drawer?.removed_total_mxn ?? dailyShiftRemovedTotal(shift));
     const removedUsd = parsePosMoney(drawer?.removed_total_usd ?? shift.totals?.removed_total_usd);
+    const outflowMxn = parsePosMoney(drawer?.outflow_total_mxn);
+    const outflowUsd = parsePosMoney(drawer?.outflow_total_usd);
     return {
       shiftDate: shift.shift_date,
       branchLabel: this.branchLabel(),
@@ -1171,8 +1262,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       collectedCreditMxn: parsePosMoney(summary?.credit_mxn ?? drawer?.collected_credit_mxn),
       removedMxn,
       removedUsd,
-      expectedCashMxn: expectedCashInDrawer(openingMxn, collectedCashMxn, removedMxn),
-      expectedCashUsd: expectedCashInDrawer(openingUsd, collectedCashUsd, removedUsd),
+      outflowMxn,
+      outflowUsd,
+      usdRate: this.shiftUsdRate(shift),
+      expectedCashMxn: expectedCashInDrawer(openingMxn, collectedCashMxn, removedMxn + outflowMxn),
+      expectedCashUsd: expectedCashInDrawer(openingUsd, collectedCashUsd, removedUsd + outflowUsd),
       partialCount: this.shiftPartialCount(shift),
       pendingCount: this.pendingSales().length,
       isHistorical: this.posState.requiresPreviousClose(),

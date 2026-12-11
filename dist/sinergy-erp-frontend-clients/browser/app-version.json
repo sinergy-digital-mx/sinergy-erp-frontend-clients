@@ -1,14 +1,14 @@
 {
-  "version": "0.0.358",
-  "buildId": "0.0.358-1797015641986",
-  "builtAt": "2026-12-11T19:00:41.986Z",
+  "version": "0.0.359",
+  "buildId": "0.0.359-1797018310198",
+  "builtAt": "2026-12-11T19:45:10.198Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Órdenes manuales a caja por razón social (Configuración → Órdenes de venta): apagado, las órdenes del administrador no salen en Contabilidad · punto de venta ni ofrecen «Enviar a caja». Verdulería Tijuana apagada; Central encendida.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Cortes de caja: el fondo inicial va aparte (no cuenta en el saldo), pesos y dólares con total en pesos al tipo de cambio, cada corte parcial muestra sus órdenes, nueva Salida de dinero (Gasto o Vale con comentario) y en Contabilidad > Caja",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

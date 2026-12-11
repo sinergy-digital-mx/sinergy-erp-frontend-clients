@@ -104,6 +104,26 @@
         }
       </div>
     </section>
+
+    <!-- Movimientos de caja por corte: apertura, cobros, abonos, anticipos, salidas, parciales y cierre -->
+    <section class="ps-section">
+      <header class="ps-section__head">
+        <h3 class="ps-section__title">Movimientos de caja</h3>
+        <span class="ps-section__meta lp-num">{{ cashShifts().length }} {{ cashShifts().length === 1 ? 'corte' : 'cortes' }}</span>
+      </header>
+      @if (loadingCashShifts()) {
+        <p class="ps-section__meta">Cargando movimientos…</p>
+      } @else if (!cashShifts().length) {
+        <div class="ps-empty ps-empty--inline"><p>Sin cortes en este periodo.</p></div>
+      } @else {
+        @for (cashShift of cashShifts(); track cashShift.id) {
+          <details class="ps-cash-shift" [open]="$first">
+            <summary>{{ cashShiftTitle(cashShift) }}</summary>
+            <app-shift-ledger [shift]="cashShift"></app-shift-ledger>
+          </details>
+        }
+      }
+    </section>
   </div>
 }
 

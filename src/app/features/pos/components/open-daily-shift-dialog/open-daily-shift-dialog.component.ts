@@ -18,8 +18,9 @@ export interface OpenDailyShiftDialogResult {
   styleUrl: './open-daily-shift-dialog.component.scss',
 })
 export class OpenDailyShiftDialogComponent {
-  openingCashMxn = signal(1500);
-  openingCashUsd = signal(0);
+  /** Fondo de caja de cada corte: $1,000 y USD 100 (se confirma o se corrige). */
+  openingCashMxn = signal(1000);
+  openingCashUsd = signal(100);
   notes = signal('');
 
   constructor(private dialogRef: MatDialogRef<OpenDailyShiftDialogComponent>) {}

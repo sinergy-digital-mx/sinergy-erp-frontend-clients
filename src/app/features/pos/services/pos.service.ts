@@ -833,6 +833,16 @@ export class POSService {
     );
   }
 
+  /** Salida de dinero de caja (Gasto o Vale, con comentario). */
+  createCashOutflow(
+    dailyShiftId: string,
+    data: { currency: 'MXN' | 'USD'; amount: number; reason: 'expense' | 'voucher'; comment: string },
+  ): Observable<unknown> {
+    return this.http.post(`${this.API_URL}/daily-shift/${dailyShiftId}/cash-outflows`, data).pipe(
+      map((res: any) => this.extractPayload(res))
+    );
+  }
+
   createPartialShift(
     dailyShiftId: string,
     data: {

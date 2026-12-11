@@ -236,3 +236,25 @@
     transition: none;
   }
 }
+
+// Movimientos de caja: un bloque plegable por corte.
+.ps-cash-shift {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+
+  & + & {
+    margin-top: 8px;
+  }
+
+  > summary {
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  > app-shift-ledger {
+    padding: 0 12px 12px;
+  }
+}

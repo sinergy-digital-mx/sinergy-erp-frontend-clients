@@ -4,6 +4,14 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-11 — Cortes: fondo aparte, dólares y salida de dinero
+- Barra de Caja: **Fondo** (pesos + USD, aparte) y **Saldo caja** (sin fondo, USD al tipo de cambio). Botón nuevo **Salida de dinero** (`cash-outflow-dialog`): pesos o dólares, motivo Gasto o Vale y comentario obligatorio; sin autorización.
+- Abrir corte: el fondo viene en $1,000 y USD 100 para confirmar.
+- Corte parcial: muestra pesos, dólares y **total en pesos** al tipo de cambio, y las órdenes que entraron desde el parcial anterior.
+- Cerrar corte: fondo aparte, salidas restadas, saldo sin fondo y **se entrega** = contado − fondo.
+- Pestaña Cortes: cada parcial con sus órdenes; bloques de salidas de dinero y abonos a crédito.
+- Detalle del corte (`shift-ledger`): resumen, parciales con órdenes, salidas, abonos y movimientos de caja.
+
 ## 2026-12-04 — Código de caja compacto en celular
 
 - `seller-code-dialog`: en celular (< 640px) ya no es pantalla completa; es una tarjeta de ~420px arriba de la pantalla para que el teclado no la tape.

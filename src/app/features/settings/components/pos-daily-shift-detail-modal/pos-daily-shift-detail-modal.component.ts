@@ -29,6 +29,7 @@ import {
 } from '../../../pos/components/close-daily-shift-dialog/close-daily-shift-dialog.component';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
+import { ShiftLedgerComponent } from '../../../pos/components/shift-ledger/shift-ledger.component';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import { ToastService } from '../../../../core/services/toast.service';
 
@@ -39,7 +40,7 @@ export interface PosDailyShiftDetailModalResult {
 @Component({
   selector: 'app-pos-daily-shift-detail-modal',
   standalone: true,
-  imports: [CommonModule, ButtonComponent, SpinnerComponent],
+  imports: [CommonModule, ButtonComponent, SpinnerComponent, ShiftLedgerComponent],
   templateUrl: './pos-daily-shift-detail-modal.component.html',
   styleUrl: './pos-daily-shift-detail-modal.component.scss',
 })

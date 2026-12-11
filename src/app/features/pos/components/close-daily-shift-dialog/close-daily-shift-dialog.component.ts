@@ -25,6 +25,11 @@ export interface CloseDailyShiftDialogData {
   collectedCreditMxn: number;
   removedMxn: number;
   removedUsd: number;
+  /** Salidas de dinero (Gasto / Vale). */
+  outflowMxn?: number;
+  outflowUsd?: number;
+  /** Tipo de cambio del día para el total en pesos. */
+  usdRate?: number | null;
   expectedCashMxn?: number;
   expectedCashUsd?: number;
   partialCount: number;
@@ -74,7 +79,7 @@ export class CloseDailyShiftDialogComponent {
     expectedCashInDrawer(
       this.data.openingCashMxn,
       this.data.collectedCashMxn,
-      this.data.removedMxn,
+      this.data.removedMxn + (this.data.outflowMxn ?? 0),
     ),
   );
 
@@ -83,8 +88,19 @@ export class CloseDailyShiftDialogComponent {
     expectedCashInDrawer(
       this.data.openingCashUsd,
       this.data.collectedCashUsd,
-      this.data.removedUsd,
+      this.data.removedUsd + (this.data.outflowUsd ?? 0),
     ),
+  );
+
+  /** Saldo de caja SIN fondo (lo que se entrega al cerrar). */
+  readonly balanceMxn = computed(() => this.roundMoney(this.expectedMxn() - this.data.openingCashMxn));
+  readonly balanceUsd = computed(() => this.roundMoney(this.expectedUsd() - this.data.openingCashUsd));
+  /** Lo contado menos el fondo = lo que se entrega. */
+  readonly deliverMxn = computed(() => this.roundMoney(this.countedMxn() - this.data.openingCashMxn));
+  readonly deliverUsd = computed(() => this.roundMoney(this.countedUsd() - this.data.openingCashUsd));
+  readonly rate = computed(() => (Number(this.data.usdRate ?? 0) > 0 ? Number(this.data.usdRate) : null));
+  readonly deliverInMxn = computed(() =>
+    this.roundMoney(this.deliverMxn() + this.deliverUsd() * (this.rate() ?? 0)),
   );
 
   readonly differenceMxn = computed(() => this.countedMxn() - this.expectedMxn());

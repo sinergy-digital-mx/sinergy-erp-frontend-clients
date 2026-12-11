@@ -27,11 +27,15 @@ import { PosReceiptPreviewDialogComponent } from '../../../pos/components/pos-re
 import { SalesOrderInvoiceService } from '../../../sales-orders/services/sales-order-invoice.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { openStampedInvoicePdf } from '../../utils/open-stamped-invoice-pdf';
+import { ShiftLedgerComponent } from '../../../pos/components/shift-ledger/shift-ledger.component';
+import { PosDailyShiftDetail, dailyShiftTerminalLabel } from '../../../pos/models/pos-daily-shift.model';
+import { forkJoin, of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 
 @Component({
   selector: 'app-pos-summary-tab',
   standalone: true,
-  imports: [CommonModule, DatatableWrapperComponent, MatTooltipModule, StatStripComponent],
+  imports: [CommonModule, DatatableWrapperComponent, MatTooltipModule, StatStripComponent, ShiftLedgerComponent],
   templateUrl: './pos-summary-tab.component.html',
   styleUrl: './pos-summary-tab.component.scss',
 })
@@ -49,6 +53,9 @@ export class PosSummaryTabComponent implements OnChanges {
   loadError = signal(false);
   openingPdfId = signal<string | null>(null);
   consultedDay = signal('');
+  /** Cortes del periodo con todos sus movimientos de caja (apertura → cierre). */
+  cashShifts = signal<PosDailyShiftDetail[]>([]);
+  loadingCashShifts = signal(false);
   collectionTerminal = signal<CollectionTerminalSummary>(this.emptyCollectionTerminal());
 
   /** Tarjetas (< 1280px): paginación local; la tabla de escritorio pinta todas las filas. */
@@ -295,6 +302,44 @@ export class PosSummaryTabComponent implements OnChanges {
     });
   }
 
+  /** Movimientos de caja: detalle de cada corte del periodo (máx. 31). */
+  private loadCashShifts(): void {
+    this.loadingCashShifts.set(true);
+    this.accountingService
+      .getPosDailyShifts({
+        period: this.period,
+        billing_branch_id: this.billingBranchId,
+        date_from: this.period === 'range' ? this.dateFrom : undefined,
+        date_to: this.period === 'range' ? this.dateTo : undefined,
+      })
+      .pipe(
+        switchMap((rows) =>
+          rows.length
+            ? forkJoin(
+                rows.slice(0, 31).map((row) =>
+                  this.accountingService.getPosDailyShift(row.id).pipe(catchError(() => of(null))),
+                ),
+              )
+            : of([] as Array<PosDailyShiftDetail | null>),
+        ),
+      )
+      .subscribe({
+        next: (shifts) => {
+          this.cashShifts.set(shifts.filter((shift): shift is PosDailyShiftDetail => !!shift));
+          this.loadingCashShifts.set(false);
+        },
+        error: () => {
+          this.cashShifts.set([]);
+          this.loadingCashShifts.set(false);
+        },
+      });
+  }
+
+  cashShiftTitle(shift: PosDailyShiftDetail): string {
+    const status = dailyShiftIsOpen(shift) ? 'Abierto' : 'Cerrado';
+    return `Corte ${formatPosShiftDate(shift.shift_date, true)} · ${dailyShiftTerminalLabel(shift)} · ${status}`;
+  }
+
   private loadSummary(): void {
     if (!this.billingBranchId) {
       this.branchMissing.set(true);
@@ -313,6 +358,7 @@ export class PosSummaryTabComponent implements OnChanges {
     this.branchMissing.set(false);
     this.loadError.set(false);
     this.tableConfig.update((cfg) => ({ ...cfg, loading: true }));
+    this.loadCashShifts();
 
     this.accountingService
       .getPosSummary({

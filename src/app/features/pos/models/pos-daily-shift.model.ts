@@ -102,6 +102,10 @@ export interface PosDailyShiftPartial {
   created_at?: string;
   performed_by_user?: PosDailyShiftUser & { pos_user_code?: number | null };
   denominations?: PosDailyShiftDenomination[];
+  /** Tipo de cambio guardado al hacer el parcial. */
+  usd_exchange_rate?: number | null;
+  /** Pesos + dólares × tipo de cambio (como el ticket de retiro). */
+  total_in_mxn?: number | null;
 }
 
 export interface PosDailyShiftCashDrawer {
@@ -128,6 +132,79 @@ export interface PosDailyShiftCashDrawer {
     bill_count: number;
     amount?: number | string;
   }> | null;
+  outflow_total_mxn?: number;
+  outflow_total_usd?: number;
+}
+
+/** Orden cobrada, abono o anticipo dentro de un tramo del corte. */
+export interface PosLedgerEntry {
+  kind: 'sale' | 'abono' | 'advance';
+  at: string;
+  folio: string | null;
+  sales_order_id: string | null;
+  customer_name: string | null;
+  total_mxn: number;
+  cash_mxn: number;
+  cash_usd: number;
+  other_mxn: number;
+  method_label: string | null;
+}
+
+/** Salida de dinero (Gasto / Vale). */
+export interface PosLedgerOutflow {
+  id: string;
+  at: string;
+  currency: 'MXN' | 'USD';
+  amount: number;
+  reason: 'expense' | 'voucher';
+  reason_label: string;
+  comment: string | null;
+  partial_number: number | null;
+}
+
+/** Lo que recogió cada parcial (por hora). `partial_number` null = sigue en caja. */
+export interface PosLedgerSegment {
+  partial_number: number | null;
+  entries: PosLedgerEntry[];
+  outflows: PosLedgerOutflow[];
+  cash_in_mxn: number;
+  cash_in_usd: number;
+  cash_in_total_mxn: number;
+  usd_exchange_rate: number | null;
+}
+
+export type PosCashMovementKind = 'opening' | 'sale' | 'abono' | 'advance' | 'outflow' | 'partial' | 'closing';
+
+/** Movimiento de caja en orden de hora (Contabilidad · Caja del día). */
+export interface PosCashMovement {
+  kind: PosCashMovementKind;
+  at: string;
+  title: string;
+  detail: string | null;
+  folio: string | null;
+  sales_order_id: string | null;
+  customer_name: string | null;
+  cash_mxn: number;
+  cash_usd: number;
+  other_mxn: number;
+  method_label: string | null;
+  partial_number: number | null;
+}
+
+/** Saldo de caja SIN el fondo inicial. */
+export interface PosCashBalance {
+  collected_mxn: number;
+  collected_usd: number;
+  collected_in_mxn: number;
+  removed_mxn: number;
+  removed_usd: number;
+  removed_in_mxn: number;
+  outflow_mxn: number;
+  outflow_usd: number;
+  outflow_in_mxn: number;
+  mxn: number;
+  usd: number;
+  total_in_mxn: number;
 }
 
 export interface PosDailyShiftDetail extends PosDailyShiftListItem {
@@ -135,6 +212,23 @@ export interface PosDailyShiftDetail extends PosDailyShiftListItem {
   closed_at?: string | null;
   partial_shifts?: PosDailyShiftPartial[];
   cash_drawer?: PosDailyShiftCashDrawer | null;
+  usd_exchange_rate?: number | null;
+  /** Fondo de caja (aparte, no cuenta para el saldo). */
+  opening_fund?: { mxn: number; usd: number; total_in_mxn: number } | null;
+  cash_balance?: PosCashBalance | null;
+  /** Al cierre: contado y lo que se entrega (contado − fondo). */
+  closing_summary?: {
+    counted_mxn: number;
+    counted_usd: number;
+    counted_in_mxn: number;
+    delivered_mxn: number;
+    delivered_usd: number;
+    delivered_in_mxn: number;
+  } | null;
+  segments?: PosLedgerSegment[];
+  abonos?: PosLedgerEntry[];
+  outflows?: PosLedgerOutflow[];
+  movements?: PosCashMovement[];
   advance_payments?: Array<{
     id: string;
     folio: string;
@@ -186,6 +280,19 @@ export function cashDifferenceType(
     return 'shortage';
   }
   return 'exact';
+}
+
+/** `USD 200.00` */
+export function formatPosUsd(value: unknown): string {
+  return `USD ${parsePosMoney(value).toFixed(2)}`;
+}
+
+/** Pesos y dólares en una línea: `$11,000.00 + USD 200.00`. */
+export function formatPosMixed(mxn: unknown, usd: unknown): string {
+  const usdValue = parsePosMoney(usd);
+  return Math.abs(usdValue) > 0.004
+    ? `${formatPosMoney(mxn)} + ${formatPosUsd(usdValue)}`
+    : formatPosMoney(mxn);
 }
 
 export function formatPosMoney(value: unknown): string {

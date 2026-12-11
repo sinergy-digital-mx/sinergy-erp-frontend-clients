@@ -222,3 +222,75 @@
     line-height: 2.5rem;
   }
 }
+
+// Resumen del retiro: pesos, dólares y total en pesos al tipo de cambio.
+.partial-sum {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #475569;
+
+    strong {
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    small {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+  }
+
+  &__row--total {
+    padding-top: 6px;
+    border-top: 1px dashed #cbd5e1;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  &__warn {
+    margin: 0;
+    color: #b45309;
+    font-size: 12px;
+  }
+}
+
+// Órdenes que recoge el parcial (desde el parcial anterior).
+.partial-orders {
+  ul {
+    display: grid;
+    gap: 2px;
+    max-height: 160px;
+    margin: 4px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: baseline;
+    padding: 4px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12px;
+  }
+
+  &__kind {
+    color: #64748b;
+  }
+
+  &__amount {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -122,6 +122,34 @@
       <p class="partial-total">Total USD: <strong>{{ totalUsd() | number:'1.2-2' }}</strong></p>
     }
 
+    <div class="partial-sum">
+      <div class="partial-sum__row"><span>Pesos</span><strong>{{ formatMxn(totalMxn()) }}</strong></div>
+      <div class="partial-sum__row"><span>Dólares</span><strong>USD {{ totalUsd() | number:'1.2-2' }}</strong></div>
+      @if (rate()) {
+        <div class="partial-sum__row partial-sum__row--total">
+          <span>Total en pesos <small>(TC {{ rate() | number:'1.2-4' }})</small></span>
+          <strong>{{ formatMxn(totalInMxn()) }}</strong>
+        </div>
+      } @else if (totalUsd() > 0) {
+        <p class="partial-sum__warn">Sin tipo de cambio del día: los dólares no se suman en pesos.</p>
+      }
+    </div>
+
+    @if (entries().length) {
+      <div class="partial-orders">
+        <p class="pdm-label">Órdenes desde el parcial anterior ({{ entries().length }})</p>
+        <ul>
+          @for (entry of entries(); track $index) {
+            <li>
+              <strong>{{ entry.folio || '—' }}</strong>
+              <span class="partial-orders__kind">{{ entry.kind === 'abono' ? 'Abono' : entry.kind === 'advance' ? 'Anticipo' : (entry.method_label || 'Cobro') }}</span>
+              <span class="partial-orders__amount">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     <div class="pdm-field">
       <label class="pdm-label" for="partial-shift-notes">Notas (opcional)</label>
       <input

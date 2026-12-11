@@ -3282,7 +3282,7 @@
 
   .cobranza-kpis {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
     gap: 1px;
     overflow: hidden;
     border: 1px solid #e5e7eb;
@@ -3720,5 +3720,65 @@
   .cobranza-collect-body {
     gap: 0.6rem;
     padding: 0.6rem 0.75rem 0.85rem;
+  }
+}
+
+// Cortes: fondo aparte (gris), órdenes de cada parcial y salidas de dinero.
+.cobranza-total-card__row--fund {
+  color: #94a3b8;
+}
+
+.cobranza-shifts__orders {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px dashed #e2e8f0;
+  list-style: none;
+  font-size: 0.72rem;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    color: #64748b;
+
+    strong {
+      color: #0f172a;
+    }
+
+    span:last-child {
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+  }
+}
+
+.cobranza-outflows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  &__comment {
+    overflow: hidden;
+    color: #64748b;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong:last-child {
+    font-variant-numeric: tabular-nums;
   }
 }

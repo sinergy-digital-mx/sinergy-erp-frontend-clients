@@ -170,3 +170,16 @@
 
 // Móvil: hoja de pantalla completa (<640px), campos de 16px y controles al dedo.
 @include sheet.pos-dialog-sheet('app-close-daily-shift-dialog', '.close-shift-dialog', '.close-shift-dialog__body', '.close-shift-dialog .pos-dialog__actions');
+
+// Fondo de caja: aparte, en gris (no cuenta para el saldo).
+.close-shift-summary__row--fund {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #cbd5e1;
+  color: #64748b;
+}
+
+.close-shift-count-totals__row--deliver {
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 12px;
+}

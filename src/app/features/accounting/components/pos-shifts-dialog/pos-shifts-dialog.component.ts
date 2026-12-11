@@ -157,8 +157,8 @@ export class PosShiftsDialogComponent implements OnInit {
 
   openShift(shiftId: string): void {
     this.dialog.open(PosDailyShiftDetailModalComponent, {
-      width: '560px',
-      maxWidth: 'calc(100vw - 24px)',
+      width: '960px',
+      maxWidth: '96vw',
       autoFocus: false,
       panelClass: 'pos-daily-shift-detail-panel',
       data: { shiftId, readOnly: true, source: 'accounting' },

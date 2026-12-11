@@ -174,9 +174,13 @@
       </nav>
       <div class="cobranza-chrome__aside">
         <dl class="cobranza-kpis">
-          <div>
-            <dt>Inicial</dt>
-            <dd>{{ shiftOpeningMxn(currentShift) }}</dd>
+          <div title="Fondo de caja: aparte, no cuenta para el saldo">
+            <dt>Fondo</dt>
+            <dd>{{ shiftFundLabel(currentShift) }}</dd>
+          </div>
+          <div title="Efectivo cobrado − parciales − salidas (sin fondo). Dólares al tipo de cambio.">
+            <dt>Saldo caja</dt>
+            <dd>{{ shiftBalanceLabel(currentShift) }}</dd>
           </div>
           <div>
             <dt>En corte</dt>
@@ -192,6 +196,7 @@
           </div>
         </dl>
         <div class="cobranza-chrome__actions">
+          <button type="button" class="pos-btn pos-btn--ghost" (click)="openCashOutflow()">Salida de dinero</button>
           <button type="button" class="pos-btn pos-btn--ghost" (click)="openPartialShift()">Corte parcial</button>
           <button type="button" class="pos-btn pos-btn--muted" (click)="closeDailyShift()">Cerrar corte</button>
         </div>
@@ -297,6 +302,25 @@
                           <strong>Parcial #{{ resolvePartialShiftSequence(partial, i) }}</strong>
                           <span class="cobranza-sale__total">{{ partialShiftLabel(partial) }}</span>
                         </div>
+                        @if (partial.total_in_mxn != null && +(partial.total_usd ?? 0) > 0) {
+                          <div class="cobranza-sale__row cobranza-sale__row--meta">
+                            <span>Total en pesos (TC {{ partial.usd_exchange_rate }})</span>
+                            <strong>{{ formatCurrency(partial.total_in_mxn) }}</strong>
+                          </div>
+                        }
+                        @if (shiftSegment(currentShift, partialNumberOf(partial, i)); as segment) {
+                          @if (segment.entries.length) {
+                            <ul class="cobranza-shifts__orders">
+                              @for (entry of segment.entries; track $index) {
+                                <li>
+                                  <strong>{{ entry.folio || '—' }}</strong>
+                                  <span>{{ entryKindLabel(entry.kind) }}</span>
+                                  <span>{{ mixedMoney(entry.cash_mxn, entry.cash_usd) }}</span>
+                                </li>
+                              }
+                            </ul>
+                          }
+                        }
                         <div class="cobranza-sale__row cobranza-sale__row--meta">
                           @if (partial.created_at) {
                             <time>{{ formatDate(partial.created_at) }}</time>
@@ -340,26 +364,42 @@
                   <time class="cobranza-total-card__date">{{ currentShift.shift_date }}</time>
                 </div>
                 <div class="cobranza-total-card__breakdown">
-                  <div class="cobranza-total-card__row">
-                    <span>Efectivo inicial</span>
-                    <strong>{{ formatCurrency(drawer.openingCashMxn) }}</strong>
+                  <div class="cobranza-total-card__row cobranza-total-card__row--fund">
+                    <span>Fondo de caja (aparte)</span>
+                    <strong>{{ mixedMoney(drawer.openingCashMxn, drawer.openingCashUsd) }}</strong>
                   </div>
                   <div class="cobranza-total-card__row">
                     <span>Efectivo cobrado</span>
-                    <strong>{{ formatCurrency(drawer.collectedCashMxn) }}</strong>
+                    <strong>{{ mixedMoney(drawer.collectedCashMxn, drawer.collectedCashUsd) }}</strong>
                   </div>
                   <div class="cobranza-total-card__row">
-                    <span>Retiros</span>
-                    <strong>{{ formatCurrency(drawer.removedMxn) }}</strong>
+                    <span>− Retiros (parciales)</span>
+                    <strong>{{ mixedMoney(drawer.removedMxn, drawer.removedUsd) }}</strong>
                   </div>
-                  <div class="cobranza-total-card__amount">
-                    <span>Esperado en caja</span>
-                    <strong>{{ formatCurrency(drawer.expectedCashMxn ?? 0) }}</strong>
-                  </div>
-                  @if ((drawer.expectedCashUsd ?? 0) > 0 || drawer.openingCashUsd > 0 || drawer.collectedCashUsd > 0) {
+                  @if ((drawer.outflowMxn ?? 0) > 0 || (drawer.outflowUsd ?? 0) > 0) {
                     <div class="cobranza-total-card__row">
-                      <span>Esperado USD</span>
-                      <strong>{{ formatCurrencyUsd(drawer.expectedCashUsd ?? 0) }}</strong>
+                      <span>− Salidas de dinero</span>
+                      <strong>{{ mixedMoney(drawer.outflowMxn ?? 0, drawer.outflowUsd ?? 0) }}</strong>
+                    </div>
+                  }
+                  <div class="cobranza-total-card__amount">
+                    <span>Saldo de caja (sin fondo)</span>
+                    <strong>{{ shiftBalanceLabel(currentShift) }}</strong>
+                  </div>
+                  @if (currentShift.cash_balance; as balance) {
+                    <div class="cobranza-total-card__row">
+                      <span>Pesos · Dólares</span>
+                      <strong>{{ formatCurrency(balance.mxn) }} · {{ usdMoney(balance.usd) }}</strong>
+                    </div>
+                  }
+                  <div class="cobranza-total-card__row">
+                    <span>Esperado en caja (con fondo)</span>
+                    <strong>{{ mixedMoney(drawer.expectedCashMxn ?? 0, drawer.expectedCashUsd ?? 0) }}</strong>
+                  </div>
+                  @if (drawer.usdRate) {
+                    <div class="cobranza-total-card__row cobranza-total-card__row--fund">
+                      <span>Tipo de cambio de tienda</span>
+                      <strong>{{ drawer.usdRate }}</strong>
                     </div>
                   }
                 </div>
@@ -418,6 +458,36 @@
                   </div>
                 </dl>
               </section>
+
+              @if (currentShift.outflows?.length) {
+                <section class="cobranza-block">
+                  <h3 class="cobranza-block__title">Salidas de dinero</h3>
+                  <ul class="cobranza-outflows">
+                    @for (outflow of currentShift.outflows; track outflow.id) {
+                      <li>
+                        <span class="cobranza-pay-chip">{{ outflow.reason_label }}</span>
+                        <span class="cobranza-outflows__comment">{{ outflow.comment }}</span>
+                        <strong>{{ outflow.currency === 'USD' ? usdMoney(outflow.amount) : formatCurrency(outflow.amount) }}</strong>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              @if (currentShift.abonos?.length) {
+                <section class="cobranza-block">
+                  <h3 class="cobranza-block__title">Abonos a crédito</h3>
+                  <ul class="cobranza-outflows">
+                    @for (abono of currentShift.abonos; track $index) {
+                      <li>
+                        <strong>{{ abono.folio || '—' }}</strong>
+                        <span class="cobranza-outflows__comment">{{ abono.customer_name || '' }} · {{ abono.method_label || '' }}</span>
+                        <strong>{{ formatCurrency(abono.total_mxn) }}</strong>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
             </div>
           </div>
         }

@@ -3,10 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { formatPosMoney } from '../../models/pos-daily-shift.model';
+import { PosLedgerEntry, formatPosMixed, formatPosMoney } from '../../models/pos-daily-shift.model';
 
 export interface PartialShiftDialogData {
   dailyShiftId: string;
+  /** Órdenes / abonos / anticipos que entraron desde el parcial anterior. */
+  entries?: PosLedgerEntry[];
+  /** Tipo de cambio de la tienda (USD → pesos). */
+  usdRate?: number | null;
 }
 
 export interface PartialShiftDialogResult {
@@ -36,6 +40,16 @@ export class PartialShiftDialogComponent {
 
   readonly totalMxn = computed(() => this.sumCurrency('MXN', MXN_DENOMS));
   readonly totalUsd = computed(() => this.sumCurrency('USD', USD_DENOMS));
+  readonly rate = computed(() => (Number(this.data?.usdRate ?? 0) > 0 ? Number(this.data.usdRate) : null));
+  /** Total del retiro en pesos: MXN + USD × tipo de cambio. */
+  readonly totalInMxn = computed(() =>
+    Math.round((this.totalMxn() + this.totalUsd() * (this.rate() ?? 0)) * 100) / 100,
+  );
+  readonly entries = computed(() => this.data?.entries ?? []);
+
+  mixed(mxn: number, usd: number): string {
+    return formatPosMixed(mxn, usd);
+  }
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: PartialShiftDialogData,

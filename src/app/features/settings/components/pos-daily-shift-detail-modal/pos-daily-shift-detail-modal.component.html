@@ -13,18 +13,8 @@
         <div><dt>Estado</dt><dd><span class="shift-badge" [class.shift-badge--open]="isOpen(item)">{{ statusLabel(item) }}</span></dd></div>
         <div><dt>Terminal cobranza</dt><dd>{{ terminalLabel(item) }}</dd></div>
         <div><dt>Sucursal</dt><dd>{{ branchLabel(item) }}</dd></div>
-        <div><dt>Efectivo inicial MXN</dt><dd>{{ openingMxn(item) }}</dd></div>
-        <div><dt>Efectivo inicial USD</dt><dd>{{ openingUsd(item) }}</dd></div>
         <div><dt>Ventas totales</dt><dd>{{ salesTotal(item) }}</dd></div>
         <div><dt>Cortes parciales</dt><dd>{{ partialCount(item) }}</dd></div>
-        @if (item.cash_drawer; as drawer) {
-          <div><dt>Cobrado en efectivo</dt><dd>{{ formatDrawer(drawer.collected_cash_mxn) }}</dd></div>
-          <div><dt>Esperado en caja</dt><dd>{{ formatDrawer(drawer.expected_cash_mxn) }}</dd></div>
-          @if (drawer.closing_cash_mxn != null) {
-            <div><dt>Contado al cierre</dt><dd>{{ formatDrawer(drawer.closing_cash_mxn) }}</dd></div>
-            <div><dt>Diferencia</dt><dd>{{ differenceLabel(drawer.cash_difference_mxn) }}</dd></div>
-          }
-        }
       </dl>
 
       @if (item.advance_payments?.length) {
@@ -43,46 +33,7 @@
         </section>
       }
 
-      @if (item.partial_shifts?.length) {
-        <section class="shift-detail-modal__section">
-          <h3>Historial de parciales</h3>
-          <ul class="shift-detail-modal__partials">
-            @for (partial of item.partial_shifts; track partial.id; let i = $index) {
-              <li class="shift-detail-modal__partial">
-                <div class="shift-detail-modal__partial-head">
-                  <div class="shift-detail-modal__partial-main">
-                    <span class="shift-detail-modal__partial-title">Corte parcial #{{ partialNumber(partial, i) }}</span>
-                    <div class="shift-detail-modal__partial-meta">
-                      @if (partial.created_at) {
-                        <time>{{ formatPartialDate(partial.created_at) }}</time>
-                      }
-                      <span class="shift-detail-modal__partial-performer">{{ partialPerformedBy(partial, item) }}</span>
-                    </div>
-                  </div>
-                  <span class="shift-detail-modal__partial-amount">{{ partialTotal(partial) }}</span>
-                </div>
-                @if (partial.notes) {
-                  <p class="shift-detail-modal__partial-notes">{{ partial.notes }}</p>
-                }
-                @if (partial.denominations?.length) {
-                  <ul class="shift-detail-modal__partial-denoms">
-                    @for (denom of partial.denominations; track denom.currency + '-' + denom.denomination) {
-                      <li>
-                        {{ denom.bill_count }} ×
-                        @if (denom.currency === 'USD') {
-                          USD {{ denom.denomination }}
-                        } @else {
-                          ${{ denom.denomination }}
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-              </li>
-            }
-          </ul>
-        </section>
-      }
+      <app-shift-ledger [shift]="item"></app-shift-ledger>
     </div>
   } @else {
     <div class="shift-detail-modal__loading">No se pudo cargar el corte.</div>
