@@ -310,7 +310,7 @@
                             </span>
                             @if (!isShort(line)) {
                               <label class="wh-line__weight" [class.is-filled]="weightOf(line) > 0">
-                                <input type="text" inputmode="decimal" placeholder="Peso"
+                                <input type="text" inputmode="decimal" class="capture-control" placeholder="Peso"
                                   [value]="weightText(line)"
                                   [disabled]="acting()"
                                   [attr.aria-label]="'Kilos reales de ' + (line.product_name || 'producto')"
@@ -345,7 +345,7 @@
                           @if (isShort(line) && !line.weighed) {
                             <div class="wh-line__have">
                               <span>Hay</span>
-                              <input type="text" inputmode="decimal"
+                              <input type="text" inputmode="decimal" class="capture-control"
                                 [value]="shortText(line)"
                                 [disabled]="acting()"
                                 [attr.aria-label]="'Cuánto hay de ' + (line.product_name || 'producto')"

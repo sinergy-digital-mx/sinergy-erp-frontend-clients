@@ -1,12 +1,12 @@
 {
-  "version": "0.0.362",
-  "buildId": "0.0.362-1797031471458",
-  "builtAt": "2026-12-11T23:24:31.458Z",
+  "version": "0.0.363",
+  "buildId": "0.0.363-1797031952634",
+  "builtAt": "2026-12-11T23:32:32.634Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control · Almacén en celular: título con el nombre del almacén, día en la misma fila y campo de peso en kg más claro.",
+      "message": "Mesa de Control · Almacén: el campo de peso (kg) y el de «Hay» ya no toman el estilo global de formulario en celular.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }
