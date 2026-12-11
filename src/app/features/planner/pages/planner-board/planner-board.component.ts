@@ -257,7 +257,11 @@ export class PlannerBoardComponent implements OnInit {
     const name = weekdayName(day.date);
     const data: PlannerDayDialogData = {
       title: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${formatCompactBusinessDate(day.date)}`,
-      shipments: day.shipments.map((group) => ({ shipment: group.shipment, items: [...group.items] })),
+      shipments: day.shipments.map((group) => ({
+        shipment: group.shipment,
+        items: [...group.items],
+        color: this.shipmentColor(group.shipment.id),
+      })),
       loose: [...day.items],
     };
     this.dialog.open(PlannerDayDialogComponent, {

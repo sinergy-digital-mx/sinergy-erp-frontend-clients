@@ -2,6 +2,12 @@
 
 Diálogos de `features/planner/components/` y su parcial `styles/_planner-modal.scss`. Referencia visual: modal "Crear cliente" (`features/customers/components/customer-edit-modal/`).
 
+## 2026-12-10 — Vista del día con el estilo del planificador
+
+- Se rehízo la pantalla completa del día: encabezado de una línea, bloques compactos por envío con su mismo color del planificador (punto de viaje, unidad y chofer en chips) y acomodados en columnas tipo hoja de control.
+- Cada pedido es la misma tarjeta del planificador: número, cliente, «F» de facturada, folio de la orden, estado y fecha. Al tocarlo se abre la orden.
+- iPad: el nombre del envío no se corta y las tarjetas miden al menos 40px.
+
 ## 2026-12-04 — Editar envío planeado
 
 - Nuevo `planner-shipment-dialog` con el mismo formato (`plm-modal-panel`, 480px): nombre, día, unidad y chofer; footer con "Borrar envío" (confirmación en el mismo footer), Cancelar y Guardar. Envío en logística: día deshabilitado y sin borrar. Ver `UI_PLANNER.md`.

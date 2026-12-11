@@ -1,71 +1,65 @@
 <div class="pdd">
   <header class="pdd__head">
-    <div class="pdd__title">
-      <h2>{{ data.title }}</h2>
-      <span class="pdd__meta">
-        {{ data.shipments.length }} {{ data.shipments.length === 1 ? 'envío' : 'envíos' }} ·
-        {{ orderCount() }} {{ orderCount() === 1 ? 'pedido' : 'pedidos' }}
-        @if (invoicedCount()) {
-          · <span class="pdd__inv">{{ invoicedCount() }} facturados</span>
-        }
-      </span>
-    </div>
+    <h2 class="pdd__title">{{ data.title }}</h2>
+    <span class="pdd__meta">
+      {{ data.shipments.length }} {{ data.shipments.length === 1 ? 'envío' : 'envíos' }} ·
+      {{ orderCount() }} {{ orderCount() === 1 ? 'pedido' : 'pedidos' }}
+      @if (invoicedCount()) {
+        · <span class="pdd__inv">{{ invoicedCount() }} {{ invoicedCount() === 1 ? 'facturado' : 'facturados' }}</span>
+      }
+    </span>
     <button type="button" class="pdd__close" (click)="close()" aria-label="Cerrar" title="Cerrar">
-      <lucide-icon [img]="X" [size]="20"></lucide-icon>
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
   </header>
 
   <div class="pdd__body">
-    @if (!data.shipments.length && !data.loose.length) {
+    @if (!blocks().length) {
       <p class="pdd__empty">No hay envíos ni pedidos este día.</p>
     }
-    <div class="pdd__grid">
-      @for (group of data.shipments; track group.shipment.id; let gi = $index) {
-        @let crew = crewOf(group.shipment, gi);
-        <section class="pdd-col">
-          <header class="pdd-col__head" [title]="tripHint(group.shipment)">
-            <span class="pdd-col__name">{{ crew.name }}</span>
-            <span class="pdd-col__n">{{ group.items.length }}</span>
-            <span class="pdd-col__crew">
-              <span class="pdd-col__unit" [class.is-empty]="!crew.hasUnit">
-                <lucide-icon [img]="Truck" [size]="12"></lucide-icon>{{ crew.unit }}
+
+    <!-- Bloques en columnas (como la hoja de control): un envío no se parte entre columnas. -->
+    <div class="pdd__sheet">
+      @for (block of blocks(); track block.key) {
+        <section class="ship" [class.ship--loose]="!block.crew" [style.--ship]="block.color">
+          <header class="ship__head" [title]="block.hint">
+            @if (block.crew; as crew) {
+              <span class="ship__dot" [class.ship__dot--pending]="block.pending"></span>
+              <span class="ship__name">{{ crew.name }}</span>
+              <span class="ship__crew" [class.is-empty]="!crew.hasUnit">
+                <lucide-icon [img]="Truck" [size]="11"></lucide-icon>{{ crew.unit }}
               </span>
-              <span class="pdd-col__driver" [class.is-empty]="!crew.hasDriver">
-                <lucide-icon [img]="UserRound" [size]="12"></lucide-icon>{{ crew.driver }}
+              <span class="ship__crew" [class.is-empty]="!crew.hasDriver">
+                <lucide-icon [img]="UserRound" [size]="11"></lucide-icon>{{ crew.driver }}
               </span>
-            </span>
+            } @else {
+              <span class="ship__name">Sin envío</span>
+            }
+            <span class="ship__count">{{ block.items.length }}</span>
           </header>
-          <ol class="pdd-col__list">
-            @for (card of group.items; track card.sales_order_id; let i = $index) {
-              <li class="pdd-row" (click)="openOrder(card)">
-                <span class="pdd-row__seq">{{ i + 1 }}</span>
-                <span class="pdd-row__name" [title]="card.customer_name">{{ card.customer_name }}</span>
-                @if (card.invoice) {
-                  <app-planner-invoice-badge [invoice]="card.invoice" />
-                }
+
+          <ol class="ship__list">
+            @for (card of block.items; track card.sales_order_id; let i = $index) {
+              <li>
+                <button type="button" class="order" (click)="openOrder(card)" [title]="'Ver orden ' + card.folio">
+                  <span class="order__line">
+                    <span class="order__seq">{{ i + 1 }}</span>
+                    <span class="order__name">{{ card.customer_name }}</span>
+                    @if (card.invoice) {
+                      <app-planner-invoice-badge [invoice]="card.invoice" (click)="$event.stopPropagation()" />
+                    }
+                  </span>
+                  <span class="order__sub">
+                    <span class="dt-folio-badge">{{ card.folio }}</span>
+                    <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+                    @if (dateLabel(card)) {
+                      <span class="order__date">{{ dateLabel(card) }}</span>
+                    }
+                  </span>
+                </button>
               </li>
             } @empty {
-              <li class="pdd-row pdd-row--empty">Sin pedidos</li>
-            }
-          </ol>
-        </section>
-      }
-
-      @if (data.loose.length) {
-        <section class="pdd-col pdd-col--loose">
-          <header class="pdd-col__head">
-            <span class="pdd-col__name">Sin envío</span>
-            <span class="pdd-col__n">{{ data.loose.length }}</span>
-          </header>
-          <ol class="pdd-col__list">
-            @for (card of data.loose; track card.sales_order_id; let i = $index) {
-              <li class="pdd-row" (click)="openOrder(card)">
-                <span class="pdd-row__seq">{{ i + 1 }}</span>
-                <span class="pdd-row__name" [title]="card.customer_name">{{ card.customer_name }}</span>
-                @if (card.invoice) {
-                  <app-planner-invoice-badge [invoice]="card.invoice" />
-                }
-              </li>
+              <li class="ship__empty">Sin pedidos</li>
             }
           </ol>
         </section>
