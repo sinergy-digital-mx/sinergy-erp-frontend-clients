@@ -51,6 +51,26 @@
       }
     </header>
 
+    <!-- ================= Carga: valor de la mercancía y avance de entregas ================= -->
+    @if (stops().length) {
+      @let progress = deliveryProgress();
+      <section class="sv-load">
+        <div class="sv-load__value">
+          <span class="sv-load__label">Mercancía</span>
+          <strong>{{ goodsTotal() | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
+          <small>{{ stops().length }} {{ stops().length === 1 ? 'orden' : 'órdenes' }}</small>
+        </div>
+        <div class="sv-load__progress" [title]="progress.note || 'Entregadas / total'">
+          <span class="sv-load__label">Entregadas</span>
+          <span class="sv-load__bar" aria-hidden="true"><span [style.width.%]="progress.percent"></span></span>
+          <strong>{{ progress.delivered }}/{{ progress.total }}</strong>
+          @if (progress.deliveredValue > 0) {
+            <small>{{ progress.deliveredValue | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} entregado</small>
+          }
+        </div>
+      </section>
+    }
+
     <!-- ================= Resumen: salida, chofer, camión, carta porte ================= -->
     <section class="sv-facts">
       <div class="sv-fact">

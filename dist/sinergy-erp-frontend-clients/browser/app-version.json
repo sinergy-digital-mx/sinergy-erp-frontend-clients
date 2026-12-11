@@ -1,12 +1,12 @@
 {
-  "version": "0.0.354",
-  "buildId": "0.0.354-1796972952963",
-  "builtAt": "2026-12-11T07:09:12.963Z",
+  "version": "0.0.355",
+  "buildId": "0.0.355-1796974881306",
+  "builtAt": "2026-12-11T07:41:21.306Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Planificador: en la vista del día los envíos se acomodan como notas, uno debajo de otro en la columna que quieras, y se guarda el acomodo",
+      "message": "Hora de entrega en la venta y en cada tarjeta del planificador; órdenes sin inventario (Creada) fuera de los envíos con aviso «Sin inventario»; en Viajes, valor de la mercancía por viaje y en el detalle la barra de entregadas.",
       "module": "logistics",
       "moduleLabel": "Logística"
     }

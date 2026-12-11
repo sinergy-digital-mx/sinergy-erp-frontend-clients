@@ -284,6 +284,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       customer_search: [''],
       customer_id: ['', Validators.required],
       expected_delivery_date: ['', Validators.required],
+      expected_delivery_time: [''],
       sale_scope: ['inventory' as SalesOrderSaleScope, Validators.required],
       currency: ['MXN' as 'MXN' | 'USD', Validators.required],
       requires_selection_assembly: [false],
@@ -661,6 +662,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       fiscal_configuration_id: fiscalId,
       expected_delivery_date:
         mode === 'clone' ? this.deliveryDefault(null) : this.toDateInput(header.expected_delivery_date),
+      expected_delivery_time: String(header.expected_delivery_time || '').slice(0, 5),
       notes: header.notes || '',
       customer_id: customerId,
       customer_search: customerLabel,
@@ -1667,6 +1669,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       billing_branch_id: fv.billing_branch_id,
       customer_id: fv.customer_id,
       expected_delivery_date: fv.expected_delivery_date,
+      expected_delivery_time: fv.expected_delivery_time || null,
       sale_scope: fv.sale_scope || 'inventory',
       requires_selection_assembly: fv.sale_scope === 'services' ? false : !!fv.requires_selection_assembly,
       for_shipping: !!fv.for_shipping,

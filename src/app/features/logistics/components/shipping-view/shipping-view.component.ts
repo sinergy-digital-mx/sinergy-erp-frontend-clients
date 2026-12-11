@@ -1021,6 +1021,35 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     this.editingCrew.update((current) => (current === kind ? null : kind));
   }
 
+  /** Valor de la mercancía del viaje: suma de sus órdenes en pesos. */
+  goodsTotal(): number {
+    return this.stops().reduce((sum, stop) => sum + (Number(stop.order_total) || 0), 0);
+  }
+
+  /** Avance de entregas para la barra: entregadas / total y su valor. */
+  deliveryProgress(): { delivered: number; total: number; percent: number; deliveredValue: number; note: string } {
+    const progress = this.shipping()?.delivery_progress;
+    const stops = this.stops();
+    const total = progress?.total ?? stops.length;
+    const delivered = progress?.delivered ?? 0;
+    const deliveredValue = stops
+      .filter((stop) => /^Entregada/.test(String(stop.order_status || '')))
+      .reduce((sum, stop) => sum + (Number(stop.order_total) || 0), 0);
+    const note = [
+      progress?.not_delivered ? `${progress.not_delivered} sin entregar` : '',
+      progress?.pending_approval ? `${progress.pending_approval} por aprobar` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      delivered,
+      total,
+      percent: total > 0 ? Math.round((delivered / total) * 100) : 0,
+      deliveredValue,
+      note,
+    };
+  }
+
   /** Paradas totales: entregas + transferencias. */
   stopCount(): number {
     return this.stops().length + (this.shipping()?.transfers?.length ?? 0);

@@ -3,6 +3,12 @@
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
 
+## 2026-12-10 — Hora de entrega y «Sin inventario»
+
+- Cada tarjeta muestra la **hora de entrega** de la venta junto al nombre, resumida (`shortDeliveryTime`: «9 am», «2:30 pm»). También en la vista del día.
+- Una orden en **Creada** (sin inventario suficiente) no puede ir en un envío: si queda en uno (p. ej. se deseleccionó), el planificador la saca del envío y de su viaje y la deja en su día con el botón rojo **«Sin inventario»** (abre la orden). Arrastrarla a un envío avisa y no la mueve.
+- Las canceladas no aparecen (el planificador solo lista estatus elegibles).
+
 ## 2026-12-10 — Tarjeta sin ruta ni fecha
 
 - La tarjeta de orden muestra cliente (y «F» si está facturada) y abajo el folio con el estado pegado a la derecha. Se quitaron la ruta y la fecha tentativa.

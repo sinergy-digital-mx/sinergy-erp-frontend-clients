@@ -7,6 +7,8 @@ import { Router } from '@angular/router';
 import {
   LucideAngularModule,
   ChevronDown,
+  Clock,
+  TriangleAlert,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -18,6 +20,7 @@ import {
   Truck,
   UserRound,
 } from 'lucide-angular';
+import { shortDeliveryTime } from '../../utils/planner-time.util';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
@@ -114,6 +117,8 @@ const SHIPMENT_COLORS = ['#6366f1', '#0d9488', '#d97706', '#e11d48', '#0284c7', 
 })
 export class PlannerBoardComponent implements OnInit {
   readonly ChevronDown = ChevronDown;
+  readonly Clock = Clock;
+  readonly TriangleAlert = TriangleAlert;
   readonly Maximize2 = Maximize2;
   readonly ChevronLeft = ChevronLeft;
   readonly ChevronRight = ChevronRight;
@@ -408,6 +413,11 @@ export class PlannerBoardComponent implements OnInit {
     window.open(url, '_blank', 'noopener');
   }
 
+  /** Hora de entrega corta («9 am», «2:30 pm»). */
+  deliveryTime(card: PlannerCard): string {
+    return shortDeliveryTime(card.delivery_time);
+  }
+
   openOrder(card: PlannerCard): void {
     this.cardMenu.set(null);
     this.dialog.open(SalesOrderDetailDialogComponent, {
@@ -462,6 +472,12 @@ export class PlannerBoardComponent implements OnInit {
     if (!this.canUpdate() || this.saving()) return;
     const sameList = event.previousContainer === event.container;
     if (sameList && (target.date === null || event.previousIndex === event.currentIndex)) {
+      return;
+    }
+    // Una orden en Creada (sin inventario suficiente) no puede ir en un envío.
+    const dragged = event.previousContainer.data[event.previousIndex];
+    if (target.shipmentId && dragged?.stock_short) {
+      this.toast.error(`${dragged.folio} no tiene inventario suficiente: no puede ir en un envío.`);
       return;
     }
 

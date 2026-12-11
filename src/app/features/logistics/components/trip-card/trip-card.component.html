@@ -8,7 +8,11 @@
     <span class="lp-status" [attr.data-tone]="statusTone()">{{ c.status }}</span>
   </span>
   <span class="lp-card__row">
-    <span class="lp-card__amount">{{ c.distanceLabel }}</span>
+    <!-- Valor de la mercancía que lleva el viaje (suma de sus órdenes). -->
+    @if (c.goodsLabel) {
+      <span class="lp-card__amount" title="Valor de la mercancía">{{ c.goodsLabel }}</span>
+    }
+    <span class="lp-card__side">{{ c.distanceLabel }}</span>
     <!-- Avance de la ruta (LOG-03): entregadas / total -->
     @if (c.showProgress) {
       <span class="tc-progress" [title]="c.progressNote || 'Entregadas / total'">

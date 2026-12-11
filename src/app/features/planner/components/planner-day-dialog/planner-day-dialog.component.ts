@@ -8,7 +8,8 @@ import {
 } from '@angular/cdk/drag-drop';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, Truck, UserRound, X } from 'lucide-angular';
+import { Clock, LucideAngularModule, TriangleAlert, Truck, UserRound, X } from 'lucide-angular';
+import { shortDeliveryTime } from '../../utils/planner-time.util';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { PlannerCard, PlannerShipmentCard } from '../../models/planner.model';
@@ -192,6 +193,14 @@ export class PlannerDayDialogComponent {
   resetLayout(): void {
     this.columns.set(this.buildColumns());
     saveLayout(this.data.date, this.columns());
+  }
+
+  readonly Clock = Clock;
+  readonly TriangleAlert = TriangleAlert;
+
+  /** Hora de entrega corta («9 am», «2:30 pm»). */
+  deliveryTime(card: { delivery_time?: string | null }): string {
+    return shortDeliveryTime(card.delivery_time);
   }
 
   statusClass(status: string): string {

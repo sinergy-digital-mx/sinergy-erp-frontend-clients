@@ -55,6 +55,8 @@ export interface ShippingStop {
   delivery_longitude?: number | null;
   distance_from_previous_km?: number | null;
   order_status?: string;
+  /** Total de la orden en pesos (las de USD con su tipo de cambio): valor de la mercancía. */
+  order_total?: number | null;
   hasCoords?: boolean;
   needsAddress?: boolean;
   legDistanceLabel?: string;
@@ -429,6 +431,7 @@ export function normalizeShipping(raw: any): Shipping {
       delivery_longitude: lng,
       distance_from_previous_km: distanceFromPrevious,
       order_status: s.order_status || so?.general_status,
+      order_total: orderTotalMxn(so),
     } as ShippingStop;
   });
 
@@ -498,4 +501,12 @@ function joinPhone(code: unknown, phone: unknown): string | undefined {
   const prefix = String(code ?? '').trim();
   if (!prefix || number.startsWith('+')) return number;
   return `${prefix.startsWith('+') ? prefix : '+' + prefix} ${number}`;
+}
+
+/** Total de la OV en pesos: las de USD se convierten con su tipo de cambio. */
+function orderTotalMxn(so: any): number | null {
+  const total = Number(so?.total);
+  if (!so || !Number.isFinite(total)) return null;
+  const rate = Number(so.exchange_rate);
+  return String(so.currency || 'MXN').toUpperCase() === 'USD' && rate > 0 ? total * rate : total;
 }

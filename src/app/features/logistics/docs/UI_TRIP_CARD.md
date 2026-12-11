@@ -2,6 +2,11 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-10 — Valor de la mercancía y avance en Viajes
+
+- Tarjeta y calendario de viajes muestran el **valor de la mercancía** del viaje (suma de sus órdenes en pesos; las de USD con su tipo de cambio), corto: «$12.4k».
+- El detalle del viaje tiene una franja **Mercancía** (total y número de órdenes) y **Entregadas** (barra, entregadas/total y cuánto valor ya se entregó).
+
 ## 2026-12-10 — Unidad y chofer en lugar del folio
 
 - Tarjeta y calendario de viajes muestran **unidad corta** (`shortUnitLabel`: nombre sin placas, 16 caracteres) y **chofer corto** (`shortPersonName`: nombre y primer apellido). El folio pasa al detalle (title y diálogo del viaje). La tabla de escritorio conserva su columna Folio.

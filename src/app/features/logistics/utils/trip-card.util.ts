@@ -42,6 +42,10 @@ export interface TripCardModel {
   progressPercent: number;
   /** Nota corta: "2 sin entregar · 3 por aprobar". */
   progressNote: string;
+  /** Valor de la mercancía del viaje (suma de las OV, en pesos). */
+  goodsValue: number;
+  /** «$12.4k»; vacío si no lleva órdenes. */
+  goodsLabel: string;
 }
 
 function stopCustomer(stop: ShippingStop | undefined): string {
@@ -128,6 +132,14 @@ export function shortPersonName(value: string | null | undefined): string {
   return parts.slice(0, 2).join(' ');
 }
 
+/** Valor corto para chips: «$12.4k», «$950», «$1.2M». */
+export function compactMoney(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (abs >= 1_000) return `$${(value / 1_000).toFixed(abs >= 100_000 ? 0 : 1).replace(/\.0$/, '')}k`;
+  return `$${Math.round(value)}`;
+}
+
 export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const stops = [...(shipping.stops ?? [])].sort(
     (a, b) => (a.stop_sequence ?? 0) - (b.stop_sequence ?? 0),
@@ -163,6 +175,9 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
   const headline = deliveryHeadline(stopCount, transfers.length);
   const meta = [routeSummary, unit, driverLine, distanceLabel].filter(Boolean);
 
+  const goodsValue = stops.reduce((sum, stop) => sum + (Number(stop.order_total) || 0), 0);
+  const goodsLabel = goodsValue > 0 ? compactMoney(goodsValue) : '';
+
   const progress = shipping.delivery_progress;
   const total = progress?.total ?? stopCount;
   const deliveredStops = progress?.delivered ?? 0;
@@ -178,6 +193,8 @@ export function buildTripCard(shipping: ShippingListItem): TripCardModel {
     progressLabel: `${deliveredStops}/${total}`,
     progressPercent: total > 0 ? Math.round((deliveredStops / total) * 100) : 0,
     progressNote,
+    goodsValue,
+    goodsLabel,
     id: shipping.id,
     folio,
     status: String(shipping.status || '—'),

@@ -35,6 +35,12 @@
         <span class="order-card__seq">{{ seq }}</span>
       }
       <p class="order-card__name">{{ card.customer_name }}</p>
+      <!-- Hora de entrega resumida, junto al nombre (la columna es angosta). -->
+      @if (deliveryTime(card); as time) {
+        <span class="order-card__time" title="Hora de entrega">
+          <lucide-icon [img]="Clock" [size]="10" [strokeWidth]="2.4"></lucide-icon>{{ time }}
+        </span>
+      }
       @if (card.invoice) {
         <app-planner-invoice-badge [invoice]="card.invoice" />
       }
@@ -42,7 +48,19 @@
     <div class="order-card__sub">
       <!-- Folio a la izquierda y estado hasta la derecha (sin ruta ni fecha). -->
       <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
-      <span class="order-card__status" [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+      @if (card.stock_short) {
+        <!-- Creada = sin inventario suficiente: no puede ir en un envío. -->
+        <button
+          type="button"
+          class="order-card__short"
+          title="Sin inventario suficiente: no puede ir en un envío. Toca para ver la orden."
+          (click)="$event.stopPropagation(); openOrder(card)"
+        >
+          <lucide-icon [img]="TriangleAlert" [size]="10" [strokeWidth]="2.4"></lucide-icon>Sin inventario
+        </button>
+      } @else {
+        <span class="order-card__status" [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
+      }
     </div>
   </ng-template>
 

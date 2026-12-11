@@ -68,15 +68,26 @@
                         <span class="order__line">
                           <span class="order__seq">{{ i + 1 }}</span>
                           <span class="order__name">{{ card.customer_name }}</span>
+                          @if (deliveryTime(card); as time) {
+                            <span class="order__time" title="Hora de entrega">
+                              <lucide-icon [img]="Clock" [size]="10" [strokeWidth]="2.4"></lucide-icon>{{ time }}
+                            </span>
+                          }
                           @if (card.invoice) {
                             <app-planner-invoice-badge [invoice]="card.invoice" (click)="$event.stopPropagation()" />
                           }
                         </span>
                         <span class="order__sub">
                           <span class="dt-folio-badge">{{ card.folio }}</span>
-                          <span class="order__status" [class]="statusClass(card.general_status)">{{
-                            card.general_status
-                          }}</span>
+                          @if (card.stock_short) {
+                            <span class="order__short" title="Sin inventario suficiente: no puede ir en un envío">
+                              <lucide-icon [img]="TriangleAlert" [size]="10" [strokeWidth]="2.4"></lucide-icon>Sin inventario
+                            </span>
+                          } @else {
+                            <span class="order__status" [class]="statusClass(card.general_status)">{{
+                              card.general_status
+                            }}</span>
+                          }
                         </span>
                       </button>
                     </li>

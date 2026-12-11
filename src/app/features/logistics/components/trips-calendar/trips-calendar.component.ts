@@ -241,10 +241,12 @@ export class TripsCalendarComponent {
       id: trip.id,
       folio: card.unitShort,
       title: card.driverShort,
-      sub: card.destination,
+      sub: [card.destination, card.goodsLabel].filter(Boolean).join(' · '),
       status: card.status,
       tone: TRIP_STATUS_TONE[card.tone] ?? 'neutral',
-      hint: [card.folio, card.routeLine, card.status, card.metaLine].filter(Boolean).join(' · '),
+      hint: [card.folio, card.goodsLabel && `Mercancía ${card.goodsLabel}`, card.routeLine, card.status, card.metaLine]
+        .filter(Boolean)
+        .join(' · '),
       shipping: trip,
     };
   }

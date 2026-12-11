@@ -135,6 +135,13 @@
                 <label class="oc-label" for="so-date">Fecha tentativa{{ estimatedDateMark() ? ' *' : '' }}</label>
                 <input id="so-date" type="date" class="form-input" formControlName="expected_delivery_date">
               </div>
+              @if (!asQuotation) {
+                <!-- Hora de entrega (opcional): el planificador la muestra en la tarjeta. -->
+                <div class="oc-field">
+                  <label class="oc-label" for="so-time">Hora de entrega</label>
+                  <input id="so-time" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
+                </div>
+              }
             }
 
             @if (showField('sale_scope')) {

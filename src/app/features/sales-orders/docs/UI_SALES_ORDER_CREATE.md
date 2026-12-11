@@ -1,5 +1,9 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-10 — Hora de entrega
+
+- Junto a «Fecha tentativa» va **Hora de entrega** (opcional, cada 15 min). Se guarda en `expected_delivery_time` y el planificador la muestra en la tarjeta. No aplica a cotizaciones.
+
 ## 2026-12-08 — Clonar abre el alta prellenada (COM-01)
 
 - La pestaña "Clonar orden" se quitó. Ahora **Clonar orden** (acciones del detalle, permiso de crear) abre este modal con `data.cloneFrom` y todo editable: cliente, razón social, sucursal, tipo de venta, moneda, productos, cantidades, precios, notas por línea y generales. Nada se guarda hasta **Crear orden clonada**.
