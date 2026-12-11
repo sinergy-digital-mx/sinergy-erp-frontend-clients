@@ -2,6 +2,11 @@
 
 Listado y modal de proveedores. Contrato: `src/api/vendor/docs/UI_VENDOR_PROFILE.md` del backend.
 
+## 2026-12-11 — Cuentas del proveedor: rediseño y pagos
+
+- Pestaña **Cuentas**: una tarjeta por moneda (MXN / USD) con el **adeudado** en grande y abajo OC pendientes (abre el detalle), a favor y **pagado**; la moneda con adeudo se resalta. Neto solo si hay saldo a favor.
+- Abajo, selector **Pagos / Saldo a favor** con filtro de moneda (Todas, MXN, USD). Pagos: fecha (`MMM d yy`), OC, método (con referencia) y monto con su moneda; más reciente primero, con scroll propio. En celular se oculta la columna de método.
+
 ## 2026-12-08 — Botón Cargar constancia SAT sin aplastarse
 
 - El texto de la izquierda baja de línea y el botón conserva su ancho. El botón compartido (`app-button`) ya no parte su texto en dos líneas.

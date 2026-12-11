@@ -248,67 +248,109 @@
       </ng-container>
 
       @if (activeTab() === 'cuentas') {
-        <div class="col-span-2 vendor-accounts">
+        <div class="col-span-2 va">
           @if (accountsLoading()) {
-            <p class="vendor-accounts__empty">Cargando cuentas…</p>
+            <p class="va__empty">Cargando cuentas…</p>
           } @else if (!accounts()) {
-            <p class="vendor-accounts__empty">No se pudieron cargar las cuentas.</p>
+            <p class="va__empty">No se pudieron cargar las cuentas.</p>
           } @else {
-            <div class="vendor-accounts__grid">
-              @for (row of [
-                { code: 'MXN', label: 'Pesos', bucket: accounts()!.mxn },
-                { code: 'USD', label: 'Dólares', bucket: accounts()!.usd }
-              ]; track row.code) {
-                <section class="vendor-accounts__card">
-                  <header>{{ row.label }}</header>
-                  <button type="button" class="vendor-accounts__stat" (click)="openPendingOrders()">
-                    <span>OC pendientes</span>
-                    <strong>{{ row.bucket.pending_order_count }}</strong>
-                  </button>
-                  <div class="vendor-accounts__stat">
+            <!-- Resumen por moneda: lo que se debe arriba en grande; abajo OC, a favor y pagado. -->
+            <div class="va__sum">
+              @for (row of accountBuckets(); track row.code) {
+                <section class="va-cur" [class.va-cur--owe]="row.bucket.amount_pending > 0">
+                  <header class="va-cur__head">
+                    <span class="va-cur__code">{{ row.code }}</span>
+                    <span class="va-cur__label">{{ row.label }}</span>
+                  </header>
+                  <div class="va-cur__main">
                     <span>Adeudado</span>
-                    <strong>{{ formatMoney(row.bucket.amount_pending, $any(row.code)) }}</strong>
+                    <strong>{{ money(row.bucket.amount_pending, row.code) }}</strong>
                   </div>
-                  <div class="vendor-accounts__stat">
-                    <span>A favor</span>
-                    <strong class="is-credit">{{ formatMoney(row.bucket.credit_balance, $any(row.code)) }}</strong>
+                  <div class="va-cur__stats">
+                    <button type="button" class="va-stat va-stat--link" [disabled]="!row.bucket.pending_order_count" (click)="openPendingOrders()">
+                      <span title="OC pendientes de pago">OC pendientes</span>
+                      <b>{{ row.bucket.pending_order_count }}</b>
+                    </button>
+                    <div class="va-stat">
+                      <span>A favor</span>
+                      <b class="is-credit">{{ money(row.bucket.credit_balance, row.code) }}</b>
+                    </div>
+                    <div class="va-stat">
+                      <span>Pagado</span>
+                      <b>{{ money(row.bucket.paid_total || 0, row.code) }}</b>
+                    </div>
                   </div>
-                  <div class="vendor-accounts__stat">
-                    <span>Diferencia</span>
-                    <strong [class.is-credit]="row.bucket.net < 0">
-                      {{ netLabel(row.bucket.net, $any(row.code)) }}
-                    </strong>
-                  </div>
+                  @if (row.bucket.credit_balance > 0) {
+                    <p class="va-cur__net" [class.is-credit]="row.bucket.net < 0">Neto: {{ netLabel(row.bucket.net, row.code) }}</p>
+                  }
                 </section>
               }
             </div>
 
-            <h3>Kardex</h3>
-            @if (!accounts()!.ledger.length) {
-              <p class="vendor-accounts__empty">Todavía no hay movimientos de saldo a favor.</p>
-            } @else {
-              <table class="vendor-accounts__ledger">
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Tipo</th>
-                    <th>Folio</th>
-                    <th>Monto</th>
-                    <th>Saldo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (row of accounts()!.ledger; track row.id) {
-                    <tr>
-                      <td>{{ row.created_at | date:'MMM d yy' }}</td>
-                      <td>{{ ledgerTypeLabel(row.entry_type) }}</td>
-                      <td>{{ row.folio || '—' }}</td>
-                      <td>{{ formatMoney(row.amount, $any(row.currency === 'USD' ? 'USD' : 'MXN')) }}</td>
-                      <td>{{ formatMoney(row.balance_after, $any(row.currency === 'USD' ? 'USD' : 'MXN')) }}</td>
-                    </tr>
+            <!-- Movimientos: pagos realizados o kardex de saldo a favor, con filtro de moneda. -->
+            <div class="va__bar">
+              <div class="va-seg" role="tablist" aria-label="Movimientos">
+                <button type="button" role="tab" [class.is-on]="accountsList() === 'payments'" [attr.aria-selected]="accountsList() === 'payments'" (click)="accountsList.set('payments')">
+                  Pagos <em>{{ accounts()!.payments?.length || 0 }}</em>
+                </button>
+                <button type="button" role="tab" [class.is-on]="accountsList() === 'credit'" [attr.aria-selected]="accountsList() === 'credit'" (click)="accountsList.set('credit')">
+                  Saldo a favor <em>{{ accounts()!.ledger.length }}</em>
+                </button>
+              </div>
+              <div class="va-chips" role="group" aria-label="Moneda">
+                @for (code of ['all', 'MXN', 'USD']; track code) {
+                  <button type="button" [class.is-on]="accountsCurrency() === code" (click)="accountsCurrency.set($any(code))">
+                    {{ code === 'all' ? 'Todas' : code }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (accountsList() === 'payments') {
+              @if (!filteredPayments().length) {
+                <p class="va__empty">Todavía no hay pagos a este proveedor.</p>
+              } @else {
+                <div class="va__list">
+                  <div class="va-row va-row--head">
+                    <span>Fecha</span><span>OC</span><span>Método</span><span class="va-row__amt">Monto</span>
+                  </div>
+                  @for (pay of filteredPayments(); track pay.id) {
+                    <div class="va-row">
+                      <span class="va-row__date">{{ localDay(pay.payment_date) | date:'MMM d yy' }}</span>
+                      <span class="va-row__folio">{{ pay.folio || '—' }}</span>
+                      <span class="va-row__method" [title]="pay.reference_number || ''">
+                        {{ paymentMethodLabel(pay.payment_method) }}
+                        @if (pay.reference_number) { <small>{{ pay.reference_number }}</small> }
+                      </span>
+                      <span class="va-row__amt">
+                        <b>{{ money(pay.amount, pay.currency) }}</b>
+                        <i class="va-cc" [class.va-cc--usd]="pay.currency === 'USD'">{{ pay.currency }}</i>
+                      </span>
+                    </div>
                   }
-                </tbody>
-              </table>
+                </div>
+              }
+            } @else {
+              @if (!filteredLedger().length) {
+                <p class="va__empty">Todavía no hay movimientos de saldo a favor.</p>
+              } @else {
+                <div class="va__list">
+                  <div class="va-row va-row--head">
+                    <span>Fecha</span><span>Tipo</span><span>OC</span><span class="va-row__amt">Monto · Saldo</span>
+                  </div>
+                  @for (row of filteredLedger(); track row.id) {
+                    <div class="va-row">
+                      <span class="va-row__date">{{ row.created_at | date:'MMM d yy' }}</span>
+                      <span>{{ ledgerTypeLabel(row.entry_type) }}</span>
+                      <span class="va-row__folio">{{ row.folio || '—' }}</span>
+                      <span class="va-row__amt">
+                        <b [class.is-credit]="row.entry_type === 'credit'">{{ money(row.amount, row.currency) }}</b>
+                        <small>{{ money(row.balance_after, row.currency) }}</small>
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
             }
           }
         </div>

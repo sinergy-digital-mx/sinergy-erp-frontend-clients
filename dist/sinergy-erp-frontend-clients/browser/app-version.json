@@ -1,14 +1,14 @@
 {
-  "version": "0.0.365",
-  "buildId": "0.0.365-1797032583131",
-  "builtAt": "2026-12-11T23:43:03.131Z",
+  "version": "0.0.366",
+  "buildId": "0.0.366-1797033351155",
+  "builtAt": "2026-12-11T23:55:51.155Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control · Almacén: «N por surtir» junto al nombre del almacén, menos espacio arriba.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Proveedores · Cuentas: rediseño por moneda (adeudado, a favor, pagado) y lista de todos los pagos al proveedor con fecha, OC, método, monto y moneda.",
+      "module": "vendors",
+      "moduleLabel": "Proveedores"
     }
   ]
 }

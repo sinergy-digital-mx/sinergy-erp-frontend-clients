@@ -153,6 +153,20 @@ export interface VendorAccountsCurrencyBucket {
   amount_pending: number;
   credit_balance: number;
   net: number;
+  /** Total pagado al proveedor en esa moneda. */
+  paid_total?: number;
+}
+
+/** Pago hecho al proveedor (abono a una OC). */
+export interface VendorAccountsPaymentRow {
+  id: string;
+  payment_date: string;
+  amount: number;
+  currency: 'MXN' | 'USD' | string;
+  payment_method?: string | null;
+  reference_number?: string | null;
+  folio?: string | null;
+  purchase_order_id?: string;
 }
 
 export interface VendorAccountsLedgerRow {
@@ -171,6 +185,7 @@ export interface VendorAccounts {
   mxn: VendorAccountsCurrencyBucket;
   usd: VendorAccountsCurrencyBucket;
   ledger: VendorAccountsLedgerRow[];
+  payments?: VendorAccountsPaymentRow[];
 }
 
 /** Filtros del listado reutilizados en GET /tenant/vendors/export/excel */

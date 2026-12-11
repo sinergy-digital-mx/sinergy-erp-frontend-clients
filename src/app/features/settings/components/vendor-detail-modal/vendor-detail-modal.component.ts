@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, signal } from '@angular/core';
+import { Component, Inject, OnDestroy, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -89,6 +89,27 @@ export class VendorDetailModalComponent implements OnDestroy {
   readonly vendorCompanyName = vendorCompanyName;
   private duplicateWarningAccepted = false;
   accounts = signal<VendorAccounts | null>(null);
+  /** Cuentas: lista que se ve abajo (pagos o saldo a favor) y filtro de moneda. */
+  accountsList = signal<'payments' | 'credit'>('payments');
+  accountsCurrency = signal<'all' | 'MXN' | 'USD'>('all');
+  readonly accountBuckets = computed(() => {
+    const accounts = this.accounts();
+    if (!accounts) return [];
+    return [
+      { code: 'MXN' as const, label: 'Pesos', bucket: accounts.mxn },
+      { code: 'USD' as const, label: 'Dólares', bucket: accounts.usd },
+    ];
+  });
+  readonly filteredPayments = computed(() => {
+    const currency = this.accountsCurrency();
+    const rows = this.accounts()?.payments ?? [];
+    return currency === 'all' ? rows : rows.filter((row) => row.currency === currency);
+  });
+  readonly filteredLedger = computed(() => {
+    const currency = this.accountsCurrency();
+    const rows = this.accounts()?.ledger ?? [];
+    return currency === 'all' ? rows : rows.filter((row) => row.currency === currency);
+  });
   accountsLoading = signal(false);
 
   vendorTypeOptions: { id: VendorType; name: string }[] = [
@@ -318,6 +339,34 @@ export class VendorDetailModalComponent implements OnDestroy {
 
   formatMoney(amount: number, currency: 'MXN' | 'USD'): string {
     return formatUnitCurrency(amount || 0, currency);
+  }
+
+  /** 'AAAA-MM-DD' a mediodía local para que no se corra un día. */
+  localDay(value: string | null | undefined): Date | null {
+    if (!value) return null;
+    const day = String(value).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T12:00:00`) : new Date(value);
+  }
+
+  money(amount: number, currency: string): string {
+    return this.formatMoney(amount, currency === 'USD' ? 'USD' : 'MXN');
+  }
+
+  paymentMethodLabel(method: string | null | undefined): string {
+    const value = (method || '').trim();
+    if (!value) return '—';
+    const known: Record<string, string> = {
+      transfer: 'Transferencia',
+      transferencia: 'Transferencia',
+      cash: 'Efectivo',
+      efectivo: 'Efectivo',
+      check: 'Cheque',
+      cheque: 'Cheque',
+      card: 'Tarjeta',
+      credit: 'Saldo a favor',
+      vendor_credit: 'Saldo a favor',
+    };
+    return known[value.toLowerCase()] ?? value.charAt(0).toUpperCase() + value.slice(1);
   }
 
   ledgerTypeLabel(type: string): string {
