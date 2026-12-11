@@ -2,6 +2,11 @@
 
 Diálogos de `features/planner/components/` y su parcial `styles/_planner-modal.scss`. Referencia visual: modal "Crear cliente" (`features/customers/components/customer-edit-modal/`).
 
+## 2026-12-10 — Arrastrar en la vista del día
+
+- En pantalla completa se vuelven a arrastrar pedidos entre envíos y «Sin envío» (siempre visible). Usa los mismos arreglos y el mismo guardado del tablero; envíos con viaje ya iniciado no se mueven.
+- Tarjeta: folio a la izquierda y estado hasta la derecha; ya no lleva fecha.
+
 ## 2026-12-10 — Vista del día con el estilo del planificador
 
 - Se rehízo la pantalla completa del día: encabezado de una línea, bloques compactos por envío con su mismo color del planificador (punto de viaje, unidad y chofer en chips) y acomodados en columnas tipo hoja de control.

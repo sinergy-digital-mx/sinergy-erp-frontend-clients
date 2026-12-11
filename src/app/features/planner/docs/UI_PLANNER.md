@@ -3,6 +3,10 @@
 Vista `features/planner/pages/planner-board/` (ruta `/planner`). Semana de lunes a domingo con la bandeja "Sin acomodar"; arrastrar fija día y orden de armado (`PATCH /tenant/planner/placements`). Modales en `UI_PLANNER_MODALS.md`.
 
 
+## 2026-12-10 — Tarjeta sin ruta ni fecha
+
+- La tarjeta de orden muestra cliente (y «F» si está facturada) y abajo el folio con el estado pegado a la derecha. Se quitaron la ruta y la fecha tentativa.
+
 ## 2026-12-10 — Día a pantalla completa, flechita por envío y «F» de facturada
 
 - **Clic en el encabezado del día** (LUN 7, JUE 10…): abre el día a pantalla completa (`PlannerDayDialogComponent`), como la hoja de control: una columna por envío con encabezado naranja (nombre, unidad y chofer) y sus pedidos abajo; al final «Sin envío». Las columnas bajan a otra fila si no caben (30+ envíos). Clic en un pedido abre su detalle. X para regresar.

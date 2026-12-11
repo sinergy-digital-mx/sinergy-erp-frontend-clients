@@ -14,12 +14,8 @@
   </header>
 
   <div class="pdd__body">
-    @if (!blocks().length) {
-      <p class="pdd__empty">No hay envíos ni pedidos este día.</p>
-    }
-
     <!-- Bloques en columnas (como la hoja de control): un envío no se parte entre columnas. -->
-    <div class="pdd__sheet">
+    <div class="pdd__sheet" cdkDropListGroup>
       @for (block of blocks(); track block.key) {
         <section class="ship" [class.ship--loose]="!block.crew" [style.--ship]="block.color">
           <header class="ship__head" [title]="block.hint">
@@ -38,9 +34,22 @@
             <span class="ship__count">{{ block.items.length }}</span>
           </header>
 
-          <ol class="ship__list">
+          <ol
+            class="ship__list"
+            cdkDropList
+            [id]="'pdd-' + block.key"
+            [cdkDropListData]="block.items"
+            [cdkDropListDisabled]="!data.canUpdate || block.locked"
+            (cdkDropListDropped)="onDrop($event, block)"
+          >
             @for (card of block.items; track card.sales_order_id; let i = $index) {
-              <li>
+              <li
+                class="ship__item"
+                cdkDrag
+                [cdkDragDisabled]="!data.canUpdate || block.locked"
+                (cdkDragStarted)="onDragStarted()"
+                (cdkDragEnded)="onDragEnded()"
+              >
                 <button type="button" class="order" (click)="openOrder(card)" [title]="'Ver orden ' + card.folio">
                   <span class="order__line">
                     <span class="order__seq">{{ i + 1 }}</span>
@@ -51,15 +60,12 @@
                   </span>
                   <span class="order__sub">
                     <span class="dt-folio-badge">{{ card.folio }}</span>
-                    <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
-                    @if (dateLabel(card)) {
-                      <span class="order__date">{{ dateLabel(card) }}</span>
-                    }
+                    <span class="order__status" [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
                   </span>
                 </button>
               </li>
             } @empty {
-              <li class="ship__empty">Sin pedidos</li>
+              <li class="ship__empty">{{ data.canUpdate && !block.locked ? 'Arrastra pedidos aquí' : 'Sin pedidos' }}</li>
             }
           </ol>
         </section>

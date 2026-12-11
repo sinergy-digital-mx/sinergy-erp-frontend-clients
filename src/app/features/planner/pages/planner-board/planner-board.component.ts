@@ -257,12 +257,17 @@ export class PlannerBoardComponent implements OnInit {
     const name = weekdayName(day.date);
     const data: PlannerDayDialogData = {
       title: `${name.charAt(0).toUpperCase()}${name.slice(1)} ${formatCompactBusinessDate(day.date)}`,
+      date: day.date,
+      // Mismos arreglos del tablero: al arrastrar en pantalla completa se guarda igual que aquí.
       shipments: day.shipments.map((group) => ({
         shipment: group.shipment,
-        items: [...group.items],
+        items: group.items,
         color: this.shipmentColor(group.shipment.id),
+        locked: this.isLocked(group),
       })),
-      loose: [...day.items],
+      loose: day.items,
+      canUpdate: this.canUpdate(),
+      drop: (event, target) => this.drop(event, target),
     };
     this.dialog.open(PlannerDayDialogComponent, {
       data,

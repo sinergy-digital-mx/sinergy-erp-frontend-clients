@@ -683,3 +683,12 @@
     height: 30px;
   }
 }
+
+// Estado de la orden pegado a la derecha de la tarjeta.
+.order-card__sub {
+  flex-wrap: nowrap;
+}
+
+.order-card .order-card__status {
+  margin-left: auto;
+}

@@ -40,12 +40,9 @@
       }
     </div>
     <div class="order-card__sub">
+      <!-- Folio a la izquierda y estado hasta la derecha (sin ruta ni fecha). -->
       <span class="dt-folio-badge" title="Número de orden">{{ card.folio }}</span>
-      @if (card.route_name || card.route_code) {
-        <span class="order-card__route">{{ card.route_name || card.route_code }}</span>
-      }
-      <span [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
-      <span class="order-card__date">{{ tentativeLabel(card) }}</span>
+      <span class="order-card__status" [class]="statusClass(card.general_status)">{{ card.general_status }}</span>
     </div>
   </ng-template>
 
