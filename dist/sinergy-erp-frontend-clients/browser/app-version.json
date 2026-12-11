@@ -1,12 +1,12 @@
 {
-  "version": "0.0.361",
-  "buildId": "0.0.361-1797031316013",
-  "builtAt": "2026-12-11T23:21:56.013Z",
+  "version": "0.0.362",
+  "buildId": "0.0.362-1797031471458",
+  "builtAt": "2026-12-11T23:24:31.458Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control · Almacén: tarjetas compactas para celular y botón «Falta» por producto (nada o parcial); el verificador ve el faltante que reportó el almacén.",
+      "message": "Mesa de Control · Almacén en celular: título con el nombre del almacén, día en la misma fila y campo de peso en kg más claro.",
       "module": "inventory",
       "moduleLabel": "Inventario"
     }

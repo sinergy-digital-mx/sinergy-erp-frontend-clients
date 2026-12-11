@@ -318,6 +318,8 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     if (label && code) return `${label} · ${code}`;
     return label || code;
   });
+  /** Nombre del almacén asignado (Almacén Frío / Seco) para el título en celular. */
+  warehouseTitle = computed(() => this.scopeLabel() || this.assignedWarehouses()[0]?.name || '');
   scopeKindClass = computed(
     () => `wc-wh wc-wh--${warehouseKindFromLabel(this.scopeLabel() || this.assignedWarehouses()[0]?.name)}`
   );

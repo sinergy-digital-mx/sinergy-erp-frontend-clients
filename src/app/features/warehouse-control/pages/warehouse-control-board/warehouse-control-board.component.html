@@ -1,9 +1,9 @@
 <div class="purchase-order-list-container">
   <div class="purchase-content">
     <div class="px-4 wc-page">
-      <div class="wc-toolbar">
+      <div class="wc-toolbar" [class.wc-toolbar--wh]="view() === 'warehouse'">
         <div class="wc-toolbar__title">
-          <h2>Mesa de Control</h2>
+          <h2>{{ view() === 'warehouse' ? (warehouseTitle() || 'Almacén') : 'Mesa de Control' }}</h2>
 
         </div>
 
@@ -309,13 +309,14 @@
                               </span>
                             </span>
                             @if (!isShort(line)) {
-                              <label class="wh-line__weight">
-                                <input type="text" inputmode="decimal" placeholder="kg"
+                              <label class="wh-line__weight" [class.is-filled]="weightOf(line) > 0">
+                                <input type="text" inputmode="decimal" placeholder="Peso"
                                   [value]="weightText(line)"
                                   [disabled]="acting()"
                                   [attr.aria-label]="'Kilos reales de ' + (line.product_name || 'producto')"
                                   (focus)="onWeightFocus(row.task, row.job)"
                                   (input)="onWeightInput(line, $event)" />
+                                <span>{{ line.uom_name === 'Kilo' || !line.uom_name ? 'kg' : line.uom_name }}</span>
                               </label>
                             }
                           } @else {
