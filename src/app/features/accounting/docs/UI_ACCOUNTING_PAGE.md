@@ -2,6 +2,10 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-11 — Punto de venta: manuales según razón social
+
+- La primera pestaña ya no muestra órdenes manuales de una razón social con «Órdenes manuales a caja» apagado (Configuración → Órdenes de venta), salvo que ya tengan cobro en caja.
+
 ## 2026-12-03 — Rediseño con la estructura base
 
 A petición ("los stats sí, pero más chicos"):

@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-11 — Órdenes manuales a caja, por razón social
+
+- Configuración → Órdenes de venta: tarjeta **«Órdenes manuales a caja»** con un interruptor por razón social (se guarda con «Guardar»).
+- Apagado: las órdenes creadas desde el administrador no salen en Contabilidad · punto de venta ni ofrecen «Enviar a caja»; se cobran por cobranza al cliente. Encendido (por defecto): como antes.
+- La Verdulería: «LA VERDULERIA DE TIJUANA» apagada; «CENTRAL DE VERDURAS TIJUANA» encendida (usa punto de venta).
+
 ## 2026-12-10 — Hora de entrega
 
 - Junto a «Fecha tentativa» va **Hora de entrega** (opcional, cada 15 min). Se guarda en `expected_delivery_time` y el planificador la muestra en la tarjeta. No aplica a cotizaciones.

@@ -1,8 +1,10 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
+import { ManualCajaSetting } from '../../../sales-orders/models/sales-order-creation-settings.model';
+import { forkJoin, of } from 'rxjs';
 import {
   SalesOrderCreationFieldConfig,
   SalesOrderCreationFieldKey,
@@ -100,6 +102,8 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
 
   fields: SalesOrderCreationFields = defaultSalesOrderCreationSettings().fields;
   routesEnabled = false;
+  /** Razones sociales: ¿las órdenes manuales pasan por caja? */
+  readonly manualCaja = signal<ManualCajaSetting[]>([]);
   loading = true;
   saving = false;
   canEdit = false;
@@ -117,6 +121,7 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
       next: (settings) => {
         this.fields = settings.fields;
         this.routesEnabled = settings.routes_enabled;
+        this.manualCaja.set(settings.manual_caja ?? []);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -178,13 +183,28 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
     }
   }
 
+  setManualCaja(id: string, value: boolean): void {
+    this.manualCaja.update((rows) =>
+      rows.map((row) => (row.id === id ? { ...row, manual_orders_to_caja: value } : row)),
+    );
+  }
+
   save(): void {
     if (!this.canEdit || this.saving) return;
     this.saving = true;
-    this.salesOrders.updateCreationSettings(this.fields, this.routesEnabled).subscribe({
-      next: (settings) => {
+    const caja = this.manualCaja();
+    forkJoin({
+      settings: this.salesOrders.updateCreationSettings(this.fields, this.routesEnabled),
+      caja: caja.length
+        ? this.salesOrders.updateManualCaja(
+            caja.map((row) => ({ fiscal_configuration_id: row.id, manual_orders_to_caja: row.manual_orders_to_caja })),
+          )
+        : of(caja),
+    }).subscribe({
+      next: ({ settings, caja: savedCaja }) => {
         this.fields = settings.fields;
         this.routesEnabled = settings.routes_enabled;
+        this.manualCaja.set(savedCaja);
         this.saving = false;
         this.toast.success('Configuración de órdenes de venta guardada');
         this.cdr.detectChanges();

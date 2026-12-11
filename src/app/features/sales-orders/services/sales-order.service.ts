@@ -32,6 +32,7 @@ import {
 } from '../models/sales-order-payment.model';
 import { environment } from '../../../../environments/environment';
 import {
+  ManualCajaSetting,
   SalesOrderCreationSettings,
   defaultSalesOrderCreationSettings,
 } from '../models/sales-order-creation-settings.model';
@@ -393,7 +394,15 @@ export class SalesOrderService {
       };
     });
     const routes = Array.isArray(body?.routes) ? body.routes : [];
-    return { fields, routes_enabled: body?.routes_enabled === true, routes };
+    const manualCaja = Array.isArray(body?.manual_caja) ? body.manual_caja : [];
+    return { fields, routes_enabled: body?.routes_enabled === true, routes, manual_caja: manualCaja };
+  }
+
+  /** Órdenes manuales a caja, por razón social. */
+  updateManualCaja(items: { fiscal_configuration_id: string; manual_orders_to_caja: boolean }[]): Observable<ManualCajaSetting[]> {
+    return this.http
+      .put<ManualCajaSetting[]>(`${this.baseUrl}/creation-settings/manual-caja`, { items })
+      .pipe(catchError((error) => this.handleError(error)));
   }
 
   /**

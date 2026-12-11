@@ -25,6 +25,28 @@
     </article>
   }
 
+  @if (!loading && manualCaja().length) {
+    <article class="card">
+      <div class="card-copy">
+        <h2>Órdenes manuales a caja</h2>
+        <p>Por razón social. Encendido: las órdenes creadas aquí salen en Contabilidad · punto de venta y se pueden enviar a caja. Apagado: se cobran por cobranza al cliente, sin pasar por caja.</p>
+      </div>
+      <div class="controls">
+        @for (row of manualCaja(); track row.id) {
+          <label class="switch-row">
+            <span>{{ row.razon_social }}</span>
+            <input
+              type="checkbox"
+              class="switch"
+              [checked]="row.manual_orders_to_caja"
+              (change)="setManualCaja(row.id, $any($event.target).checked)"
+              [disabled]="!canEdit" />
+          </label>
+        }
+      </div>
+    </article>
+  }
+
   @if (loading) {
     <p class="status">Cargando…</p>
   } @else {

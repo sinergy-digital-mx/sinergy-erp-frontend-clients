@@ -33,10 +33,18 @@ export type SalesOrderCreationFields = Record<
   SalesOrderCreationFieldConfig
 >;
 
+/** Por razón social: si las órdenes manuales pasan por caja. */
+export interface ManualCajaSetting {
+  id: string;
+  razon_social: string;
+  manual_orders_to_caja: boolean;
+}
+
 export interface SalesOrderCreationSettings {
   fields: SalesOrderCreationFields;
   routes_enabled: boolean;
   routes: LogisticsRouteOption[];
+  manual_caja?: ManualCajaSetting[];
 }
 
 export function defaultSalesOrderCreationSettings(): SalesOrderCreationSettings {
