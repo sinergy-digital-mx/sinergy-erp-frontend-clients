@@ -8,6 +8,13 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Almacén y verificador con estilo de app
+
+- Celular/tablet: lista de tarimas como app (mosaico con la tarima, cliente, folio, avance y ›), título grande del almacén con el día arriba y pestañas «Por surtir / Surtidas».
+- Tocar una tarima la abre en pantalla completa: barra arriba con cliente y folio, «‹ Anterior · 1 de N · Siguiente ›», barra de avance, productos en tarjetas y botón fijo «Listo · 1/3».
+- El verificador usa el mismo estilo (tarjetas blancas con mosaico de tarima).
+- Escritorio sin cambios.
+
 ## 2026-12-11 — Verificador: cuánto falta o sobra · Subir a unidad solo Logística
 
 - Verificación: «Falta» y «Sobra» piden **¿cuánto?** (en la unidad de la orden). Al almacén le llega como «Agrega 1 kg» o «Retira 1 kg». Se quitó «Cantidad distinta» (ya lo cubre el cuánto).

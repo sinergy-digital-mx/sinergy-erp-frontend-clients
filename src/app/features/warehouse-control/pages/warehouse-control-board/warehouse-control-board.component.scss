@@ -2981,3 +2981,465 @@
     .vf-wh__state { background: #ffedd5; color: #c2410c; }
   }
 }
+
+// ================= Estilo app (celular y tablet) =================
+// Lista de tarimas como app: renglones de borde a borde; tocar abre la tarima en pantalla completa.
+.wh-card__info {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wh-card__cust {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wh-card__chev {
+  display: none;
+}
+
+.wh-seg {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #e5e7eb;
+
+  button {
+    flex: 1 1 0;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    b {
+      margin-left: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #94a3b8;
+    }
+
+    &.is-on {
+      background: #fff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+
+      b {
+        color: #4f46e5;
+      }
+    }
+  }
+}
+
+.wh-card__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 6px;
+  background: #1e1b4b;
+  color: #c7d2fe;
+  font-size: 0.75rem;
+
+  button {
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+}
+
+.wh-card__progress {
+  flex: 0 0 auto;
+  height: 4px;
+  background: #312e81;
+
+  span {
+    display: block;
+    height: 100%;
+    background: #a5b4fc;
+    transition: width 0.2s ease;
+  }
+}
+
+.wh-donelist {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  list-style: none;
+}
+
+.wh-done-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #eef0f3;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  .wh-card__info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+
+  .wh-card__cust {
+    font-size: 0.92rem;
+    color: #0f172a;
+  }
+
+  .wh-card__ref {
+    color: #64748b;
+  }
+
+  &__pos {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #dcfce7;
+    color: #15803d;
+    font-weight: 700;
+  }
+
+  &__state {
+    flex: 0 0 auto;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #15803d;
+  }
+
+  &.is-short {
+    .wh-done-row__pos {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    .wh-done-row__state {
+      color: #c2410c;
+    }
+  }
+}
+
+@keyframes whSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  // Fondo gris de app y encabezado con título grande.
+  .wc-page:has(.wc-toolbar--wh) {
+    min-height: 100%;
+    background: #f2f2f7;
+  }
+
+  .wc-toolbar--wh {
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 0 0 10px;
+    padding-top: 4px;
+
+    .wc-toolbar__title {
+      order: 2;
+      flex: 1 1 100%;
+
+      h2 {
+        font-size: 1.65rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+      }
+    }
+
+    .wc-day {
+      order: 1;
+      height: 24px;
+      margin-left: -6px;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+
+      strong {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #64748b;
+      }
+
+      button {
+        background: transparent;
+        color: #4f46e5;
+      }
+    }
+  }
+
+  .wh__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .wh__grid > .wh__empty {
+    background: #fff;
+  }
+
+  // Renglón de la lista (no abierta): solo encabezado.
+  .wh-card:not(.wh-card--full) {
+    border: 0;
+    border-bottom: 1px solid #eef0f3;
+    border-radius: 0;
+    box-shadow: none;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    .wh-card__lines,
+    .wh-card__foot,
+    .wh-card__returned {
+      display: none;
+    }
+
+    .wh-card__head {
+      height: auto;
+      min-height: 64px;
+      padding: 10px 12px;
+      gap: 12px;
+      background: #fff;
+      color: #0f172a;
+      transition: background 0.12s;
+
+      &:active {
+        background: #f1f5f9;
+      }
+    }
+
+    .wh-card__pos {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 1rem;
+    }
+
+    .wh-card__info {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .wh-card__cust {
+      max-width: 100%;
+      font-size: 0.95rem;
+      color: #0f172a;
+    }
+
+    .wh-card__ref {
+      max-width: 100%;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .wh-card__count {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .wh-card__expand {
+      display: none;
+    }
+
+    .wh-card__chev {
+      display: inline;
+      margin-left: -4px;
+      font-size: 1.6rem;
+      line-height: 1;
+      color: #cbd5e1;
+    }
+
+    &.wh-card--active .wh-card__pos {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    &.wh-card--returned .wh-card__pos {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+  }
+
+  // Tarima abierta: pantalla de app con barra arriba, productos en tarjetas y botón fijo abajo.
+  .wh-card--full {
+    background: #f2f2f7;
+    animation: whSlideIn 0.22s ease-out;
+
+    .wh-card__head {
+      gap: 10px;
+      min-height: 0;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+      background: #1e1b4b;
+    }
+
+    .wh-card__pos {
+      font-size: 1.7rem;
+    }
+
+    .wh-card__info {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+    }
+
+    .wh-card__cust {
+      font-size: 1rem;
+    }
+
+    .wh-card__ref {
+      color: #c7d2fe;
+    }
+
+    .wh-card__count {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .wh-card__returned {
+      margin: 10px 10px 0;
+      border-radius: 12px;
+    }
+
+    .wh-card__lines {
+      gap: 8px;
+      padding: 10px;
+    }
+
+    .wh-line {
+      padding: 6px 8px 6px 4px;
+      border: 0;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+      &.is-done {
+        background: #f0fdf4;
+      }
+
+      &.is-short {
+        background: #fff7ed;
+      }
+    }
+
+    .wh-card__foot {
+      border-top: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .wh-card__done {
+      height: 52px;
+      border-radius: 14px;
+      font-size: 1.05rem;
+    }
+  }
+
+  // Verificador con el mismo estilo de app.
+  .vf {
+    max-width: none;
+  }
+
+  .vf-card {
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+    &--ready {
+      box-shadow: 0 0 0 2px #818cf8;
+    }
+  }
+
+  .vf-card__head {
+    min-height: 56px;
+    gap: 12px;
+    background: #fff !important;
+    color: #0f172a;
+  }
+
+  .vf-card__pos {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: #334155;
+
+    .vf-card--ready & {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    .vf-card--done & {
+      background: #dcfce7;
+      color: #15803d;
+    }
+  }
+
+  .vf-card__ref {
+    color: #64748b;
+
+    b {
+      color: #0f172a;
+    }
+  }
+
+  .vf-card__go {
+    height: 46px;
+    border-radius: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-card--full {
+    animation: none;
+  }
+}

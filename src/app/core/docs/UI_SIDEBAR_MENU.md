@@ -1,5 +1,10 @@
 # Menú lateral
 
+## 2026-12-11 — Celular: marca a la izquierda, menú a la derecha
+
+- Barra móvil: «Pólux» a la izquierda; carrito (POS) y botón de menú a la derecha, al alcance del pulgar.
+- El menú abre deslizándose desde la derecha; su botón de cerrar queda donde estaba el de abrir.
+
 ## 2026-12-09 — Logística con 3 opciones
 
 - El grupo Logística muestra solo Viajes, Planificador y Retorno de unidad. Rastreo GPS, Flota, Choferes, Rutas e Instrucciones se abren desde las pestañas de la vista de Logística.

@@ -757,6 +757,21 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   /** Tarima abierta en pantalla completa (celular): solo se trabaja esa. */
   readonly focusTaskId = signal<string | null>(null);
+  /** Almacén en celular: pestaña «Por surtir» o «Surtidas». */
+  readonly whTab = signal<'todo' | 'done'>('todo');
+  readonly focusIndex = computed(() => this.whPending().findIndex((row) => row.task.id === this.focusTaskId()));
+
+  /** Pantalla completa: pasar a la tarima anterior / siguiente sin cerrar. */
+  focusStep(dir: number, event?: Event): void {
+    event?.stopPropagation();
+    const next = this.whPending()[this.focusIndex() + dir];
+    if (next) this.focusTaskId.set(next.task.id);
+  }
+
+  progressPct(task: WarehouseControlTask): number {
+    const total = task.lines?.length || 0;
+    return total ? Math.round((this.checkedCount(task) / total) * 100) : 0;
+  }
 
   toggleFocus(taskId: string): void {
     const next = this.focusTaskId() === taskId ? null : taskId;

@@ -1,20 +1,20 @@
 {
-  "version": "0.0.370",
-  "buildId": "0.0.370-1797041823560",
-  "builtAt": "2026-12-12T02:17:03.560Z",
+  "version": "0.0.371",
+  "buildId": "0.0.371-1797042021021",
+  "builtAt": "2026-12-12T02:20:21.021Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Alta de orden de venta: Mesa de control y Requiere envío nacen con el valor de cada razón social (configurable), switches compactos, atajos F2 buscar cliente, F4 nuevo cliente, Alt+1/Alt+2 pestañas; el cliente recién creado queda selecciona",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Almacén y verificador en celular con estilo de app: lista de tarimas, pestañas, tarima en pantalla completa con avance y botón fijo «Listo».",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     },
     {
       "scope": "frontend",
-      "message": "Crear cliente: botón Cargar constancia SAT en Información Fiscal que llena RFC, razón social y domicilio",
-      "module": "customers",
-      "moduleLabel": "Clientes"
+      "message": "Celular: «Pólux» a la izquierda y menú a la derecha (abre desde la derecha).",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

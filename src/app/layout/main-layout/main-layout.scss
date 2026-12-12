@@ -271,7 +271,7 @@
   align-items: center;
   // Tres columnas iguales en los extremos: el sello queda al centro de la barra,
   // no pegado al menú ni suelto en el verde.
-  grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   column-gap: 0.5rem;
   padding: calc(0.4rem + env(safe-area-inset-top, 0px)) 0.75rem 0.4rem;
   color: #fff;
@@ -288,7 +288,7 @@
 }
 
 .mobile-header__brand {
-  justify-self: center;
+  justify-self: start;
   min-width: 0;
   max-width: 100%;
 
@@ -313,7 +313,7 @@
 }
 
 .mobile-header__balance {
-  width: 2.25rem;
+  width: 0;
   height: 2.25rem;
   justify-self: end;
 }

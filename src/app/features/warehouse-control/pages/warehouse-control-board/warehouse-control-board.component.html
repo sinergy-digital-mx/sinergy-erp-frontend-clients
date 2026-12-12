@@ -4,9 +4,6 @@
       <div class="wc-toolbar" [class.wc-toolbar--wh]="view() === 'warehouse' || verifierMode()">
         <div class="wc-toolbar__title">
           <h2>{{ view() === 'warehouse' ? (warehouseTitle() || 'Almacén') : verifierMode() ? 'Verificar tarimas' : 'Mesa de Control' }}</h2>
-          @if (view() === 'warehouse') {
-            <span class="wc-wh-pending" [attr.aria-label]="whPending().length + ' por surtir'">{{ whPending().length }} por surtir</span>
-          }
 
         </div>
 
@@ -323,10 +320,20 @@
             </section>
           } @else {
             <section class="wh">
+              <!-- Pestañas tipo app: lo que falta y lo ya surtido. -->
+              <div class="wh-seg" role="tablist" aria-label="Tarimas">
+                <button type="button" role="tab" [attr.aria-selected]="whTab() === 'todo'" [class.is-on]="whTab() === 'todo'" (click)="whTab.set('todo')">
+                  Por surtir <b>{{ whPending().length }}</b>
+                </button>
+                <button type="button" role="tab" [attr.aria-selected]="whTab() === 'done'" [class.is-on]="whTab() === 'done'" (click)="whTab.set('done')">
+                  Surtidas <b>{{ whDone().length }}</b>
+                </button>
+              </div>
 
+              @if (whTab() === 'todo') {
               <div class="wh__grid">
                 @for (row of whPending(); track row.task.id) {
-                  <article class="wh-card" [class.wh-card--active]="row.task.status === 'in_progress'" [class.wh-card--full]="focusTaskId() === row.task.id">
+                  <article class="wh-card" [class.wh-card--active]="row.task.status === 'in_progress'" [class.wh-card--returned]="!!row.task.return_count" [class.wh-card--full]="focusTaskId() === row.task.id">
                     <!-- Tocar la tarima la abre en pantalla completa para trabajar solo esa. -->
                     <header class="wh-card__head" role="button" tabindex="0"
                       [attr.aria-label]="(focusTaskId() === row.task.id ? 'Cerrar ' : 'Abrir en pantalla completa ') + (row.job.position?.code || 'tarima')"
@@ -334,15 +341,29 @@
                       @if (focusTaskId() === row.task.id) {
                         <span class="wh-card__back" aria-hidden="true">‹</span>
                       }
-                      <span class="wh-card__pos">{{ row.job.position?.code || 'Sin tarima' }}</span>
-                      <span class="wh-card__ref" [title]="customerName(row.job)">
-                        {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
+                      <span class="wh-card__pos">{{ row.job.position?.code || '—' }}</span>
+                      <span class="wh-card__info">
+                        <span class="wh-card__cust">{{ customerName(row.job) }}</span>
+                        <span class="wh-card__ref">
+                          {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
+                        </span>
                       </span>
                       <span class="wh-card__count">{{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}</span>
                       <span class="wh-card__expand" aria-hidden="true">
                         <i class="fi" [class.fi-rr-expand]="focusTaskId() !== row.task.id" [class.fi-rr-cross-small]="focusTaskId() === row.task.id"></i>
                       </span>
+                      <span class="wh-card__chev" aria-hidden="true">›</span>
                     </header>
+                    @if (focusTaskId() === row.task.id) {
+                      @if (whPending().length > 1) {
+                        <nav class="wh-card__nav" aria-label="Otras tarimas">
+                          <button type="button" [disabled]="focusIndex() <= 0" (click)="focusStep(-1, $event)">‹ Anterior</button>
+                          <span>{{ focusIndex() + 1 }} de {{ whPending().length }}</span>
+                          <button type="button" [disabled]="focusIndex() >= whPending().length - 1" (click)="focusStep(1, $event)">Siguiente ›</button>
+                        </nav>
+                      }
+                      <div class="wh-card__progress" aria-hidden="true"><span [style.width.%]="progressPct(row.task)"></span></div>
+                    }
                     @if (row.task.return_count) {
                       <div class="wh-card__returned">
                         <strong>Regresada por verificación</strong>
@@ -422,7 +443,7 @@
                       <button type="button" class="wh-card__done"
                         [disabled]="acting() || row.task.status !== 'in_progress' || !allLinesChecked(row.task)"
                         (click)="completeTask(row.job, row.task, $event)">
-                        Listo
+                        Listo · {{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}
                       </button>
                     </footer>
                   </article>
@@ -434,16 +455,24 @@
                   </div>
                 }
               </div>
-
-              @if (whDone().length) {
-                <div class="wh__done">
-                  <span class="wh__done-label">Surtidas</span>
+              } @else {
+                <ul class="wh-donelist">
                   @for (row of whDone(); track row.task.id) {
-                    <span class="wh__done-chip" [class.is-short]="row.task.status === 'short'" [title]="(row.job.folio || '') + ' · ' + customerName(row.job)">
-                      <i class="fi fi-rr-check" aria-hidden="true"></i>{{ row.job.position?.code || row.job.folio }}
-                    </span>
+                    <li class="wh-done-row" [class.is-short]="row.task.status === 'short'">
+                      <span class="wh-done-row__pos">{{ row.job.position?.code || '—' }}</span>
+                      <span class="wh-card__info">
+                        <span class="wh-card__cust">{{ customerName(row.job) }}</span>
+                        <span class="wh-card__ref">{{ row.job.folio }} · {{ row.task.lines?.length || 0 }} productos</span>
+                      </span>
+                      <span class="wh-done-row__state">{{ row.task.status === 'short' ? 'Con faltante' : 'Surtida' }}</span>
+                    </li>
+                  } @empty {
+                    <li class="wh__empty">
+                      <i class="fi fi-rr-box-open" aria-hidden="true"></i>
+                      <strong>Aún no surtes nada hoy</strong>
+                    </li>
                   }
-                </div>
+                </ul>
               }
             </section>
           }
