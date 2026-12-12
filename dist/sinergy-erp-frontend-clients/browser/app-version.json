@@ -1,14 +1,14 @@
 {
-  "version": "0.0.367",
-  "buildId": "0.0.367-1797033538513",
-  "builtAt": "2026-12-11T23:58:58.513Z",
+  "version": "0.0.368",
+  "buildId": "0.0.368-1797034022600",
+  "builtAt": "2026-12-12T00:07:02.600Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Mesa de Control: vista del verificador para celular con el avance de cada almacén por tarima y botón «Verificar tarima» cuando todos terminan.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Proveedores · Cuentas: OC pendientes, a favor y pagado en renglones legibles (sin textos cortados).",
+      "module": "vendors",
+      "moduleLabel": "Proveedores"
     }
   ]
 }
