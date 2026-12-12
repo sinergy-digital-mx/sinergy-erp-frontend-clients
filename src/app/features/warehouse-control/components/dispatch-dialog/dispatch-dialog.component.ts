@@ -17,6 +17,8 @@ export interface DispatchDialogData {
   storagePositions: WarehouseControlPosition[];
   storageEnabled: boolean;
   billingBranchId?: string;
+  /** Solo Logística sube a la unidad; Mesa de Control ve el botón apagado. */
+  canLoad?: boolean;
 }
 
 /** Resultado: `other` = el usuario quiere elegir otro viaje (abre "Agregar a un viaje"). */
@@ -56,7 +58,11 @@ export class DispatchDialogComponent implements OnInit {
     const s = this.shipment;
     return !!s && !this.inLogistics && (!s.truck_id || !s.driver_id);
   });
+  get loadAllowed(): boolean {
+    return this.data.canLoad !== false;
+  }
   readonly canLoad = computed(() => {
+    if (!this.loadAllowed) return false;
     const s = this.shipment;
     if (!s) return false;
     if (this.inLogistics) return s.shipping_status === 'Creado';

@@ -114,7 +114,7 @@ export class WarehouseControlService {
   returnTask(
     jobId: string,
     taskId: string,
-    payload: { notes?: string; lines: { id: string; issue: VerifyIssue }[] }
+    payload: { notes?: string; lines: { id: string; issue: VerifyIssue; qty?: number }[] }
   ): Observable<WarehouseControlJob> {
     return this.http
       .post<unknown>(`${this.baseUrl}/${jobId}/tasks/${taskId}/return`, payload)

@@ -8,6 +8,13 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-11 — Verificador: cuánto falta o sobra · Subir a unidad solo Logística
+
+- Verificación: «Falta» y «Sobra» piden **¿cuánto?** (en la unidad de la orden). Al almacén le llega como «Agrega 1 kg» o «Retira 1 kg». Se quitó «Cantidad distinta» (ya lo cubre el cuánto).
+- El verificador ya no ve el filtro por unidad; lo ven el jefe de Mesa de Control (crea posiciones), Logística y admin.
+- «Subir a la unidad» y «Otro viaje» solo los usa Logística (permiso de Envíos · editar) o admin. Mesa de Control ve el botón apagado y sí puede guardar en resguardo.
+- Logística (permiso de Envíos) entra al tablero completo de Mesa de Control.
+
 ## 2026-12-11 — Vista del verificador (celular)
 
 - Usuario sin almacén asignado y sin rol admin (rol «Verificador») ya no ve el tablero de escritorio: entra a **«Verificar tarimas»**. Cada tarima del día es una tarjeta con el estado de cada almacén (Pendiente, Surtiendo, Surtido, Con faltante); cuando todos terminaron sale **«Verificar tarima»**, que abre la verificación producto por producto. Orden: por verificar, en armado, verificadas.

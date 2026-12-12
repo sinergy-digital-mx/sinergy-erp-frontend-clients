@@ -56,8 +56,11 @@
         <button type="button" class="wcm-btn wcm-btn--primary" [disabled]="!canLoad() || !!saving()" (click)="load()">
           {{ saving() === 'load' ? 'Subiendo…' : 'Subir a la unidad' }}
         </button>
-        <button type="button" class="wcm-btn wcm-btn--ghost" [disabled]="!!saving()" (click)="other()">Otro viaje</button>
+        <button type="button" class="wcm-btn wcm-btn--ghost" [disabled]="!!saving() || !loadAllowed" (click)="other()">Otro viaje</button>
       </div>
+      @if (!loadAllowed) {
+        <p class="dp-hint dp-hint--warn">Subir a la unidad lo hace Logística. Tú puedes guardarla en resguardo.</p>
+      }
     </section>
 
     @if (data.storageEnabled) {

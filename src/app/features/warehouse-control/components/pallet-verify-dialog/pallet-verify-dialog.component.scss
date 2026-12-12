@@ -440,3 +440,42 @@
   font-weight: 700;
   line-height: 16px;
 }
+
+// Cuánto falta / sobra (solo con «Falta» o «Sobra»).
+.pv-line__amount {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: #9a3412;
+
+  span {
+    font-weight: 600;
+  }
+
+  input {
+    width: 84px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #fdba74;
+    border-radius: 7px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f172a;
+    text-align: right;
+
+    &:focus {
+      outline: none;
+      border-color: #ea580c;
+      box-shadow: 0 0 0 2px #ffedd5;
+    }
+  }
+
+  small {
+    color: #64748b;
+  }
+}

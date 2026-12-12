@@ -13,7 +13,7 @@
   </header>
 
   <p class="pv__hint">
-    Revisa cada producto en la tarima. Si coincide, "Bien"; si no, marca qué pasa y se regresa a su almacén.
+    Revisa cada producto. Si coincide, «Bien»; si no, «Falta» o «Sobra» con cuánto, y se regresa a su almacén.
   </p>
 
   @if (shortLines().length) {
@@ -61,6 +61,20 @@
                 </button>
               }
             </div>
+            @if (markOf(line) === 'missing' || markOf(line) === 'excess') {
+              <!-- Cuánto: el almacén sabe si agregar o retirar. -->
+              <label class="pv-line__amount">
+                <span>{{ issueQtyLabel(line) }}</span>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="capture-control"
+                  placeholder="0"
+                  [value]="issueQty()[line.id] || ''"
+                  (input)="setIssueQty(line, $event)" />
+                <small>{{ line.uom_name }}</small>
+              </label>
+            }
           </div>
         }
 

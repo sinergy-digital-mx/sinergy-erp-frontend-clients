@@ -22,7 +22,7 @@
         }
 
         <div class="wc-toolbar__end">
-          @if (view() === 'admin' && authService.hasAdminRole()) {
+          @if (view() === 'admin' && deskBoss()) {
             <button type="button" class="page-export-btn" [class.wc-queue-btn--on]="verifyPane()" (click)="toggleVerifyPane()">
               <i class="fi fi-rr-checkbox" aria-hidden="true"></i>
               {{ verifyPane() ? 'Tablero' : 'Verificar' }}
@@ -72,7 +72,7 @@
         </div>
       </div>
 
-      @if (view() === 'admin' && settings().planner_shipments && truckOptions().trucks.length) {
+      @if (view() === 'admin' && !verifierMode() && settings().planner_shipments && truckOptions().trucks.length) {
         <div class="wc-truck-filter" role="group" aria-label="Filtrar por unidad">
           <span class="wc-filter-label">Unidad</span>
           <button type="button" class="wc-badge" [class.wc-badge--on]="truckFilter() === 'all'" (click)="truckFilter.set('all')">

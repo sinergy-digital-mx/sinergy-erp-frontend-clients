@@ -49,7 +49,9 @@ export class PalletVerifyDialogComponent {
 
   readonly job = this.data.job;
   readonly issueLabels = VERIFY_ISSUE_LABEL;
-  readonly issues: VerifyIssue[] = ['missing', 'excess', 'qty'];
+  /** Falta / Sobra con «¿cuánto?» para que el almacén agregue o retire. */
+  readonly issues: VerifyIssue[] = ['missing', 'excess'];
+  readonly issueQty = signal<Record<string, string>>({});
   readonly marks = signal<Record<string, LineMark>>({});
   readonly notes = signal<Record<string, string>>({});
   readonly acting = signal(false);
@@ -183,6 +185,20 @@ export class PalletVerifyDialogComponent {
     });
   }
 
+  setIssueQty(line: WarehouseControlTaskLine, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.issueQty.update((current) => ({ ...current, [line.id]: value }));
+  }
+
+  issueQtyLabel(line: WarehouseControlTaskLine): string {
+    return this.markOf(line) === 'excess' ? '¿Cuánto sobra?' : '¿Cuánto falta?';
+  }
+
+  private issueQtyValue(line: WarehouseControlTaskLine): number | undefined {
+    const value = parseFloat((this.issueQty()[line.id] || '').replace(',', '.'));
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  }
+
   setNote(task: WarehouseControlTask, event: Event): void {
     const value = (event.target as HTMLTextAreaElement).value;
     this.notes.update((current) => ({ ...current, [task.id]: value }));
@@ -257,7 +273,11 @@ export class PalletVerifyDialogComponent {
         notes: this.notes()[task.id]?.trim() || undefined,
         lines: (task.lines ?? [])
           .filter((line) => (this.marks()[line.id] ?? 'ok') !== 'ok')
-          .map((line) => ({ id: line.id, issue: this.marks()[line.id] as VerifyIssue })),
+          .map((line) => ({
+            id: line.id,
+            issue: this.marks()[line.id] as VerifyIssue,
+            qty: this.issueQtyValue(line),
+          })),
       }),
     );
     forkJoin(requests).subscribe({

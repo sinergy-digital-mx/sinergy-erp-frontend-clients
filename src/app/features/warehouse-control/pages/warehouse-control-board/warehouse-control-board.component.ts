@@ -20,6 +20,7 @@ import { WarehouseControlDetailPanelComponent } from '../../components/warehouse
 import { PalletVerifyDialogComponent, PalletVerifyResult, VERIFY_ISSUE_LABEL } from '../../components/pallet-verify-dialog/pallet-verify-dialog.component';
 import { WarehousePickLinesDialogComponent } from '../../components/warehouse-pick-lines-dialog/warehouse-pick-lines-dialog.component';
 import { WAREHOUSE_CONTROL_PERMISSIONS } from '../../config/permissions.config';
+import { SHIPPING_PERMISSIONS } from '../../../logistics/config/permissions.config';
 import {
   AssignedWarehouse,
   ControlDeskSettings,
@@ -321,9 +322,11 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   /** Nombre del almacén asignado (Almacén Frío / Seco) para el título en celular. */
   /** Verificador: usuario sin almacén y sin rol admin (o admin que eligió «Verificar»). */
   readonly verifyPane = signal(false);
-  verifierMode = computed(
-    () => this.view() === 'admin' && (!this.authService.hasAdminRole() || this.verifyPane())
-  );
+  /** Logística: solo ellos suben a la unidad (permiso de Envíos). */
+  readonly canLoadTruck = signal(false);
+  /** Jefe de Mesa de Control o Logística: ven el tablero completo con filtros por unidad. */
+  readonly deskBoss = signal(false);
+  verifierMode = computed(() => this.view() === 'admin' && (!this.deskBoss() || this.verifyPane()));
   /** Tarimas del día para el verificador: primero las listas para verificar, luego en armado, al final verificadas. */
   verifyRows = computed(() => {
     const rank = (job: WarehouseControlJob) =>
@@ -373,6 +376,11 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
+    const isAdmin = this.authService.hasAdminRole();
+    this.canLoadTruck.set(isAdmin || this.authService.hasPermission(SHIPPING_PERMISSIONS.update));
+    this.deskBoss.set(
+      isAdmin || this.canLoadTruck() || this.authService.hasPermission(WAREHOUSE_CONTROL_PERMISSIONS.create),
+    );
     this.assignedWarehouses.set(this.authService.getAssignedWarehouses());
     this.scopeLabel.set(this.assignedWarehouses()[0]?.name || '');
     this.view.set(
@@ -388,7 +396,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
       .map((item) => item.billing_branch_id)
       .filter((id): id is string => !!id);
     const cached = readCachedWarehouseControlBranchId();
-    const isAdmin = this.authService.hasAdminRole();
+
     const cacheOk =
       !!cached &&
       (isAdmin || assignedBranchIds.includes(cached)) &&
@@ -606,6 +614,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
           storagePositions: this.storagePositions(),
           storageEnabled: this.settings().storage_positions,
           billingBranchId: this.branchControl.value || job.billing_branch?.id,
+          canLoad: this.canLoadTruck(),
         },
       })
       .afterClosed()
@@ -847,7 +856,13 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   verifyIssueLabel(line: WarehouseControlTaskLine): string {
     const issue = line.verify_issue;
-    return issue ? VERIFY_ISSUE_LABEL[issue] : '';
+    if (!issue) return '';
+    const qty = Number(line.verify_qty) || 0;
+    if (qty > 0 && issue !== 'qty') {
+      const amount = `${new Intl.NumberFormat('es-MX', { maximumFractionDigits: 3 }).format(qty)} ${line.uom_name || ''}`.trim();
+      return issue === 'excess' ? `Retira ${amount}` : `Agrega ${amount}`;
+    }
+    return VERIFY_ISSUE_LABEL[issue];
   }
 
   openPickLines(job: WarehouseControlJob, task: WarehouseControlTask, event?: Event): void {

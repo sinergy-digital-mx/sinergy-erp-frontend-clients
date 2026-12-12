@@ -76,6 +76,8 @@ export interface WarehouseControlTaskLine {
   weighed?: boolean;
   /** Lo que marcó el verificador al regresarla. */
   verify_issue?: VerifyIssue | null;
+  /** Cuánto falta o sobra según el verificador (unidad de la orden). */
+  verify_qty?: number | null;
 }
 
 /** Problema visto al verificar la tarima: falta, sobra o cantidad/peso distinto. */

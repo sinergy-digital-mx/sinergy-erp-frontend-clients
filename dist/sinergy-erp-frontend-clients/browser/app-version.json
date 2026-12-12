@@ -1,14 +1,14 @@
 {
-  "version": "0.0.368",
-  "buildId": "0.0.368-1797034022600",
-  "builtAt": "2026-12-12T00:07:02.600Z",
+  "version": "0.0.369",
+  "buildId": "0.0.369-1797040368725",
+  "builtAt": "2026-12-12T01:52:48.725Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Proveedores · Cuentas: OC pendientes, a favor y pagado en renglones legibles (sin textos cortados).",
-      "module": "vendors",
-      "moduleLabel": "Proveedores"
+      "message": "Mesa de Control: el verificador indica cuánto falta o sobra (el almacén ve «Agrega/Retira»), sin filtro por unidad; «Subir a la unidad» solo Logística, Mesa de Control lo ve apagado y guarda en resguardo.",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
     }
   ]
 }
