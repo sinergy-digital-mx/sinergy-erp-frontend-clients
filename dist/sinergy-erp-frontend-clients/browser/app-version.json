@@ -1,14 +1,14 @@
 {
-  "version": "0.0.372",
-  "buildId": "0.0.372-1797042375094",
-  "builtAt": "2026-12-12T02:26:15.094Z",
+  "version": "0.0.373",
+  "buildId": "0.0.373-1797042584374",
+  "builtAt": "2026-12-12T02:29:44.374Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Almacén en celular: cada tarima muestra solo folio y cliente, sin unidad ni ruta.",
-      "module": "inventory",
-      "moduleLabel": "Inventario"
+      "message": "Alta de orden de venta: atajos con Ctrl (Ctrl+B buscar cliente, Ctrl+I nuevo cliente, Ctrl+1/Ctrl+2 pestañas); se quitan F2/F4 que en algunas laptops abren funciones de Windows",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }

@@ -95,30 +95,33 @@ interface LineItem {
 })
 export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   /**
-   * Atajos del alta (no chocan con el navegador):
-   * F2 buscar cliente · F4 nuevo cliente · Alt+1 datos · Alt+2 productos. Ctrl+Enter guarda (en la plantilla).
+   * Atajos del alta (las F se van a funciones de Windows en algunas laptops):
+   * Ctrl+B buscar cliente · Ctrl+I nuevo cliente · Ctrl+1 datos · Ctrl+2 productos (Alt+1/2 también).
+   * Ctrl+Enter guarda (en la plantilla).
    */
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
     // Solo si este diálogo es el de hasta arriba (no cuando está abierto el alta de cliente u otro).
     const open = this.dialog.openDialogs;
     if (open.length && open[open.length - 1] !== this.dialogRef) return;
-    if (event.key === 'F2' && !event.altKey && !event.ctrlKey) {
+    const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
+    const alt = event.altKey && !event.ctrlKey && !event.metaKey;
+    if (ctrl && event.code === 'KeyB') {
       event.preventDefault();
       this.focusCustomerSearch();
       return;
     }
-    if (event.key === 'F4' && !event.altKey && !event.ctrlKey) {
+    if (ctrl && event.code === 'KeyI') {
       event.preventDefault();
       if (!this.isEditingQuotation) this.openCreateCustomerModal();
       return;
     }
-    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === 'Digit1' || event.code === 'Numpad1')) {
+    if ((ctrl || alt) && (event.code === 'Digit1' || event.code === 'Numpad1')) {
       event.preventDefault();
       this.setTab('data');
       return;
     }
-    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === 'Digit2' || event.code === 'Numpad2')) {
+    if ((ctrl || alt) && (event.code === 'Digit2' || event.code === 'Numpad2')) {
       event.preventDefault();
       this.setTab('products');
     }

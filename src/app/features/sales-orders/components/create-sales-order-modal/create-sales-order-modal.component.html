@@ -38,9 +38,9 @@
       [class.is-on]="activeTab() === 'data'"
       [attr.aria-selected]="activeTab() === 'data'"
       (click)="setTab('data')"
-      title="Alt+1">
+      title="Ctrl+1">
       {{ asQuotation ? 'Datos de la cotización' : 'Datos de la orden' }}
-      <kbd class="oc-kbd">Alt+1</kbd>
+      <kbd class="oc-kbd">Ctrl+1</kbd>
     </button>
     <button
       type="button"
@@ -49,10 +49,10 @@
       [class.is-on]="activeTab() === 'products'"
       [attr.aria-selected]="activeTab() === 'products'"
       (click)="setTab('products')"
-      title="Alt+2">
+      title="Ctrl+2">
       {{ productsTitle }}
       <span class="oc-tabs__n">{{ lineItems.length }}</span>
-      <kbd class="oc-kbd">Alt+2</kbd>
+      <kbd class="oc-kbd">Ctrl+2</kbd>
     </button>
   </nav>
 
@@ -79,11 +79,11 @@
                   type="button"
                   class="oc-label-btn"
                   (click)="openCreateCustomerModal()"
-                  title="Crear cliente (F4)"
-                  aria-label="Crear cliente (F4)">
+                  title="Crear cliente (Ctrl+I)"
+                  aria-label="Crear cliente (Ctrl+I)">
                   <i class="fi fi-rr-plus" aria-hidden="true"></i>
                   <span>Nuevo</span>
-                  <kbd class="oc-kbd">F4</kbd>
+                  <kbd class="oc-kbd">Ctrl+I</kbd>
                 </button>
               </div>
               <input
@@ -92,7 +92,7 @@
                 type="text"
                 class="form-input"
                 formControlName="customer_search"
-                placeholder="Buscar cliente… (F2)"
+                placeholder="Buscar cliente… (Ctrl+B)"
                 autocomplete="off"
                 [matAutocomplete]="autoCustomer">
               <mat-autocomplete
@@ -665,7 +665,7 @@
     <div class="oc-actions">
       <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
       @if (activeTab() === 'data') {
-        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button" title="Alt+2">{{ productsTitle }} →</button>
+        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button" title="Ctrl+2">{{ productsTitle }} →</button>
       }
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
         @if (saving) {

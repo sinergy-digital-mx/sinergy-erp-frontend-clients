@@ -1,5 +1,9 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-11 — Atajos con Ctrl
+
+F4 abría el Explorador de Windows en algunas laptops. Ahora: Ctrl+B buscar cliente, Ctrl+I nuevo cliente, Ctrl+1 datos, Ctrl+2 productos (Alt+1/Alt+2 siguen). Sin teclas F.
+
 ## 2026-12-11 — Alta más rápida: valores por razón social, atajos y switches compactos
 
 - «Mesa de control» y «Requiere envío» nacen con el valor de la razón social elegida (Configuración · órdenes de venta · «Valores iniciales por razón social»). Sin valor propio usa el general. Al cambiar la razón social se vuelven a aplicar. No hay reglas por organización en el código.
