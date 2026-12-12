@@ -342,11 +342,10 @@
                         <span class="wh-card__back" aria-hidden="true">‹</span>
                       }
                       <span class="wh-card__pos">{{ row.job.position?.code || '—' }}</span>
+                      <!-- Almacén: solo la orden y el cliente; la unidad/ruta no le sirve. -->
                       <span class="wh-card__info">
-                        <span class="wh-card__cust">{{ customerName(row.job) }}</span>
-                        <span class="wh-card__ref">
-                          {{ row.job.folio }}@if (shipmentShort(row.job); as ship) { · {{ ship }} }
-                        </span>
+                        <span class="wh-card__cust">{{ row.job.folio }}</span>
+                        <span class="wh-card__ref">{{ customerName(row.job) }}</span>
                       </span>
                       <span class="wh-card__count">{{ checkedCount(row.task) }}/{{ row.task.lines?.length || 0 }}</span>
                       <span class="wh-card__expand" aria-hidden="true">
@@ -461,8 +460,8 @@
                     <li class="wh-done-row" [class.is-short]="row.task.status === 'short'">
                       <span class="wh-done-row__pos">{{ row.job.position?.code || '—' }}</span>
                       <span class="wh-card__info">
-                        <span class="wh-card__cust">{{ customerName(row.job) }}</span>
-                        <span class="wh-card__ref">{{ row.job.folio }} · {{ row.task.lines?.length || 0 }} productos</span>
+                        <span class="wh-card__cust">{{ row.job.folio }}</span>
+                        <span class="wh-card__ref">{{ customerName(row.job) }}</span>
                       </span>
                       <span class="wh-done-row__state">{{ row.task.status === 'short' ? 'Con faltante' : 'Surtida' }}</span>
                     </li>

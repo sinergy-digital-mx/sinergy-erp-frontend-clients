@@ -14,6 +14,7 @@ POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 - Tocar una tarima la abre en pantalla completa: barra arriba con cliente y folio, «‹ Anterior · 1 de N · Siguiente ›», barra de avance, productos en tarjetas y botón fijo «Listo · 1/3».
 - El verificador usa el mismo estilo (tarjetas blancas con mosaico de tarima).
 - Escritorio sin cambios.
+- Almacén: cada tarima muestra solo el folio de la orden (arriba) y el cliente (abajo); ya no la unidad ni la ruta, que no le sirven al almacenista.
 
 ## 2026-12-11 — Verificador: cuánto falta o sobra · Subir a unidad solo Logística
 

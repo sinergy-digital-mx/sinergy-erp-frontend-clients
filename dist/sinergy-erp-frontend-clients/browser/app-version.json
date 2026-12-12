@@ -1,20 +1,14 @@
 {
-  "version": "0.0.371",
-  "buildId": "0.0.371-1797042021021",
-  "builtAt": "2026-12-12T02:20:21.021Z",
+  "version": "0.0.372",
+  "buildId": "0.0.372-1797042375094",
+  "builtAt": "2026-12-12T02:26:15.094Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Almacén y verificador en celular con estilo de app: lista de tarimas, pestañas, tarima en pantalla completa con avance y botón fijo «Listo».",
+      "message": "Almacén en celular: cada tarima muestra solo folio y cliente, sin unidad ni ruta.",
       "module": "inventory",
       "moduleLabel": "Inventario"
-    },
-    {
-      "scope": "frontend",
-      "message": "Celular: «Pólux» a la izquierda y menú a la derecha (abre desde la derecha).",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
     }
   ]
 }
