@@ -37,8 +37,10 @@
       class="oc-tabs__tab"
       [class.is-on]="activeTab() === 'data'"
       [attr.aria-selected]="activeTab() === 'data'"
-      (click)="setTab('data')">
+      (click)="setTab('data')"
+      title="Alt+1">
       {{ asQuotation ? 'Datos de la cotización' : 'Datos de la orden' }}
+      <kbd class="oc-kbd">Alt+1</kbd>
     </button>
     <button
       type="button"
@@ -46,9 +48,11 @@
       class="oc-tabs__tab"
       [class.is-on]="activeTab() === 'products'"
       [attr.aria-selected]="activeTab() === 'products'"
-      (click)="setTab('products')">
+      (click)="setTab('products')"
+      title="Alt+2">
       {{ productsTitle }}
       <span class="oc-tabs__n">{{ lineItems.length }}</span>
+      <kbd class="oc-kbd">Alt+2</kbd>
     </button>
   </nav>
 
@@ -75,18 +79,20 @@
                   type="button"
                   class="oc-label-btn"
                   (click)="openCreateCustomerModal()"
-                  title="Crear cliente"
-                  aria-label="Crear cliente">
+                  title="Crear cliente (F4)"
+                  aria-label="Crear cliente (F4)">
                   <i class="fi fi-rr-plus" aria-hidden="true"></i>
                   <span>Nuevo</span>
+                  <kbd class="oc-kbd">F4</kbd>
                 </button>
               </div>
               <input
                 id="so-customer"
+                #customerSearchInput
                 type="text"
                 class="form-input"
                 formControlName="customer_search"
-                placeholder="Buscar cliente..."
+                placeholder="Buscar cliente… (F2)"
                 autocomplete="off"
                 [matAutocomplete]="autoCustomer">
               <mat-autocomplete
@@ -195,23 +201,21 @@
               </div>
             }
 
-            @if (showAssemblyCheckbox) {
-              <label class="oc-option oc-field--full">
-                <span class="oc-option__copy">
-                  <span class="oc-option__title">Mesa de control</span>
-                  <span class="oc-option__hint">La orden se surte por almacén: picking y armado.</span>
-                </span>
-                <input type="checkbox" class="oc-switch" formControlName="requires_selection_assembly" />
-              </label>
-            }
-            @if (showShippingToggle) {
-              <label class="oc-option oc-field--full">
-                <span class="oc-option__copy">
-                  <span class="oc-option__title">Requiere envío</span>
-                  <span class="oc-option__hint">Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.</span>
-                </span>
-                <input type="checkbox" class="oc-switch" formControlName="for_shipping" />
-              </label>
+            @if (showAssemblyCheckbox || showShippingToggle) {
+              <div class="oc-options oc-field--full">
+                @if (showAssemblyCheckbox) {
+                  <label class="oc-option oc-option--compact" title="La orden se surte por almacén: picking y armado.">
+                    <span class="oc-option__title">Mesa de control</span>
+                    <input type="checkbox" class="oc-switch" formControlName="requires_selection_assembly" />
+                  </label>
+                }
+                @if (showShippingToggle) {
+                  <label class="oc-option oc-option--compact" title="Si se apaga, no pide fecha tentativa ni ruta. La venta queda en mostrador.">
+                    <span class="oc-option__title">Requiere envío</span>
+                    <input type="checkbox" class="oc-switch" formControlName="for_shipping" />
+                  </label>
+                }
+              </div>
             }
 
             @if (showRouteField()) {
@@ -661,7 +665,7 @@
     <div class="oc-actions">
       <button class="btn btn--secondary" (click)="cancel()" type="button">Cancelar</button>
       @if (activeTab() === 'data') {
-        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button">{{ productsTitle }} →</button>
+        <button class="btn btn--secondary oc-next" (click)="setTab('products')" type="button" title="Alt+2">{{ productsTitle }} →</button>
       }
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
         @if (saving) {

@@ -191,6 +191,18 @@
       }
 
       @if (activeTab() === 'fiscal') {
+        <div class="col-span-2 customer-modal__csf">
+          <button
+            type="button"
+            class="customer-modal__csf-btn"
+            [disabled]="satReading()"
+            (click)="openSatConstanciaPicker()">
+            <i class="fi fi-rr-file-pdf" aria-hidden="true"></i>
+            {{ satReading() ? 'Leyendo constancia…' : 'Cargar constancia SAT' }}
+          </button>
+          <span class="customer-modal__csf-hint">Sube el PDF y se llenan solos el RFC, la razón social y el domicilio fiscal.</span>
+        </div>
+
         <div class="customer-modal__rfc">
           <app-input
             label="RFC"

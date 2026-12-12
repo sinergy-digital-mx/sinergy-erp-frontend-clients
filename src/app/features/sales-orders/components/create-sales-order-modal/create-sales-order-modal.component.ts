@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -94,6 +94,46 @@ interface LineItem {
   styleUrl: './create-sales-order-modal.component.scss'
 })
 export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
+  /**
+   * Atajos del alta (no chocan con el navegador):
+   * F2 buscar cliente · F4 nuevo cliente · Alt+1 datos · Alt+2 productos. Ctrl+Enter guarda (en la plantilla).
+   */
+  @HostListener('document:keydown', ['$event'])
+  onShortcut(event: KeyboardEvent): void {
+    // Solo si este diálogo es el de hasta arriba (no cuando está abierto el alta de cliente u otro).
+    const open = this.dialog.openDialogs;
+    if (open.length && open[open.length - 1] !== this.dialogRef) return;
+    if (event.key === 'F2' && !event.altKey && !event.ctrlKey) {
+      event.preventDefault();
+      this.focusCustomerSearch();
+      return;
+    }
+    if (event.key === 'F4' && !event.altKey && !event.ctrlKey) {
+      event.preventDefault();
+      if (!this.isEditingQuotation) this.openCreateCustomerModal();
+      return;
+    }
+    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === 'Digit1' || event.code === 'Numpad1')) {
+      event.preventDefault();
+      this.setTab('data');
+      return;
+    }
+    if (event.altKey && !event.ctrlKey && !event.metaKey && (event.code === 'Digit2' || event.code === 'Numpad2')) {
+      event.preventDefault();
+      this.setTab('products');
+    }
+  }
+
+  focusCustomerSearch(): void {
+    this.activeTab.set('data');
+    setTimeout(() => {
+      const input = this.customerSearchInput?.nativeElement;
+      if (!input || input.disabled) return;
+      input.focus();
+      input.select();
+    }, 0);
+  }
+
   setTab(tab: 'data' | 'products'): void {
     this.activeTab.set(tab);
     if (tab === 'products' && !this.compact()) {
@@ -155,6 +195,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
   readonly ivaPresets = [0, 8, 16];
 
   @ViewChild('productSearchInput') productSearchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('customerSearchInput') customerSearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('productSearchTrigger') productSearchTrigger?: MatAutocompleteTrigger;
   @ViewChild('linesEnd') linesEnd?: ElementRef<HTMLElement>;
   refreshingProductUoms = false;
@@ -549,6 +590,8 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
       if (settings) {
         this.creationSettings = settings;
         this.applyCreationSettings();
+        const fiscalId = this.form.get('fiscal_configuration_id')?.value;
+        if (fiscalId) this.applyFiscalOrderDefaults(String(fiscalId));
       }
       this.fiscalConfigurations = (fiscalConfigs as any)?.data || [];
       const customerRows = (customers as any)?.data || [];
@@ -760,6 +803,7 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
         if (fiscalId) {
           this.loadBranches(fiscalId);
           this.form.get('billing_branch_id')?.enable({ emitEvent: false });
+          this.applyFiscalOrderDefaults(String(fiscalId));
         }
         this.clampLineTaxes();
         this.cdr.detectChanges();
@@ -841,12 +885,14 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe((created) => {
       if (created) {
-        this.reloadCustomers();
+        this.reloadCustomers(true);
       }
     });
   }
 
-  private reloadCustomers(): void {
+  /** selectNew: deja seleccionado el cliente recién creado (el que no estaba en la lista). */
+  private reloadCustomers(selectNew = false): void {
+    const before = new Set(this.customers.map((customer) => String(customer.id)));
     this.customerService.getCustomers({ limit: 100 }).subscribe({
       next: (customers) => {
         const customerRows = (customers as any)?.data || [];
@@ -854,8 +900,14 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
           ...customer,
           display_name: this.formatCustomerLabel(customer)
         }));
-        const search = this.form.get('customer_search')?.value ?? '';
-        this.filterCustomers(search);
+        const fresh = selectNew ? this.customers.find((customer) => !before.has(String(customer.id))) : null;
+        if (fresh) {
+          this.onCustomerSelected(fresh);
+          this.filterCustomers('');
+        } else {
+          const search = this.form.get('customer_search')?.value ?? '';
+          this.filterCustomers(search);
+        }
         this.cdr.detectChanges();
       },
       error: () => {
@@ -890,6 +942,26 @@ export class CreateSalesOrderModalComponent implements OnInit, OnDestroy {
 
   private normalizeSearch(value: string): string {
     return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  }
+
+  /**
+   * Valores iniciales por razón social (Configuración · órdenes de venta):
+   * Mesa de control y Requiere envío. Sin valor propio se queda el general.
+   */
+  private applyFiscalOrderDefaults(fiscalId: string): void {
+    if (this.asQuotation || this.isEditingQuotation || this.isCloning) return;
+    const row = (this.creationSettings.manual_caja ?? []).find((item) => item.id === fiscalId);
+    const fields = this.creationSettings.fields;
+    const assembly = row?.default_selection_assembly ?? fields.requires_selection_assembly.default_value === true;
+    const shipping = row?.default_for_shipping ?? fields.for_shipping.default_value === true;
+    this.form.patchValue(
+      {
+        requires_selection_assembly: this.form.get('sale_scope')?.value === 'services' ? false : assembly,
+        for_shipping: shipping,
+      },
+      { emitEvent: false },
+    );
+    this.syncLogisticsValidators();
   }
 
   private applyCreationSettings(): void {

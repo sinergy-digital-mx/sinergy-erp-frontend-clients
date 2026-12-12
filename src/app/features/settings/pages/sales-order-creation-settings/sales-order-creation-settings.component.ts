@@ -189,6 +189,17 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
     );
   }
 
+  /** Valor inicial por razón social: 'general' = usa el de la organización. */
+  fiscalDefault(row: ManualCajaSetting, key: 'default_selection_assembly' | 'default_for_shipping'): string {
+    const value = row[key];
+    return value === true ? 'on' : value === false ? 'off' : 'general';
+  }
+
+  setFiscalDefault(id: string, key: 'default_selection_assembly' | 'default_for_shipping', value: string): void {
+    const next = value === 'on' ? true : value === 'off' ? false : null;
+    this.manualCaja.update((rows) => rows.map((row) => (row.id === id ? { ...row, [key]: next } : row)));
+  }
+
   save(): void {
     if (!this.canEdit || this.saving) return;
     this.saving = true;
@@ -197,7 +208,12 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
       settings: this.salesOrders.updateCreationSettings(this.fields, this.routesEnabled),
       caja: caja.length
         ? this.salesOrders.updateManualCaja(
-            caja.map((row) => ({ fiscal_configuration_id: row.id, manual_orders_to_caja: row.manual_orders_to_caja })),
+            caja.map((row) => ({
+              fiscal_configuration_id: row.id,
+              manual_orders_to_caja: row.manual_orders_to_caja,
+              default_selection_assembly: row.default_selection_assembly ?? null,
+              default_for_shipping: row.default_for_shipping ?? null,
+            })),
           )
         : of(caja),
     }).subscribe({

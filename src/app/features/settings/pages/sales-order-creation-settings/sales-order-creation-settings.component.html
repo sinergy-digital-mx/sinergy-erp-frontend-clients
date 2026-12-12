@@ -47,6 +47,45 @@
     </article>
   }
 
+  @if (!loading && manualCaja().length) {
+    <article class="card">
+      <div class="card-copy">
+        <h2>Valores iniciales por razón social</h2>
+        <p>Cómo nacen «Mesa de control» y «Requiere envío» al crear una orden con esa razón social. General usa el valor de abajo.</p>
+      </div>
+      <div class="controls fiscal-defaults">
+        <div class="fiscal-defaults__head">
+          <span></span><span>Mesa de control</span><span>Requiere envío</span>
+        </div>
+        @for (row of manualCaja(); track row.id) {
+          <div class="fiscal-defaults__row">
+            <span class="fiscal-defaults__name">{{ row.razon_social }}</span>
+            <select
+              class="fiscal-defaults__select"
+              aria-label="Mesa de control"
+              [value]="fiscalDefault(row, 'default_selection_assembly')"
+              (change)="setFiscalDefault(row.id, 'default_selection_assembly', $any($event.target).value)"
+              [disabled]="!canEdit">
+              <option value="general">General</option>
+              <option value="on">Encendido</option>
+              <option value="off">Apagado</option>
+            </select>
+            <select
+              class="fiscal-defaults__select"
+              aria-label="Requiere envío"
+              [value]="fiscalDefault(row, 'default_for_shipping')"
+              (change)="setFiscalDefault(row.id, 'default_for_shipping', $any($event.target).value)"
+              [disabled]="!canEdit">
+              <option value="general">General</option>
+              <option value="on">Encendido</option>
+              <option value="off">Apagado</option>
+            </select>
+          </div>
+        }
+      </div>
+    </article>
+  }
+
   @if (loading) {
     <p class="status">Cargando…</p>
   } @else {

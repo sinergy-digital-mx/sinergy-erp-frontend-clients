@@ -287,6 +287,13 @@ export class CustomerService {
     return this.http.post(`${this.api}/tenant/customers/${id}/fiscal-constancia`, body);
   }
 
+  /** Lee la constancia del SAT sin guardar: devuelve RFC, razón social y domicilio fiscal (alta de cliente). */
+  readSatConstancia(file: File): Observable<Record<string, string | undefined>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<Record<string, string | undefined>>(`${this.api}/tenant/customers/fiscal-constancia`, body);
+  }
+
   createCustomer(data: any): Observable<any> {
     return this.http.post(`${this.api}/tenant/customers`, data);
   }

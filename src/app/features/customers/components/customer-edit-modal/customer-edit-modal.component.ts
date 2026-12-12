@@ -72,6 +72,8 @@ export class CustomerEditModalComponent {
   update = signal(false);
   selectedGroup = signal<any>(null);
   isCreateMode = signal(false);
+  /** Leyendo el PDF de la constancia del SAT. */
+  satReading = signal(false);
   activeTab = signal<'customer' | 'fiscal' | 'registration' | 'credit'>('customer');
 
   get tabs(): TabItem[] {
@@ -933,6 +935,74 @@ export class CustomerEditModalComponent {
           )
         });
       }
+    });
+  }
+
+  /** Abre el selector del PDF de la constancia del SAT (alta o edición). */
+  openSatConstanciaPicker(): void {
+    if (this.satReading()) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/pdf,.pdf';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) this.readSatConstancia(file);
+    };
+    input.click();
+  }
+
+  /** Lee la constancia y llena la información fiscal del formulario; se guarda al crear o guardar. */
+  private readSatConstancia(file: File): void {
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf || file.size > 10 * 1024 * 1024) {
+      this.interceptor_service.openSnackbar({
+        type: 'error',
+        title: 'Archivo',
+        message: isPdf ? 'El PDF no puede superar 10 MB' : 'Selecciona el PDF de la constancia del SAT',
+      });
+      return;
+    }
+    this.satReading.set(true);
+    this.customerService.readSatConstancia(file).subscribe({
+      next: (data) => {
+        this.satReading.set(false);
+        const text = (value: string | undefined) => (value ?? '').trim();
+        const rfc = text(data['fiscal_rfc']).toUpperCase();
+        const patch: Record<string, string> = {
+          fiscal_rfc: rfc,
+          fiscal_razon_social: text(data['fiscal_razon_social']),
+          fiscal_person_type: resolveFiscalPersonType(data['fiscal_person_type'], rfc),
+          fiscal_postal_code: text(data['fiscal_postal_code']),
+          fiscal_country: text(data['fiscal_country']).toUpperCase() || SAT_COUNTRY_MEX,
+        };
+        for (const key of [
+          'fiscal_street',
+          'fiscal_exterior_number',
+          'fiscal_interior_number',
+          'fiscal_colonia',
+          'fiscal_localidad',
+          'fiscal_municipio',
+          'fiscal_state',
+        ]) {
+          if (data[key] !== undefined) patch[key] = text(data[key]);
+        }
+        this.form.patchValue(patch);
+        this.form.markAsDirty();
+        this.interceptor_service.openSnackbar({
+          type: 'success',
+          title: 'Listo',
+          message: 'Se llenó la información fiscal con la constancia del SAT',
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.satReading.set(false);
+        const message = error?.error?.message;
+        this.interceptor_service.openSnackbar({
+          type: 'error',
+          title: 'Error',
+          message: (Array.isArray(message) ? message[0] : message) || 'No se pudo leer la constancia del SAT',
+        });
+      },
     });
   }
 }

@@ -399,7 +399,14 @@ export class SalesOrderService {
   }
 
   /** Órdenes manuales a caja, por razón social. */
-  updateManualCaja(items: { fiscal_configuration_id: string; manual_orders_to_caja: boolean }[]): Observable<ManualCajaSetting[]> {
+  updateManualCaja(
+    items: {
+      fiscal_configuration_id: string;
+      manual_orders_to_caja: boolean;
+      default_selection_assembly?: boolean | null;
+      default_for_shipping?: boolean | null;
+    }[],
+  ): Observable<ManualCajaSetting[]> {
     return this.http
       .put<ManualCajaSetting[]>(`${this.baseUrl}/creation-settings/manual-caja`, { items })
       .pipe(catchError((error) => this.handleError(error)));

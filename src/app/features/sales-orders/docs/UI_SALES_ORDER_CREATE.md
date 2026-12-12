@@ -1,5 +1,12 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-11 — Alta más rápida: valores por razón social, atajos y switches compactos
+
+- «Mesa de control» y «Requiere envío» nacen con el valor de la razón social elegida (Configuración · órdenes de venta · «Valores iniciales por razón social»). Sin valor propio usa el general. Al cambiar la razón social se vuelven a aplicar. No hay reglas por organización en el código.
+- Los dos switches van lado a lado, de 34px, con la explicación en el tooltip.
+- Atajos (escritorio): F2 buscar cliente, F4 nuevo cliente, Alt+1 datos, Alt+2 productos, Ctrl+Enter guardar. Se ven en los tabs y en el botón Nuevo. Solo actúan si el alta es el diálogo de arriba.
+- Al crear un cliente desde aquí queda seleccionado en la orden.
+
 ## 2026-12-11 — Órdenes manuales a caja, por razón social
 
 - Configuración → Órdenes de venta: tarjeta **«Órdenes manuales a caja»** con un interruptor por razón social (se guarda con «Guardar»).

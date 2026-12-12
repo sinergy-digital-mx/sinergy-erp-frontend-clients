@@ -193,3 +193,48 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Valores iniciales por razón social */
+.fiscal-defaults {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  &__head,
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) 120px 120px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__head span {
+    font-size: 11px;
+    color: #6b7280;
+  }
+
+  &__name {
+    font-size: 13px;
+    color: #374151;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__select {
+    height: 28px;
+    padding: 0 6px;
+    font-size: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+  }
+}
+
+@media (max-width: 767px) {
+  .fiscal-defaults__head,
+  .fiscal-defaults__row {
+    grid-template-columns: minmax(0, 1fr) 96px 96px;
+  }
+}

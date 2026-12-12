@@ -288,3 +288,46 @@
     font-weight: 700;
   }
 }
+
+// Interruptores compactos lado a lado (Mesa de control · Requiere envío).
+.oc-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oc-option.oc-option--compact {
+  height: 34px;
+  padding: 0 10px;
+  gap: 8px;
+  border-radius: 8px;
+
+  .oc-option__title {
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+// Atajo de teclado junto a la acción (solo escritorio).
+.oc-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid #d1d5db;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #fff;
+  color: #6b7280;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (max-width: 1023px) {
+  .oc-kbd {
+    display: none;
+  }
+}

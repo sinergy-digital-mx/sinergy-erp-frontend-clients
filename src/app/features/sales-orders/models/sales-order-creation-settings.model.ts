@@ -38,6 +38,10 @@ export interface ManualCajaSetting {
   id: string;
   razon_social: string;
   manual_orders_to_caja: boolean;
+  /** Mesa de control encendida al crear la orden. null = valor general. */
+  default_selection_assembly?: boolean | null;
+  /** Requiere envío encendido al crear la orden. null = valor general. */
+  default_for_shipping?: boolean | null;
 }
 
 export interface SalesOrderCreationSettings {
