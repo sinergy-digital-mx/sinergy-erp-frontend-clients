@@ -401,6 +401,12 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
           };
           const pick = this.pickFromDetail(saleRow, order);
           pick.lines = pick.lines.filter((line) => line.productSku !== 'anticipo_CFDI');
+          // El cliente es el del anticipo (cotización): la factura de la venta se relaciona con él.
+          const quoteParty = this.pickFromDetail(row, detail);
+          pick.customerId = quoteParty.customerId;
+          pick.customerName = quoteParty.customerName;
+          pick.walkInName = quoteParty.walkInName;
+          pick.walkInRfc = quoteParty.walkInRfc;
           pick.advance = {
             documentId: order.header.id,
             quotationId: header.id,

@@ -4,6 +4,7 @@
 
 ## 2026-12-18 — Cliente fijo al continuar un anticipo
 - «Continuar» un anticipo carga la venta con el cliente del anticipo (ya no hereda el cliente del carrito anterior).
+- En un anticipo con productos (ya convertido en venta) el carrito toma el cliente de la cotización, no el que tenga la venta.
 - Con anticipo cobrado no se puede cambiar ni quitar el cliente: la factura de la mercancía se relaciona con el anticipo y el SAT pide el mismo receptor.
 
 ## 2026-12-17 — Búsqueda y vista se conservan al refrescar
