@@ -1,14 +1,14 @@
 {
-  "version": "0.0.455",
-  "buildId": "0.0.455-1797631920582",
-  "builtAt": "2026-12-18T22:12:00.582Z",
+  "version": "0.0.456",
+  "buildId": "0.0.456-1797632355217",
+  "builtAt": "2026-12-18T22:19:15.217Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Clientes: elegir régimen fiscal (catálogo SAT completo); la constancia lo llena y se usa al timbrar facturas y anticipos",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "scope": "backend",
+      "message": "Anticipos: al registrar la venta solo se timbra la factura de la mercancía con el anticipo descontado y relacionado; ya no se hace nota de crédito",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

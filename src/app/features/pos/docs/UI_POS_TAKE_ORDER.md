@@ -2,6 +2,9 @@
 
 
 
+## 2026-12-18 — Anticipo sin nota de crédito
+- Registrar venta de un anticipo timbra solo la factura de la mercancía con el anticipo descontado y relacionado (07). Ya no sale la nota de crédito -ANT.
+
 ## 2026-12-18 — Anticipo a público en general y botón Cancelar
 - El asistente de anticipo ya no exige cliente con datos fiscales: avisa que se timbra a público en general (XAXX010101000) y pide el nombre de la persona.
 - Sin cliente del catálogo el anticipo usa el cliente de mostrador con ese nombre.
