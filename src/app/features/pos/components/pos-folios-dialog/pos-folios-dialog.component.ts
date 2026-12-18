@@ -22,6 +22,7 @@ import { PosCartSlotId, PosCartSlotLine } from '../../services/pos-cart-slots.se
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
+import { isAdvanceConceptSku } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
 
 export interface PosFoliosSlotChoice {
   id: PosCartSlotId;
@@ -440,7 +441,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
             folio: order.header.folio || row.folio,
           };
           const pick = this.pickFromDetail(saleRow, order);
-          pick.lines = pick.lines.filter((line) => line.productSku !== 'anticipo_CFDI');
+          pick.lines = pick.lines.filter((line) => !isAdvanceConceptSku(line.productSku));
           // El cliente es el del anticipo (cotización): la factura de la venta se relaciona con él.
           const quoteParty = this.pickFromDetail(row, detail);
           pick.customerId = quoteParty.customerId;
@@ -473,7 +474,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     this.takingId.set('');
     this.readingFor.set('');
     const pick = this.pickFromDetail(row, detail);
-    pick.lines = pick.lines.filter((line) => line.productSku !== 'anticipo_CFDI');
+    pick.lines = pick.lines.filter((line) => !isAdvanceConceptSku(line.productSku));
     if (!openAdvance && header && Number(header.advance_requested_total ?? 0) > 0) {
       // Anticipo sin cobrar: se corrige y se reenvía con el mismo folio (no se crea otra cotización).
       this.dialogRef.close({ ...pick, returnedTicketId: header.id });

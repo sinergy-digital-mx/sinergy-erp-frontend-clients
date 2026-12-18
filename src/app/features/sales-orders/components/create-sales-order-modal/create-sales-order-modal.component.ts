@@ -42,7 +42,7 @@ import {
   resolvePriceListOption,
 } from '../../../../core/utils/price-list-fallback.util';
 import { CloneBannerComponent } from '../../../../core/components/clone-banner/clone-banner.component';
-import { ADVANCE_CONCEPT_SKU } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
+import { isAdvanceConceptSku } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
 import {
   OrderCloneChangeTracker,
   OrderCloneSnapshot,
@@ -900,7 +900,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
     // Al clonar no se copia el concepto interno de anticipo.
     const sourceLines =
-      mode === 'clone' ? lines.filter((item: any) => item.product?.sku !== ADVANCE_CONCEPT_SKU) : lines;
+      mode === 'clone' ? lines.filter((item: any) => !isAdvanceConceptSku(item.product?.sku)) : lines;
     this.lineItems = sourceLines.map((item: any) => ({
       product_id: item.product_id,
       product_uom_id: item.product_uom_id,

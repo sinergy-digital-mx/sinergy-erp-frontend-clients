@@ -1,20 +1,14 @@
 {
-  "version": "0.0.460",
-  "buildId": "0.0.460-1797634756478",
-  "builtAt": "2026-12-18T22:59:16.478Z",
+  "version": "0.0.461",
+  "buildId": "0.0.461-1797635077575",
+  "builtAt": "2026-12-18T23:04:37.575Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Caja cobra y timbra el anticipo a público en general cuando el cliente no tiene datos fiscales",
+      "scope": "frontend",
+      "message": "Anticipo sin productos: el concepto ya no se carga como producto al continuar; caja y folios muestran el nombre de la persona",
       "module": "pos",
       "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Rastreo GPS: el error largo de la última prueba se recorta a 2 líneas y ya no tapa los botones",
-      "module": "settings",
-      "moduleLabel": "Configuración"
     }
   ]
 }

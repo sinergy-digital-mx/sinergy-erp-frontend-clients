@@ -2,6 +2,9 @@
 
 
 
+## 2026-12-18 — Caso 2: el concepto de anticipo no entra al carrito
+- Al continuar un anticipo sin productos, la línea «ANTICIPO DEL BIEN O SERVICIO» ya no se carga como producto (filtro sin distinguir mayúsculas, `isAdvanceConceptSku`).
+
 ## 2026-12-18 — Anticipo sin cliente desde «Guardar cotización»
 - Sin cliente (o cliente sin datos fiscales) el diálogo ya no bloquea: avisa «Se timbra a público en general», pide «Nombre de la persona» (obligatorio sin cliente) y oculta Uso CFDI (va S01).
 - El nombre viaja como `walk_in_name` al crear la cotización y al reenviarla a caja.

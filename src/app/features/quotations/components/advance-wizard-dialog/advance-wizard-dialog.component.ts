@@ -15,6 +15,11 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 
 export const ADVANCE_CONCEPT_SKU = 'anticipo_CFDI';
 
+/** El SKU del concepto puede venir en mayúsculas (ANTICIPO_CFDI): comparar sin distinguir. */
+export function isAdvanceConceptSku(sku: string | null | undefined): boolean {
+  return String(sku ?? '').trim().toLowerCase() === ADVANCE_CONCEPT_SKU.toLowerCase();
+}
+
 export interface AdvanceWizardLine {
   product_id: string;
   product_uom_id: string;
@@ -108,7 +113,7 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
       this.stampEnvironment.set(data.stampEnvironment);
     }
     if (data.mode === 'close') {
-      this.lines.set((data.lines ?? []).filter((line) => line.sku !== ADVANCE_CONCEPT_SKU));
+      this.lines.set((data.lines ?? []).filter((line) => !isAdvanceConceptSku(line.sku)));
     } else if (data.mode === 'start') {
       this.advanceCase.set(data.hasRealProducts ? 'products' : 'unknown');
       this.step.set(2);
@@ -337,7 +342,7 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
           this.hits.set(
             rows
               .map((row) => toWizardLine(row))
-              .filter((line): line is AdvanceWizardLine => !!line && line.sku !== ADVANCE_CONCEPT_SKU),
+              .filter((line): line is AdvanceWizardLine => !!line && !isAdvanceConceptSku(line.sku)),
           );
         },
         error: () => {
@@ -367,7 +372,7 @@ function roundQty(value: number): number {
 
 export function wizardLinesFromQuotation(lines: QuotationLineItem[]): AdvanceWizardLine[] {
   return (lines ?? [])
-    .filter((line) => line.product?.sku !== ADVANCE_CONCEPT_SKU)
+    .filter((line) => !isAdvanceConceptSku(line.product?.sku))
     .map((line) => ({
       product_id: line.product_id,
       product_uom_id: line.product_uom_id,

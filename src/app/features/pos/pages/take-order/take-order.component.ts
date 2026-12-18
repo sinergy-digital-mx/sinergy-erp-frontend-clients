@@ -119,7 +119,7 @@ import {
   todayIsoDate,
 } from '../../utils/pos-order.util';
 import {
-  ADVANCE_CONCEPT_SKU,
+  isAdvanceConceptSku,
   AdvanceWizardDialogComponent,
   AdvanceWizardOpenResult,
 } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
@@ -1500,7 +1500,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   private applyReturnedTicket(ticket: PosSaleInProgress): void {
     const collected = !!ticket.advance_collected;
     const lines = (ticket.line_items ?? [])
-      .filter((line) => !collected || line.product_sku !== ADVANCE_CONCEPT_SKU)
+      .filter((line) => !collected || !isAdvanceConceptSku(line.product_sku))
       .map((line) => this.posService.recalculateItem(mapInProgressLineToCartItem(line)));
     this.posService.replaceCart(lines, ticket.global_discount ?? null);
     this.editingSaleId.set(ticket.id);

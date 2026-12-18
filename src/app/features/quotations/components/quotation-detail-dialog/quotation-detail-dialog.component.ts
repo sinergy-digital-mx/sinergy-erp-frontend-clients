@@ -47,7 +47,7 @@ import {
   QuotationConvertDialogResult,
 } from '../quotation-convert-dialog/quotation-convert-dialog.component';
 import {
-  ADVANCE_CONCEPT_SKU,
+  isAdvanceConceptSku,
   AdvanceWizardDialogComponent,
   wizardLinesFromQuotation,
 } from '../advance-wizard-dialog/advance-wizard-dialog.component';
@@ -936,7 +936,7 @@ export class QuotationDetailDialogComponent implements OnInit {
   askAdvance(): void {
     const q = this.header();
     if (!q || !this.canAskAdvance()) return;
-    const realLines = this.lineItems().filter((line) => line.product?.sku !== ADVANCE_CONCEPT_SKU);
+    const realLines = this.lineItems().filter((line) => !isAdvanceConceptSku(line.product?.sku));
     const taxable = Math.max(
       Number(q.subtotal || 0) - Number(q.discount_total || 0) - Number(q.global_discount_amount || 0),
       0,
