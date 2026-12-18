@@ -145,7 +145,7 @@
       {{ item.is_active ? 'Activa' : 'Inactiva' }}
     </span>
   </td>
-  <td>
+  <td class="gps-test">
     <div class="lp-cell">
       <span class="lp-cell__main gps-light" [class.gps-bad]="item.last_test_result?.ok === false" [title]="lastTest(item)">{{ lastTest(item) }}</span>
       @if (item.last_test_at) {

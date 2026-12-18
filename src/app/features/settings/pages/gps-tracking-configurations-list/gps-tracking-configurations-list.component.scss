@@ -12,6 +12,19 @@
   font-weight: 500;
 }
 
+// Errores largos de la prueba: máximo 2 líneas para que no empujen los botones (texto completo en el title).
+.gps-test {
+  max-width: 420px;
+
+  .gps-light {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+  }
+}
+
 .gps-bad {
   color: #b91c1c;
 }

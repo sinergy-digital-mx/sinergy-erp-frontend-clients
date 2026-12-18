@@ -1,14 +1,20 @@
 {
-  "version": "0.0.459",
-  "buildId": "0.0.459-1797634518227",
-  "builtAt": "2026-12-18T22:55:18.227Z",
+  "version": "0.0.460",
+  "buildId": "0.0.460-1797634756478",
+  "builtAt": "2026-12-18T22:59:16.478Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Anticipo a público en general desde Cotizar: sin cliente pide el nombre de la persona y timbra a XAXX/616/S01",
+      "scope": "backend",
+      "message": "Caja cobra y timbra el anticipo a público en general cuando el cliente no tiene datos fiscales",
       "module": "pos",
       "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Rastreo GPS: el error largo de la última prueba se recorta a 2 líneas y ya no tapa los botones",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }
