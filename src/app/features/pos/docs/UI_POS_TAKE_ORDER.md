@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-18 — Cliente fijo al continuar un anticipo
+- «Continuar» un anticipo carga la venta con el cliente del anticipo (ya no hereda el cliente del carrito anterior).
+- Con anticipo cobrado no se puede cambiar ni quitar el cliente: la factura de la mercancía se relaciona con el anticipo y el SAT pide el mismo receptor.
+
 ## 2026-12-17 — Búsqueda y vista se conservan al refrescar
 
 - La búsqueda del catálogo y la vista (cuadrícula o lista) se guardan en `sessionStorage` (`pos_catalog_search`, `pos_catalog_view`): al refrescar la pestaña vuelven igual. La vista por sucursales no se guarda.

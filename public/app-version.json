@@ -1,7 +1,14 @@
 {
-  "version": "0.0.451",
-  "buildId": "0.0.451-1797555689194",
-  "builtAt": "2026-12-18T01:01:29.194Z",
+  "version": "0.0.452",
+  "buildId": "0.0.452-1797628076770",
+  "builtAt": "2026-12-18T21:07:56.770Z",
   "channel": "frontend",
-  "changes": []
+  "changes": [
+    {
+      "scope": "frontend",
+      "message": "Anticipos: la venta que cierra un anticipo se factura al mismo cliente del anticipo y ya no se puede cambiar el cliente; corrige el error de persona física / régimen 601 al continuar.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    }
+  ]
 }

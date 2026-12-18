@@ -1739,16 +1739,18 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (key) {
       this.cartSlots.setActive(key, pick.slot);
     }
+    // Con anticipo se respeta el cliente del documento: no se hereda el del carrito anterior.
+    const inherit = pick.advance ? null : kept;
     this.applySlotContents({
-      customerId: pick.customerId ?? kept?.customerId ?? null,
-      customerName: pick.customerId ? pick.customerName : (kept?.customerName || pick.customerName),
-      walkInName: pick.customerId || kept ? '' : pick.walkInName,
-      walkInRfc: pick.customerId || kept ? '' : pick.walkInRfc,
+      customerId: pick.customerId ?? inherit?.customerId ?? null,
+      customerName: pick.customerId ? pick.customerName : (inherit?.customerName || pick.customerName),
+      walkInName: pick.customerId || inherit ? '' : pick.walkInName,
+      walkInRfc: pick.customerId || inherit ? '' : pick.walkInRfc,
       globalDiscountId: null,
       lines: pick.lines,
     });
-    if (!pick.customerId && kept) {
-      this.selectedOrderCustomerId.set(kept.orderCustomerId);
+    if (!pick.customerId && inherit) {
+      this.selectedOrderCustomerId.set(inherit.orderCustomerId);
     }
     if (pick.advance) {
       this.editingSaleId.set(pick.advance.documentId);
@@ -3577,6 +3579,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Abre el selector y aplica el cliente elegido. Emite true si hubo cambio. */
   private pickCustomer(): Observable<boolean> {
+    if (this.advanceCustomerLocked()) {
+      return of(false);
+    }
     return this.dialog
       .open(PosCustomerPickerDialogComponent, {
         width: '520px',
@@ -3669,8 +3674,16 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   clearCustomerFromCart(): void {
+    if (this.advanceCustomerLocked()) return;
     this.clearSelectedCustomer();
     this.persistEditingCustomer();
+  }
+
+  /** La venta que cierra un anticipo se factura al mismo cliente del anticipo (CFDI relacionado). */
+  private advanceCustomerLocked(): boolean {
+    if (!this.editingAdvanceCollected()) return false;
+    this.notifyError(`El anticipo se facturó a ${this.selectedCustomerName() || 'otro cliente'}. La venta va al mismo cliente.`, 4500);
+    return true;
   }
 
   private captureSelectedCustomer(): {
