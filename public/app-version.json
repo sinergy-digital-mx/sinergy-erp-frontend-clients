@@ -1,12 +1,12 @@
 {
-  "version": "0.0.456",
-  "buildId": "0.0.456-1797632355217",
-  "builtAt": "2026-12-18T22:19:15.217Z",
+  "version": "0.0.457",
+  "buildId": "0.0.457-1797632940560",
+  "builtAt": "2026-12-18T22:29:00.560Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Anticipos: al registrar la venta solo se timbra la factura de la mercancía con el anticipo descontado y relacionado; ya no se hace nota de crédito",
+      "scope": "frontend",
+      "message": "Caja: cancelar un anticipo ya no marca «Cotización no encontrada» cuando el cajero no es el vendedor",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

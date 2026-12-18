@@ -1097,7 +1097,7 @@ export class POSService {
 
   /** Cancela un anticipo completo: facturas, cobro del corte, venta ligada y cotización. */
   cancelAdvanceQuotation(quotationId: string, motivo: '02' | '03' = '03'): Observable<unknown> {
-    return this.http.post(`${environment.api}/tenant/quotations/${quotationId}/cancel-advance`, { motivo });
+    return this.http.post(`${this.API_URL}/quotations/${quotationId}/cancel`, { motivo });
   }
 
   returnQuotationToVentas(quotationId: string): Observable<{ message?: string }> {
