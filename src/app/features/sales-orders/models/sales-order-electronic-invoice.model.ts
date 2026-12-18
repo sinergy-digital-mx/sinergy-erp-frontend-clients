@@ -147,11 +147,23 @@ export const CFDI_REGIMEN_RECEPTOR_OPTIONS: Array<{
   person: CfdiRegimenPerson;
 }> = [
   { id: '601', name: '601 - General de Ley Personas Morales', person: 'moral' },
-  { id: '603', name: '603 - Personas Morales con fines no lucrativos', person: 'moral' },
-  { id: '605', name: '605 - Sueldos y Salarios', person: 'fisica' },
+  { id: '603', name: '603 - Personas Morales con Fines no Lucrativos', person: 'moral' },
+  { id: '605', name: '605 - Sueldos y Salarios e Ingresos Asimilados a Salarios', person: 'fisica' },
   { id: '606', name: '606 - Arrendamiento', person: 'fisica' },
-  { id: '612', name: '612 - Personas Físicas con Actividades Empresariales', person: 'fisica' },
+  { id: '607', name: '607 - Enajenación o Adquisición de Bienes', person: 'fisica' },
+  { id: '608', name: '608 - Demás ingresos', person: 'fisica' },
+  { id: '610', name: '610 - Residentes en el Extranjero sin Establecimiento Permanente en México', person: 'both' },
+  { id: '611', name: '611 - Ingresos por Dividendos (socios y accionistas)', person: 'fisica' },
+  { id: '612', name: '612 - Personas Físicas con Actividades Empresariales y Profesionales', person: 'fisica' },
+  { id: '614', name: '614 - Ingresos por intereses', person: 'fisica' },
+  { id: '615', name: '615 - Régimen de los ingresos por obtención de premios', person: 'fisica' },
   { id: '616', name: '616 - Sin obligaciones fiscales', person: 'fisica' },
+  { id: '620', name: '620 - Sociedades Cooperativas de Producción que optan por diferir sus ingresos', person: 'moral' },
+  { id: '621', name: '621 - Incorporación Fiscal', person: 'fisica' },
+  { id: '622', name: '622 - Actividades Agrícolas, Ganaderas, Silvícolas y Pesqueras', person: 'moral' },
+  { id: '623', name: '623 - Opcional para Grupos de Sociedades', person: 'moral' },
+  { id: '624', name: '624 - Coordinados', person: 'moral' },
+  { id: '625', name: '625 - Actividades Empresariales con ingresos a través de Plataformas Tecnológicas', person: 'fisica' },
   { id: '626', name: '626 - Régimen Simplificado de Confianza', person: 'both' },
 ];
 

@@ -618,7 +618,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!inferred || (stored !== 'fisica' && stored !== 'moral') || inferred === stored) {
       return null;
     }
-    const regimen = inferReceptorRegimen(rfc, stored);
+    const regimen = inferReceptorRegimen(rfc, stored, customer.fiscal_regimen);
     return `El RFC es de persona ${inferred}. En catálogo está como ${stored}. El CFDI usará régimen ${regimen}.`;
   });
 

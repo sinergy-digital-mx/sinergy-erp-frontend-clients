@@ -1,4 +1,5 @@
-import { Component, DestroyRef, Inject, inject, signal, ViewEncapsulation } from '@angular/core';
+import { Component, computed, DestroyRef, Inject, inject, signal, ViewEncapsulation } from '@angular/core';
+import { regimenOptionsForPerson } from '../../../sales-orders/models/sales-order-electronic-invoice.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -94,6 +95,9 @@ export class CustomerEditModalComponent {
   /** Tras “Continuar de todos modos”, no volver a consultar duplicados en este intento. */
   private duplicateWarningAccepted = false;
   readonly fiscalPersonTypeOptions = FISCAL_PERSON_TYPE_OPTIONS;
+  /** Tipo de persona para filtrar el catálogo de regímenes. */
+  readonly regimenPersonKind = signal<'fisica' | 'moral' | null>(null);
+  readonly regimenOptions = computed(() => regimenOptionsForPerson(this.regimenPersonKind()));
   private readonly destroyRef = inject(DestroyRef);
   statuses = signal<CustomerStatus[]>([]);
   statusesLoading = signal(false);
@@ -127,6 +131,7 @@ export class CustomerEditModalComponent {
       fiscal_rfc: [''],
       fiscal_razon_social: [''],
       fiscal_person_type: [''],
+      fiscal_regimen: [''],
       fiscal_postal_code: ['', [Validators.pattern(/^$|^\d{5}$/)]],
       fiscal_street: [''],
       fiscal_exterior_number: [''],
@@ -172,6 +177,7 @@ export class CustomerEditModalComponent {
           this.data.customer.fiscal_person_type,
           this.data.customer.fiscal_rfc
         ),
+        fiscal_regimen: this.data.customer.fiscal_regimen || '',
         fiscal_postal_code: this.data.customer.fiscal_postal_code || '',
         fiscal_street: resolveFiscalStreet(this.data.customer),
         fiscal_exterior_number: this.data.customer.fiscal_exterior_number || '',
@@ -232,6 +238,22 @@ export class CustomerEditModalComponent {
       }
       this.applyInferredFiscalPersonType(upper);
     });
+    const personControl = this.form.get('fiscal_person_type');
+    const syncKind = () => {
+      const rfcKind = inferFiscalPersonTypeFromRfc(this.form.get('fiscal_rfc')?.value);
+      const typed = String(personControl?.value ?? '').trim().toLowerCase();
+      const kind: 'fisica' | 'moral' | null =
+        rfcKind === 'fisica' || rfcKind === 'moral' ? rfcKind : typed === 'fisica' || typed === 'moral' ? typed : null;
+      this.regimenPersonKind.set(kind);
+      const regimenControl = this.form.get('fiscal_regimen');
+      const current = String(regimenControl?.value ?? '');
+      if (current && !this.regimenOptions().some((option) => option.id === current)) {
+        regimenControl?.setValue('', { emitEvent: false });
+      }
+    };
+    personControl?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(syncKind);
+    control?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(syncKind);
+    syncKind();
   }
 
   private applyInferredFiscalPersonType(rfc: string | null | undefined): void {
@@ -428,6 +450,7 @@ export class CustomerEditModalComponent {
     | 'fiscal_rfc'
     | 'fiscal_razon_social'
     | 'fiscal_person_type'
+    | 'fiscal_regimen'
     | 'fiscal_postal_code'
     | 'fiscal_street'
     | 'fiscal_exterior_number'
@@ -455,6 +478,7 @@ export class CustomerEditModalComponent {
       fiscal_rfc: this.emptyToNull(v.fiscal_rfc)?.toUpperCase() ?? undefined,
       fiscal_razon_social: razonSocial ?? (mode === 'update' ? null : undefined),
       fiscal_person_type: sanitizeFiscalPersonTypeForApi(v.fiscal_person_type),
+      fiscal_regimen: this.emptyToNull(v.fiscal_regimen),
       fiscal_postal_code: postal,
       fiscal_street: street,
       fiscal_exterior_number: exterior,
@@ -613,6 +637,7 @@ export class CustomerEditModalComponent {
     const fiscalKeys = [
       'fiscal_rfc',
       'fiscal_person_type',
+      'fiscal_regimen',
       'fiscal_postal_code',
       'fiscal_country',
       'fiscal_street',
@@ -653,6 +678,7 @@ export class CustomerEditModalComponent {
       fiscal_rfc: 'RFC',
       fiscal_razon_social: 'Razón social',
       fiscal_person_type: 'Tipo de persona',
+      fiscal_regimen: 'Régimen fiscal',
       fiscal_postal_code: 'Código postal',
       fiscal_country: 'País fiscal',
       fiscal_street: 'Calle / vialidad',
@@ -972,6 +998,7 @@ export class CustomerEditModalComponent {
           fiscal_rfc: rfc,
           fiscal_razon_social: text(data['fiscal_razon_social']),
           fiscal_person_type: resolveFiscalPersonType(data['fiscal_person_type'], rfc),
+          fiscal_regimen: text(data['fiscal_regimen']),
           fiscal_postal_code: text(data['fiscal_postal_code']),
           fiscal_country: text(data['fiscal_country']).toUpperCase() || SAT_COUNTRY_MEX,
         };

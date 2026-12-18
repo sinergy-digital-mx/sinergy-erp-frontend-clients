@@ -2,6 +2,10 @@
 
 Componente `app-customer-edit-modal` (`components/customer-edit-modal/`). Se abre con `CUSTOMER_FORM_DIALOG_CONFIG` (panelClass `customer-edit-dialog`) desde el listado, el detalle, contratos y POS.
 
+## 2026-12-18 — Elegir régimen fiscal
+- Pestaña Información Fiscal: select «Régimen fiscal» filtrado por tipo de persona (catálogo SAT completo). Vacío = según el RFC (601 / 612).
+- Cargar constancia SAT lo llena solo. Facturas, anticipos y POS lo usan al timbrar.
+
 ## 2026-12-11 — Cargar constancia SAT al crear
 
 En Información Fiscal hay un botón «Cargar constancia SAT». Lee el PDF (`POST /tenant/customers/fiscal-constancia`, no guarda) y llena RFC, tipo de persona, razón social y domicilio fiscal; se guarda al crear o guardar el cliente. Antes solo existía en el detalle.

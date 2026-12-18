@@ -113,7 +113,7 @@ export function buildCustomerFiscalSnapshot(customer: any): PosCheckoutCustomerF
   if (!hasRfc) missing.push('RFC');
   if (!razon) missing.push('Razón social');
   if (!/^\d{5}$/.test(postal)) missing.push('Código postal fiscal');
-  const regimen = inferReceptorRegimen(rfc, customer?.fiscal_person_type);
+  const regimen = inferReceptorRegimen(rfc, customer?.fiscal_person_type, customer?.fiscal_regimen);
   return {
     ready: missing.length === 0,
     missing,

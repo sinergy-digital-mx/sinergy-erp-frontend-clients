@@ -111,6 +111,8 @@ export interface Customer {
   fiscal_rfc?: string;
   fiscal_razon_social?: string;
   fiscal_person_type?: string;
+  /** Régimen fiscal SAT (c_RegimenFiscal). Null = se infiere del RFC. */
+  fiscal_regimen?: string | null;
   /** Legado GET: no enviar en POST/PUT. Prefill de Calle si `fiscal_street` viene vacío. */
   fiscal_address?: string;
   /** Legado GET: no enviar en POST/PUT. Prefill de Municipio si `fiscal_municipio` viene vacío. */
@@ -290,6 +292,8 @@ export interface UpdateCustomerDto {
   /** Vacío o null borra la razón social en edición. */
   fiscal_razon_social?: string | null;
   fiscal_person_type?: string;
+  /** Régimen fiscal SAT (c_RegimenFiscal). Null = se infiere del RFC. */
+  fiscal_regimen?: string | null;
   fiscal_postal_code?: string | null;
   fiscal_street?: string | null;
   fiscal_exterior_number?: string | null;

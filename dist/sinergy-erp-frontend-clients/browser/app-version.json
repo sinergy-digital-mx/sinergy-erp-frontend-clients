@@ -1,14 +1,14 @@
 {
-  "version": "0.0.454",
-  "buildId": "0.0.454-1797629500611",
-  "builtAt": "2026-12-18T21:31:40.611Z",
+  "version": "0.0.455",
+  "buildId": "0.0.455-1797631920582",
+  "builtAt": "2026-12-18T22:12:00.582Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Anticipos a público en general con el nombre de la persona; botón Cancelar en caja y en Folios → Anticipos que cancela facturas, cobro, venta y cotización",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Clientes: elegir régimen fiscal (catálogo SAT completo); la constancia lo llena y se usa al timbrar facturas y anticipos",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }

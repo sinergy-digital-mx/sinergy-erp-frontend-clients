@@ -1,3 +1,4 @@
+import { regimenFitsRfc } from '../../customers/utils/fiscal-person-type.util';
 import { SalesOrder, SalesOrderLineItem, Customer } from '../models/sales-order.model';
 import { isFiscalFlagOn } from '../../settings/utils/fiscal-tax-flags.util';
 
@@ -88,6 +89,8 @@ export function receptorPersonKind(rfc: string | null | undefined): CfdiPersonKi
 
 export function defaultRegimenReceptor(order: SalesOrder): string {
   if (isGenericPublicReceptor(order)) return '616';
+  const stored = String(order.customer?.fiscal_regimen ?? '').trim();
+  if (/^\d{3}$/.test(stored) && regimenFitsRfc(order.customer?.fiscal_rfc, stored)) return stored;
   return receptorPersonKind(order.customer?.fiscal_rfc) === 'fisica' ? '612' : '601';
 }
 
