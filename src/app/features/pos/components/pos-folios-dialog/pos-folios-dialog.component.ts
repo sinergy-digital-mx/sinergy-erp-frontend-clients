@@ -57,6 +57,8 @@ export interface PosFolioCartPick {
     environment: 'demo' | 'production' | null;
     kind: 'sale' | 'advance';
   };
+  /** Anticipo sin cobrar que caja regresó: se abre como ticket regresado (Enviar a caja, mismo folio). */
+  returnedTicketId?: string;
 }
 
 type AbonoMethod = 'cash' | 'card' | 'transfer' | 'check';
@@ -472,6 +474,11 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     this.readingFor.set('');
     const pick = this.pickFromDetail(row, detail);
     pick.lines = pick.lines.filter((line) => line.productSku !== 'anticipo_CFDI');
+    if (!openAdvance && header && Number(header.advance_requested_total ?? 0) > 0) {
+      // Anticipo sin cobrar: se corrige y se reenvía con el mismo folio (no se crea otra cotización).
+      this.dialogRef.close({ ...pick, returnedTicketId: header.id });
+      return;
+    }
     if (openAdvance && header) {
       pick.advance = {
         documentId: header.id,

@@ -1361,6 +1361,22 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     return true;
   }
 
+  /** Abre un folio regresado por caja (anticipo sin cobrar) para corregirlo y reenviarlo. */
+  private openReturnedTicketById(id: string, folio: string): void {
+    this.posService.getSalesInProgress().subscribe({
+      next: ({ sales_in_progress }) => {
+        this.salesInProgress.set(sales_in_progress ?? []);
+        const ticket = (sales_in_progress ?? []).find((item) => item.id === id);
+        if (!ticket) {
+          this.notifyError(`${folio} no está en ventas. Si sigue en caja, pídele a caja que lo regrese.`, 5000);
+          return;
+        }
+        this.openReturnedTicket(ticket);
+      },
+      error: (error) => this.notifyError(resolveHttpErrorMessage(error, 'No se pudo abrir el folio')),
+    });
+  }
+
   openReturnedTicket(ticket: PosSaleInProgress): void {
     if (!ticket?.id) {
       return;
@@ -1726,6 +1742,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private placeFolioInSlot(pick: PosFolioCartPick): void {
+    if (pick.returnedTicketId) {
+      this.openReturnedTicketById(pick.returnedTicketId, pick.folio);
+      return;
+    }
     if (this.editingSaleId()) {
       this.notifyInfo('Termina o suelta el ticket de caja antes de usar otro carrito.');
       return;

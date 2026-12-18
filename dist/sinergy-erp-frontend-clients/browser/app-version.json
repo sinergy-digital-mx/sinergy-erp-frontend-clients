@@ -1,12 +1,12 @@
 {
-  "version": "0.0.457",
-  "buildId": "0.0.457-1797632940560",
-  "builtAt": "2026-12-18T22:29:00.560Z",
+  "version": "0.0.458",
+  "buildId": "0.0.458-1797634091733",
+  "builtAt": "2026-12-18T22:48:11.733Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Caja: cancelar un anticipo ya no marca «Cotización no encontrada» cuando el cajero no es el vendedor",
+      "message": "Anticipos: la venta queda al cliente del anticipo, la factura hereda su uso de CFDI y el anticipo regresado se reenvía desde Folios con el mismo folio",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

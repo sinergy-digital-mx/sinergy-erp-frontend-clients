@@ -2,6 +2,9 @@
 
 
 
+## 2026-12-18 — Reenviar anticipo regresado desde Folios
+- Folios → Anticipos → Continuar en un anticipo sin cobrar que caja regresó lo abre como ticket regresado: se corrige y «Enviar a caja» reenvía el mismo folio. Antes cargaba el carrito suelto y Cotizar creaba otra cotización.
+
 ## 2026-12-18 — Anticipo sin nota de crédito
 - Registrar venta de un anticipo timbra solo la factura de la mercancía con el anticipo descontado y relacionado (07). Ya no sale la nota de crédito -ANT.
 
