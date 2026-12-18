@@ -1,12 +1,12 @@
 {
-  "version": "0.0.461",
-  "buildId": "0.0.461-1797635077575",
-  "builtAt": "2026-12-18T23:04:37.575Z",
+  "version": "0.0.462",
+  "buildId": "0.0.462-1797635487794",
+  "builtAt": "2026-12-18T23:11:27.794Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Anticipo sin productos: el concepto ya no se carga como producto al continuar; caja y folios muestran el nombre de la persona",
+      "scope": "backend",
+      "message": "Venta con anticipo: caja cobra exactamente lo de la factura (sin centavo de diferencia) y el ticket muestra el anticipo descontado",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }
