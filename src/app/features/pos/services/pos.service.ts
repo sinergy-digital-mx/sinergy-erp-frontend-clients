@@ -358,6 +358,7 @@ export class POSService {
       advance_metodo_pago?: 'PUE' | 'PPD';
       advance_stamp_environment?: 'demo' | 'production';
       advance_forma_pago?: '01' | '02' | '03' | '04' | '28';
+      walk_in_name?: string;
     },
   ): Observable<{ folio?: string; id?: string; sales_order_folio?: string }> {
     const { sales_order_type: _salesOrderType, ...rest } = orderData as SalesOrderFormData & {
@@ -1087,6 +1088,16 @@ export class POSService {
     return this.http.post(`${this.API_URL}/sales/${salesOrderId}/return-to-sales`, {}).pipe(
       map((res: any) => this.extractPayload(res) ?? res)
     );
+  }
+
+  /** Cancela un ticket en caja; si viene de un anticipo cancela todo el anticipo. */
+  cancelPendingSale(salesOrderId: string): Observable<unknown> {
+    return this.http.post(`${this.API_URL}/sales/${salesOrderId}/cancel`, {});
+  }
+
+  /** Cancela un anticipo completo: facturas, cobro del corte, venta ligada y cotización. */
+  cancelAdvanceQuotation(quotationId: string, motivo: '02' | '03' = '03'): Observable<unknown> {
+    return this.http.post(`${environment.api}/tenant/quotations/${quotationId}/cancel-advance`, { motivo });
   }
 
   returnQuotationToVentas(quotationId: string): Observable<{ message?: string }> {

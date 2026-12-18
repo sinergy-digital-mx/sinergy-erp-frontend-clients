@@ -3306,17 +3306,16 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             customerLabel: this.selectedCustomerName(),
             customerReady: !!customerId && customerFiscal.ready,
             missingFiscal: customerFiscal.missing,
+            walkIn: !customerId,
             ivaPercent: this.saleIvaPercent(),
           },
         })
         .afterClosed()
         .subscribe((result: AdvanceWizardOpenResult | undefined) => {
           if (!result || result.mode !== 'open') return;
-          const orderCustomerId = this.selectedOrderCustomerId();
-          if (orderCustomerId == null || orderCustomerId === '') {
-            this.notifyError('Elige un cliente del catálogo para el anticipo', 4000);
-            return;
-          }
+          // Sin cliente del catálogo: anticipo a público en general con el nombre capturado.
+          const picked = this.selectedOrderCustomerId();
+          const orderCustomerId = customerId && picked != null && picked !== '' ? picked : null;
           const payload = result.advanceCase === 'products'
             ? buildVentasPosOrderPayload(cart, {
                 warehouseId: ctx.warehouseId,
@@ -3328,7 +3327,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
             : {
                 fiscal_configuration_id: ctx.fiscalConfigurationId,
                 warehouse_id: ctx.warehouseId,
-                customer_id: orderCustomerId,
+                customer_id: orderCustomerId ?? undefined,
                 expected_delivery_date: todayIsoDate(),
                 seller_user_id: seller.id,
                 notes: `Anticipo - ${this.terminalLabel()}`,
@@ -3344,6 +3343,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
               advance_uso_cfdi: 'G01',
               advance_metodo_pago: 'PUE',
               advance_stamp_environment: result.stampEnvironment,
+              ...(result.publicName ? { walk_in_name: result.publicName } : {}),
             })
             .subscribe({
               next: (quotation) => {

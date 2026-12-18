@@ -189,6 +189,15 @@
                     Ver ticket
                   </button>
                 }
+                @if (data.mode === 'ventas' && intent() === 'advance' && row.kind === 'quotation') {
+                  <button
+                    type="button"
+                    class="pos-folios__copy-cart pos-folios__cancel"
+                    [disabled]="cancellingId() === row.id"
+                    (click)="cancelAdvance(row)">
+                    {{ cancellingId() === row.id ? 'Cancelando…' : 'Cancelar' }}
+                  </button>
+                }
                 @if (data.mode === 'ventas') {
                   <button
                     type="button"

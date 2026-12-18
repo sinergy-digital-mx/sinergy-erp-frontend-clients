@@ -586,3 +586,11 @@
   padding: 0 0.9rem;
   font-size: 0.8rem;
 }
+
+.pos-folios__cancel {
+  color: #b91c1c;
+
+  &:hover:not(:disabled) {
+    border-color: #b91c1c;
+  }
+}

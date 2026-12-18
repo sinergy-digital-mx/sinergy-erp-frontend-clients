@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-18 — Anticipo a público en general y botón Cancelar
+- El asistente de anticipo ya no exige cliente con datos fiscales: avisa que se timbra a público en general (XAXX010101000) y pide el nombre de la persona.
+- Sin cliente del catálogo el anticipo usa el cliente de mostrador con ese nombre.
+- Folios → Anticipos: botón «Cancelar» (factura, cobro, venta ligada y cotización).
+
 ## 2026-12-18 — Cliente fijo al continuar un anticipo
 - «Continuar» un anticipo carga la venta con el cliente del anticipo (ya no hereda el cliente del carrito anterior).
 - En un anticipo con productos (ya convertido en venta) el carrito toma el cliente de la cotización, no el que tenga la venta.

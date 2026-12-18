@@ -38,6 +38,8 @@ export interface AdvanceWizardData {
   customerLabel?: string;
   customerReady?: boolean;
   missingFiscal?: string[];
+  /** Cliente de mostrador (público en general): el nombre se captura aquí. */
+  walkIn?: boolean;
   ivaPercent?: number;
   paid?: number;
   warehouseId?: string | null;
@@ -52,6 +54,8 @@ export interface AdvanceWizardOpenResult {
   amount: number;
   ivaPercent: number;
   stampEnvironment: 'demo' | 'production';
+  /** Nombre en el CFDI cuando se timbra a público en general. */
+  publicName?: string | null;
 }
 
 export interface AdvanceWizardCloseResult {
@@ -80,6 +84,9 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
   readonly hits = signal<AdvanceWizardLine[]>([]);
   readonly searching = signal(false);
   readonly stampEnvironment = signal<'demo' | 'production'>(defaultStampEnvironment());
+  /** Sin RFC/código postal fiscal o de mostrador: el anticipo va a público en general con el nombre de la persona. */
+  readonly genericReceptor: boolean;
+  readonly publicName = signal('');
 
   private readonly search$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
@@ -93,6 +100,10 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
     private quotations: QuotationService,
     private pos: POSService,
   ) {
+    this.genericReceptor = data.mode !== 'close' && (!!data.walkIn || data.customerReady === false);
+    if (this.genericReceptor && !data.walkIn && data.customerLabel) {
+      this.publicName.set(data.customerLabel);
+    }
     if (data.stampEnvironment === 'demo' || data.stampEnvironment === 'production') {
       this.stampEnvironment.set(data.stampEnvironment);
     }
@@ -175,6 +186,12 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
     this.error.set('');
   }
 
+  genericReason(): string {
+    if (this.data.walkIn) return 'Cliente de mostrador.';
+    const missing = (this.data.missingFiscal ?? []).join(', ');
+    return missing ? `Al cliente le falta ${missing}.` : 'El cliente no tiene datos fiscales.';
+  }
+
   amount(): number | null {
     const value = Number(String(this.amountText()).replace(/,/g, ''));
     if (!Number.isFinite(value) || value <= 0) return null;
@@ -184,9 +201,8 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
   amountError(): string {
     const amount = this.amount();
     if (amount == null) return 'Escribe el monto';
-    if (!this.data.customerReady) {
-      const missing = (this.data.missingFiscal ?? []).join(', ');
-      return missing ? `Al cliente le falta ${missing}` : 'Elige un cliente con RFC';
+    if (this.genericReceptor && !this.publicName().trim()) {
+      return 'Escribe el nombre de la persona';
     }
     const cap = this.advanceCase() === 'products'
       ? Number(this.data.mode === 'start' ? this.data.quotationTotal : this.data.cartTotal) || 0
@@ -212,6 +228,7 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
       amount,
       ivaPercent: this.ivaPercent,
       stampEnvironment: this.stampEnvironment(),
+      publicName: this.genericReceptor ? this.publicName().trim() : null,
     });
   }
 

@@ -542,6 +542,14 @@
                         <button type="button" class="cobranza-card-btn" (click)="openPendingDetail($event, sale)" aria-label="Ver detalle">
                           <lucide-icon [img]="Eye" [size]="16" />
                         </button>
+                        <button
+                          type="button"
+                          class="cobranza-card-btn"
+                          [disabled]="cancellingId() === sale.id"
+                          (click)="cancelPendingFromCard($event, sale)"
+                          [attr.aria-label]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'">
+                          <lucide-icon [img]="Ban" [size]="16" />
+                        </button>
                         @if (sale.kind !== 'advance') {
                           <button
                             type="button"
@@ -621,6 +629,15 @@
                         (click)="openPendingDetail($event, sale)"
                         aria-label="Ver detalle">
                         <lucide-icon [img]="Eye" [size]="15" />
+                      </button>
+                      <button
+                        type="button"
+                        class="cobranza-icon-btn"
+                        [attr.data-tip]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'"
+                        [disabled]="cancellingId() === sale.id"
+                        (click)="cancelPendingFromCard($event, sale)"
+                        [attr.aria-label]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'">
+                        <lucide-icon [img]="Ban" [size]="15" />
                       </button>
                       @if (sale.kind !== 'advance') {
                         <button
@@ -1028,8 +1045,8 @@
                     <div class="cobranza-fiscal-warn">
                       <lucide-icon [img]="AlertTriangle" [size]="16" />
                       <div>
-                        <strong>Faltan datos para facturar</strong>
-                        <p>{{ advanceFiscal()?.missing?.join(' · ') }}. Edítalos aquí o cambia de cliente.</p>
+                        <strong>Se timbra a público en general</strong>
+                        <p>Falta {{ advanceFiscal()?.missing?.join(' · ') }}. El anticipo sale con el RFC genérico XAXX010101000 a nombre de la persona. Si quiere factura a su RFC, completa los datos.</p>
                         <div class="cobranza-fiscal-warn__actions">
                           <button type="button" (click)="openCustomerEditModal('fiscal')">Completar datos</button>
                           @if (canReturnToSales()) {

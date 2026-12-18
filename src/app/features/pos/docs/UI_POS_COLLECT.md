@@ -2,6 +2,10 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+## 2026-12-18 — Cancelar desde la fila de caja
+- Cada ticket pendiente (venta o anticipo) tiene botón «Cancelar» junto a «Ver detalle». Venta: se cancela y la existencia regresa. Anticipo: se cancela todo (`pos/sales/:id/cancel` o `quotations/:id/cancel-advance`).
+- Un anticipo a cliente sin datos fiscales ya no se bloquea: el aviso dice que se timbra a público en general con el nombre de la persona.
+
 ## 2026-12-13 — Impresión en Android/iPad con Star PassPRNT
 - En celular o tableta (Android, iPhone, iPad; `utils/passprnt.util.ts`) QZ Tray no existe: el ticket se imprime con la app Star PassPRNT y nunca se intenta conectar QZ. La impresora es fija («Star PassPRNT (Bluetooth)»), no hay que elegirla.
 - El ticket ESC/POS se pasa a HTML de 576 px (`buildEscPosTicketHtml(..., { target: 'passprnt' })`) y se abre `starpassprnt://v1/print/nopreview?back=…&size=576&cut=partial&popup=disable&html=…`. Las copias van seguidas en un solo trabajo (máx. 3) separadas por una línea; sin cajón (el ticket no lo abre).

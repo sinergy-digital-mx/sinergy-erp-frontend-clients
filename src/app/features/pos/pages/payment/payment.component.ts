@@ -40,6 +40,7 @@ import {
   X,
   Plus,
   Undo2,
+  Ban,
   AlertTriangle,
   Truck,
   Info,
@@ -313,6 +314,8 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly FileText = FileText;
   readonly X = X;
   readonly Undo2 = Undo2;
+  readonly Ban = Ban;
+  readonly cancellingId = signal<string | null>(null);
   readonly Plus = Plus;
   readonly AlertTriangle = AlertTriangle;
   readonly Truck = Truck;
@@ -2287,6 +2290,57 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
             this.returningToSales.set(false);
             this.ignoreCajaEject = false;
             this.toast.error(mapPosApiErrorMessage(error.error?.message), { duration: 5000 });
+          },
+        });
+      });
+  }
+
+  /** Cancela desde la fila de caja: venta (regresa existencia) o anticipo (facturas, cobro y venta ligada). */
+  cancelPendingFromCard(event: Event, sale: PendingSale): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!sale?.id || this.cancellingId()) return;
+    const folio = sale.folio || sale.id;
+    const isAdvance = this.isAdvanceSale(sale);
+    this.dialog
+      .open(PosConfirmDialogComponent, {
+        width: '420px',
+        maxWidth: '95vw',
+        panelClass: 'pos-dialog-panel',
+        autoFocus: 'first-tabbable',
+        data: {
+          title: isAdvance ? 'Cancelar anticipo' : 'Cancelar venta',
+          message: isAdvance
+            ? `Se cancela el anticipo ${folio}. Si tenía productos apartados, regresan al inventario.`
+            : `Se cancela la venta ${folio} y la existencia regresa al inventario.`,
+          note: 'Sale de la fila de caja. No se puede deshacer.',
+          cancelLabel: 'No',
+          acceptLabel: isAdvance ? 'Cancelar anticipo' : 'Cancelar venta',
+        },
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.ignoreCajaEject = true;
+        this.cancellingId.set(sale.id);
+        const request$ = isAdvance
+          ? this.posService.cancelAdvanceQuotation(sale.id)
+          : this.posService.cancelPendingSale(sale.id);
+        request$.subscribe({
+          next: () => {
+            this.cancellingId.set(null);
+            this.ignoreCajaEject = false;
+            if (this.selectedSale()?.id === sale.id) this.clearSelectedSale();
+            this.loadPendingSales();
+            this.toast.success(`${folio} cancelado.`, { duration: 5000 });
+          },
+          error: (error) => {
+            this.cancellingId.set(null);
+            this.ignoreCajaEject = false;
+            this.toast.error(
+              mapPosApiErrorMessage(error?.error?.message ?? error?.message) || 'No se pudo cancelar',
+              { duration: 6000 },
+            );
           },
         });
       });

@@ -148,6 +148,7 @@ export class QuotationService {
       advance_uso_cfdi?: string;
       advance_metodo_pago?: 'PUE' | 'PPD';
       advance_stamp_environment?: 'demo' | 'production';
+      walk_in_name?: string;
     },
   ): Observable<Quotation> {
     return this.http.post<Quotation>(`${this.baseUrl}/${id}/request-advance`, body);

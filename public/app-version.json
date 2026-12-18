@@ -1,12 +1,12 @@
 {
-  "version": "0.0.453",
-  "buildId": "0.0.453-1797628221469",
-  "builtAt": "2026-12-18T21:10:21.469Z",
+  "version": "0.0.454",
+  "buildId": "0.0.454-1797629500611",
+  "builtAt": "2026-12-18T21:31:40.611Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Anticipos con productos: al continuar, el carrito carga el cliente de la cotización del anticipo.",
+      "message": "Anticipos a público en general con el nombre de la persona; botón Cancelar en caja y en Folios → Anticipos que cancela facturas, cobro, venta y cotización",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

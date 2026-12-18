@@ -972,6 +972,7 @@ export class QuotationDetailDialogComponent implements OnInit {
             advance_uso_cfdi: 'G01',
             advance_metodo_pago: 'PUE',
             advance_stamp_environment: result.stampEnvironment,
+            ...('publicName' in result && result.publicName ? { walk_in_name: result.publicName } : {}),
           })
           .subscribe({
             next: () => {

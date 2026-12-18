@@ -70,6 +70,20 @@
           [ngModel]="amountText()"
           (ngModelChange)="amountText.set($event)" />
       </label>
+      @if (genericReceptor) {
+        <p class="advance-wizard__generic">
+          {{ genericReason() }} El anticipo se timbra a público en general (XAXX010101000) a nombre de la persona.
+        </p>
+        <label class="advance-wizard__field">
+          Nombre de la persona
+          <input
+            type="text"
+            maxlength="150"
+            placeholder="Nombre y apellidos"
+            [ngModel]="publicName()"
+            (ngModelChange)="publicName.set($event)" />
+        </label>
+      }
     }
 
     @if (data.mode === 'close') {

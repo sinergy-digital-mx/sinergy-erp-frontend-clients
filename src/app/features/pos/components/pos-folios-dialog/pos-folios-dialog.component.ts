@@ -11,6 +11,7 @@ import { Quotation, QuotationLineItem } from '../../../quotations/models/quotati
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { SalesOrder, SalesOrderLineItem } from '../../../sales-orders/models/sales-order.model';
 import { POSService } from '../../services/pos.service';
+import { PosConfirmDialogComponent } from '../pos-confirm-dialog/pos-confirm-dialog.component';
 import { PosReceiptPreviewDialogComponent } from '../pos-receipt-preview-dialog/pos-receipt-preview-dialog.component';
 import { PosStateService } from '../../services/pos-state.service';
 import {
@@ -101,6 +102,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
+  readonly cancellingId = signal('');
   readonly rows = signal<FolioRow[]>([]);
   readonly razonSocial = signal('');
   readonly copiedFolio = signal('');
@@ -333,6 +335,42 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
         this.error.set(resolveHttpErrorMessage(error, 'No se pudo leer la cotización'));
       },
     });
+  }
+
+  /** Ya no lo quieren: cancela facturas, cobro del corte, venta ligada y la cotización. */
+  cancelAdvance(row: FolioRow): void {
+    if (this.cancellingId()) return;
+    this.dialog
+      .open(PosConfirmDialogComponent, {
+        width: '420px',
+        maxWidth: '95vw',
+        panelClass: 'pos-dialog-panel',
+        autoFocus: 'first-tabbable',
+        data: {
+          title: 'Cancelar anticipo',
+          message: `Se cancela ${row.folio}: la factura del anticipo ante el SAT, el cobro en el corte y la venta ligada (los productos apartados regresan al inventario).`,
+          note: 'Entrega el dinero al cliente en caja. El corte del día debe seguir abierto. No se puede deshacer.',
+          cancelLabel: 'No',
+          acceptLabel: 'Cancelar anticipo',
+        },
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.error.set('');
+        this.cancellingId.set(row.id);
+        this.posService.cancelAdvanceQuotation(row.id).subscribe({
+          next: () => {
+            this.cancellingId.set('');
+            this.notice.set(`Anticipo ${row.folio} cancelado. Regresa el dinero al cliente.`);
+            this.load();
+          },
+          error: (error: unknown) => {
+            this.cancellingId.set('');
+            this.error.set(resolveHttpErrorMessage(error, 'No se pudo cancelar el anticipo'));
+          },
+        });
+      });
   }
 
   takeToCart(row: FolioRow): void {
