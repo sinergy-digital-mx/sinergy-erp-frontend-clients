@@ -3272,6 +3272,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           ...(confirmed.advanceStampEnvironment
             ? { advance_stamp_environment: confirmed.advanceStampEnvironment }
             : {}),
+          ...(confirmed.advancePublicName ? { walk_in_name: confirmed.advancePublicName } : {}),
         }).subscribe({
           next: (response) => {
             this.saving.set(false);
@@ -3483,6 +3484,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
                 ? { advance_forma_pago: confirmed.advanceFormaPago }
                 : {}),
               advance_case: cart.items.length ? 'products' : 'unknown',
+              ...(confirmed.advancePublicName ? { walk_in_name: confirmed.advancePublicName } : {}),
               advance_iva_percentage: this.saleIvaPercent() === 16 ? 16 : 8,
             }
           : payload,

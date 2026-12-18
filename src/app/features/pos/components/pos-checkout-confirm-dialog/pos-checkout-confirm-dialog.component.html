@@ -38,7 +38,7 @@
               · {{ customerFiscal()?.razonSocial || 'Sin razón social' }}
               · CP {{ customerFiscal()?.postalCode || '—' }}
             } @else {
-              Para un anticipo elige un cliente con RFC.
+              Sin cliente: el anticipo se timbra a público en general.
             }
           </p>
           <div class="quote-line">
@@ -82,7 +82,7 @@
             <div
               class="quote-status"
               [class.quote-status--ok]="fiscalReady()"
-              [class.quote-status--error]="!fiscalReady()"
+              [class.quote-status--warn]="!fiscalReady()"
               role="status">
               <lucide-icon [img]="fiscalReady() ? Check : AlertTriangle" />
               <div>
@@ -90,20 +90,36 @@
                   <strong>Listo para facturar</strong>
                   <span>El cliente tiene RFC, razón social y código postal fiscal.</span>
                 } @else {
-                  <strong>Faltan datos para facturar</strong>
+                  <strong>Se timbra a público en general</strong>
                   <span>
+                    XAXX010101000 · régimen 616 · uso S01, a nombre de la persona.
                     @if (customerFiscal()?.missing?.length) {
-                      {{ customerFiscal()?.missing?.join(' · ') }}.
+                      Para facturar a su RFC falta: {{ customerFiscal()?.missing?.join(' · ') }}.
                       @if (canEditCustomer()) {
-                        Usa «Editar datos» para completarlos aquí.
+                        Usa «Editar».
                       }
-                    } @else {
-                      Elige un cliente con datos fiscales.
                     }
                   </span>
                 }
               </div>
             </div>
+
+            @if (!hasCustomer()) {
+              <div class="quote-field">
+                <label class="quote-label" for="quote-public-name">Nombre de la persona</label>
+                <input
+                  id="quote-public-name"
+                  class="quote-input"
+                  [class.is-invalid]="publicNameMissing()"
+                  maxlength="120"
+                  placeholder="Ej. Juan Pérez"
+                  [ngModel]="publicName()"
+                  (ngModelChange)="publicName.set($event)" />
+                @if (publicNameMissing()) {
+                  <small class="quote-error">Escribe el nombre que sale en la factura.</small>
+                }
+              </div>
+            }
 
             <div class="quote-field">
               <label class="quote-label" for="quote-advance-amount">Monto del anticipo (con IVA)</label>
@@ -185,14 +201,16 @@
                   <option value="04">04 Tarjeta</option>
                 </select>
               </label>
-              <label class="quote-field">
-                <span class="quote-label">Uso CFDI</span>
-                <select [ngModel]="usoCfdi()" (ngModelChange)="usoCfdi.set($event)">
-                  @for (opt of usoOptions; track opt.id) {
-                    <option [value]="opt.id">{{ opt.name }}</option>
-                  }
-                </select>
-              </label>
+              @if (!publicInvoice()) {
+                <label class="quote-field">
+                  <span class="quote-label">Uso CFDI</span>
+                  <select [ngModel]="usoCfdi()" (ngModelChange)="usoCfdi.set($event)">
+                    @for (opt of usoOptions; track opt.id) {
+                      <option [value]="opt.id">{{ opt.name }}</option>
+                    }
+                  </select>
+                </label>
+              }
               <label class="quote-field">
                 <span class="quote-label">Método de pago</span>
                 <select [ngModel]="metodoPago()" (ngModelChange)="metodoPago.set($event)">

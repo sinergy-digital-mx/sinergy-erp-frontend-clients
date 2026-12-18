@@ -1,12 +1,12 @@
 {
-  "version": "0.0.458",
-  "buildId": "0.0.458-1797634091733",
-  "builtAt": "2026-12-18T22:48:11.733Z",
+  "version": "0.0.459",
+  "buildId": "0.0.459-1797634518227",
+  "builtAt": "2026-12-18T22:55:18.227Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Anticipos: la venta queda al cliente del anticipo, la factura hereda su uso de CFDI y el anticipo regresado se reenvía desde Folios con el mismo folio",
+      "message": "Anticipo a público en general desde Cotizar: sin cliente pide el nombre de la persona y timbra a XAXX/616/S01",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

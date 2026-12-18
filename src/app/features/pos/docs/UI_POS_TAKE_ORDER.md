@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-18 — Anticipo sin cliente desde «Guardar cotización»
+- Sin cliente (o cliente sin datos fiscales) el diálogo ya no bloquea: avisa «Se timbra a público en general», pide «Nombre de la persona» (obligatorio sin cliente) y oculta Uso CFDI (va S01).
+- El nombre viaja como `walk_in_name` al crear la cotización y al reenviarla a caja.
+
 ## 2026-12-18 — Reenviar anticipo regresado desde Folios
 - Folios → Anticipos → Continuar en un anticipo sin cobrar que caja regresó lo abre como ticket regresado: se corrige y «Enviar a caja» reenvía el mismo folio. Antes cargaba el carrito suelto y Cotizar creaba otra cotización.
 

@@ -84,6 +84,8 @@ export interface PosCheckoutQuoteResult {
   advanceMetodoPago: 'PUE' | 'PPD' | null;
   advanceStampEnvironment: 'demo' | 'production' | null;
   advanceFormaPago: '01' | '02' | '03' | '04' | null;
+  /** Nombre de la persona cuando el anticipo se timbra a público en general sin cliente. */
+  advancePublicName: string | null;
 }
 
 export interface PosCheckoutSaleResult {
@@ -153,6 +155,7 @@ export class PosCheckoutConfirmDialogComponent {
   customerLabel = signal('');
   customerFiscal = signal<PosCheckoutCustomerFiscal | null>(null);
   customerBusy = signal(false);
+  publicName = signal('');
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: PosCheckoutConfirmDialogData,
@@ -318,6 +321,15 @@ export class PosCheckoutConfirmDialogComponent {
     return this.customerFiscal()?.ready === true;
   }
 
+  /** Sin cliente o cliente sin RFC/CP fiscal: el anticipo sale a público en general (XAXX, 616, S01). */
+  publicInvoice(): boolean {
+    return !this.fiscalReady();
+  }
+
+  publicNameMissing(): boolean {
+    return !this.hasCustomer() && !this.publicName().trim();
+  }
+
   regimenLabel(): string {
     const code = this.customerFiscal()?.regimen ?? '';
     return CFDI_REGIMEN_RECEPTOR_OPTIONS.find((option) => option.id === code)?.name ?? code;
@@ -361,7 +373,7 @@ export class PosCheckoutConfirmDialogComponent {
   canConfirm(): boolean {
     if (!this.isQuote()) return this.logisticsReady();
     if (!this.advanceInvoice()) return (this.data.itemCount ?? 1) > 0;
-    return this.fiscalReady() && !this.advanceAmountError() && !this.customerBusy();
+    return !this.publicNameMissing() && !this.advanceAmountError() && !this.customerBusy();
   }
 
   toggleAdvance(checked: boolean): void {
@@ -394,6 +406,8 @@ export class PosCheckoutConfirmDialogComponent {
         advanceMetodoPago: advance ? this.metodoPago() : null,
         advanceStampEnvironment: advance ? this.stampEnvironment() : null,
         advanceFormaPago: advance ? this.formaPago() : null,
+        advancePublicName:
+          advance && !this.hasCustomer() ? this.publicName().trim() || null : null,
       });
       return;
     }

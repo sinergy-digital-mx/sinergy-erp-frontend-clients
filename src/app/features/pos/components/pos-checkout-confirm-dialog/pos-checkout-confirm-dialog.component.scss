@@ -666,6 +666,33 @@
     border: 1px solid #fecaca;
     color: #991b1b;
   }
+
+  &--warn {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+  }
+}
+
+.quote-input {
+  width: 100%;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--q-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--q-text);
+  font: inherit;
+
+  &:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+
+  &.is-invalid {
+    border-color: #fca5a5;
+  }
 }
 
 .quote-amount {
