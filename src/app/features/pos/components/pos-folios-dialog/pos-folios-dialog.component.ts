@@ -82,6 +82,8 @@ interface FolioRow {
   hasAdvance?: boolean;
   hasSale?: boolean;
   saleFolio?: string | null;
+  /** Anticipo ya cobrado en caja: al cancelarlo hay que regresar el dinero. */
+  advanceCollected?: boolean;
 }
 
 type FolioListKind = 'sale' | 'quotation';
@@ -351,8 +353,12 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
         autoFocus: 'first-tabbable',
         data: {
           title: 'Cancelar anticipo',
-          message: `Se cancela ${row.folio}: la factura del anticipo ante el SAT, el cobro en el corte y la venta ligada (los productos apartados regresan al inventario).`,
-          note: 'Entrega el dinero al cliente en caja. El corte del día debe seguir abierto. No se puede deshacer.',
+          message: row.advanceCollected
+            ? `Se cancela ${row.folio}: la factura del anticipo ante el SAT, el cobro en el corte y la venta ligada (los productos apartados regresan al inventario).`
+            : `Se cancela ${row.folio}. Todavía no se cobra en caja: no hay factura ni dinero que regresar. Si tenía productos apartados, regresan al inventario.`,
+          note: row.advanceCollected
+            ? 'Entrega el dinero al cliente en caja. El corte del día debe seguir abierto. No se puede deshacer.'
+            : 'Sale de la fila de caja. No se puede deshacer.',
           cancelLabel: 'No',
           acceptLabel: 'Cancelar anticipo',
         },
@@ -365,7 +371,11 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
         this.posService.cancelAdvanceQuotation(row.id).subscribe({
           next: () => {
             this.cancellingId.set('');
-            this.notice.set(`Anticipo ${row.folio} cancelado. Regresa el dinero al cliente.`);
+            this.notice.set(
+              row.advanceCollected
+                ? `Anticipo ${row.folio} cancelado. Regresa el dinero al cliente.`
+                : `Anticipo ${row.folio} cancelado.`,
+            );
             this.load();
           },
           error: (error: unknown) => {
@@ -705,6 +715,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
       hasAdvance: this.withAdvance() || Number(row.advance_requested_total ?? 0) > 0.009,
       hasSale: row.general_status === 'Convertida' || !!row.converted_to_sales_order_id,
       saleFolio: row.converted_sales_order_folio || null,
+      advanceCollected: row.advance_collected === true,
     };
     });
   }

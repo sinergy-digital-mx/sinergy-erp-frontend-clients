@@ -225,6 +225,8 @@ interface PendingSale {
   kind?: 'sale' | 'advance';
   folio?: string;
   quotation_folio?: string | null;
+  /** Venta: descuenta un anticipo cobrado. Anticipo: ya se cobró. */
+  advance_collected?: boolean;
   total?: number | string;
   currency?: string | null;
   exchange_rate?: number | string | null;
@@ -2302,6 +2304,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!sale?.id || this.cancellingId()) return;
     const folio = sale.folio || sale.id;
     const isAdvance = this.isAdvanceSale(sale);
+    // Venta que descuenta un anticipo cobrado: al cancelarla también se cancela el anticipo.
+    const linkedAdvance = !isAdvance && sale.advance_collected
+      ? sale.quotation_folio || 'ligado'
+      : '';
+    const paidAdvance = isAdvance && sale.advance_collected;
     this.dialog
       .open(PosConfirmDialogComponent, {
         width: '420px',
@@ -2312,8 +2319,12 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           title: isAdvance ? 'Cancelar anticipo' : 'Cancelar venta',
           message: isAdvance
             ? `Se cancela el anticipo ${folio}. Si tenía productos apartados, regresan al inventario.`
-            : `Se cancela la venta ${folio} y la existencia regresa al inventario.`,
-          note: 'Sale de la fila de caja. No se puede deshacer.',
+            : linkedAdvance
+              ? `Se cancela la venta ${folio} y también el anticipo ${linkedAdvance}: sus facturas ante el SAT y el cobro del anticipo. La existencia regresa al inventario.`
+              : `Se cancela la venta ${folio} y la existencia regresa al inventario.`,
+          note: linkedAdvance || paidAdvance
+            ? 'Entrega al cliente el dinero del anticipo. No se puede deshacer.'
+            : 'Sale de la fila de caja. No se puede deshacer.',
           cancelLabel: 'No',
           acceptLabel: isAdvance ? 'Cancelar anticipo' : 'Cancelar venta',
         },

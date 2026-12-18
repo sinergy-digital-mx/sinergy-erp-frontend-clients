@@ -96,6 +96,8 @@ export interface Quotation {
   customer_email?: string | null;
   converted_to_sales_order_id?: string | null;
   converted_sales_order_folio?: string | null;
+  /** POS Folios: el anticipo ya se cobró (CFDI de anticipo timbrado). */
+  advance_collected?: boolean;
   cancel_blocked_reason?: string | null;
   advance_invoicing_enabled?: boolean;
   can_stamp_advance?: boolean;

@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-18 — Avisos al cancelar anticipos y ventas con anticipo
+- Folios → Cancelar anticipo: si aún no se cobra, ya no pide «entregar el dinero al cliente» (no hay factura ni cobro). Solo lo pide si el anticipo ya se cobró (`advance_collected` en `folio-quotations`).
+- Caja → ⊘ en una venta que descuenta un anticipo cobrado: la confirmación avisa que también se cancelan el anticipo (factura y cobro) y que se regresa su dinero (`advance_collected` en la fila de caja).
+
 ## 2026-12-18 — Caso 2: el concepto de anticipo no entra al carrito
 - Al continuar un anticipo sin productos, la línea «ANTICIPO DEL BIEN O SERVICIO» ya no se carga como producto (filtro sin distinguir mayúsculas, `isAdvanceConceptSku`).
 
