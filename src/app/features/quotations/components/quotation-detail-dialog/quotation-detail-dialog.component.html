@@ -301,13 +301,13 @@
           Pedir anticipo
         </button>
       }
-      @if (header()!.can_close_advance) {
+      @if (header()!.can_close_advance && !header()!.advances_pos_only) {
         <button type="button" class="btn-convert-order" (click)="generateAdvanceSale()">
           <i class="fi fi-rr-shopping-cart"></i>
           Generar venta
         </button>
       }
-      @if (header()!.advance_invoice && !header()!.advance_invoice!.applied) {
+      @if (header()!.advance_invoice && !header()!.advance_invoice!.applied && !header()!.advances_pos_only) {
         <button type="button" class="btn-cancel-order" (click)="cancelAdvanceInvoice()">
           Cancelar anticipo
         </button>

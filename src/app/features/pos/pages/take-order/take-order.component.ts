@@ -2926,6 +2926,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.quotations
       .closeAdvance(quotationId, {
         environment: this.editingAdvanceEnvironment() ?? defaultStampEnvironment(),
+        from_pos: true,
         line_items: cart.items.map((item) => mapCartLineToOrderLine(item)),
       })
       .subscribe({

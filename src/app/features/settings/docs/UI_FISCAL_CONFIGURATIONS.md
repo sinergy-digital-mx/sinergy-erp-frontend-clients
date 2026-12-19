@@ -6,6 +6,11 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-18 — «Anticipos solo desde Punto de venta» por razón social
+- Nueva casilla en la pestaña de cotizaciones, junto a «Permitir factura de anticipo» (`advances_pos_only`). Con ella, el detalle de cotizaciones ya no muestra Pedir anticipo, Generar venta, Cancelar anticipo ni Factura de anticipo, y el de órdenes oculta Factura de anticipo y Aplicar anticipo. La API también rechaza esas acciones fuera de POS («Esta razón social maneja los anticipos solo desde Punto de venta.»).
+- POS Ventas y Caja siguen igual: la venta de un anticipo se genera con `from_pos`. Convertir a venta y facturar o hacer notas de crédito sobre la orden no cambian.
+- Activada para MADERERIA ZONA NORTE y MADERAS FINAS Y HERRAJES ZONA NORTE. Las demás empresas quedan como estaban.
+
 ## 2026-12-18 — Un solo ambiente de timbrado (Demo / Producción) para todo
 
 - «Ambiente activo para timbrar» (Integración Finkok) ahora manda en todo lo que se timbra. Pasar a Producción pide confirmación.

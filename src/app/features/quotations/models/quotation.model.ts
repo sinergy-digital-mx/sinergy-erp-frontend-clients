@@ -100,6 +100,8 @@ export interface Quotation {
   advance_collected?: boolean;
   cancel_blocked_reason?: string | null;
   advance_invoicing_enabled?: boolean;
+  /** La razón social maneja los anticipos solo desde Punto de venta. */
+  advances_pos_only?: boolean;
   can_stamp_advance?: boolean;
   can_close_advance?: boolean;
   advance_case?: 'unknown' | 'products' | null;

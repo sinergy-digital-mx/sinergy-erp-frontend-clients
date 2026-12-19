@@ -384,6 +384,11 @@
               <span class="fd-check__title">Permitir factura de anticipo</span>
               <span class="fd-check__hint">Activa el CFDI de anticipo en cotizaciones y órdenes de esta razón social.</span>
             </label>
+            <label class="fd-check">
+              <input type="checkbox" formControlName="advances_pos_only" />
+              <span class="fd-check__title">Anticipos solo desde Punto de venta</span>
+              <span class="fd-check__hint">Pedir, cobrar, timbrar, aplicar y cancelar anticipos solo en POS. El detalle de cotizaciones y órdenes ya no muestra esas acciones; convertir a venta y facturar la orden siguen igual.</span>
+            </label>
           }
         </section>
       }

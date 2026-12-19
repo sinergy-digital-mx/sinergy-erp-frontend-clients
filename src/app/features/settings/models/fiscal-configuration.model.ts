@@ -7,6 +7,7 @@ export interface FiscalConfiguration {
   prefix?: string | null;
   quotation_expiration_days?: number | null;
   advance_invoicing_enabled?: boolean;
+  advances_pos_only?: boolean | number;
   iva_enabled?: boolean | number;
   ieps_enabled?: boolean | number;
   multi_fiscal_transfers_enabled?: boolean | number;
@@ -51,6 +52,7 @@ export interface CreateFiscalConfigurationDto {
   prefix?: string | null;
   quotation_expiration_days?: number | null;
   advance_invoicing_enabled?: boolean;
+  advances_pos_only?: boolean | number;
   iva_enabled?: boolean;
   ieps_enabled?: boolean;
   multi_fiscal_transfers_enabled?: boolean;

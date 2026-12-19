@@ -34,6 +34,8 @@ export interface AdvanceWizardLine {
 
 export interface AdvanceWizardData {
   mode: 'open' | 'start' | 'close';
+  /** Abierto desde Punto de venta (generar venta permitido con anticipos solo en POS). */
+  fromPos?: boolean;
   quotationId?: string;
   folio?: string;
   cartTotal?: number;
@@ -281,6 +283,7 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
     this.quotations
       .closeAdvance(quotationId, {
         environment: this.stampEnvironment(),
+        from_pos: this.data.fromPos === true,
         line_items: this.lines().map((line) => ({
           product_id: line.product_id,
           product_uom_id: line.product_uom_id,

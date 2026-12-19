@@ -230,6 +230,8 @@ export interface SalesOrder {
   can_send_to_collection?: boolean;
   can_withdraw_from_collection?: boolean;
   advance_invoicing_enabled?: boolean;
+  /** La razón social maneja los anticipos solo desde Punto de venta. */
+  advances_pos_only?: boolean;
   can_stamp_advance?: boolean;
   can_apply_advance?: boolean;
   advance_invoice?: {

@@ -927,6 +927,7 @@ export class QuotationDetailDialogComponent implements OnInit {
     return (
       !!q &&
       q.advance_invoicing_enabled !== false &&
+      !q.advances_pos_only &&
       q.general_status === 'Creada' &&
       !q.advance_invoice &&
       !(Number(q.advance_requested_total ?? 0) > 0)

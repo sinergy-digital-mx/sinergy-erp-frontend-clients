@@ -167,6 +167,8 @@ export class QuotationService {
         discount_percentage?: number;
       }>;
       environment?: 'demo' | 'production';
+      /** Se genera desde Punto de venta (permitido con anticipos solo en POS). */
+      from_pos?: boolean;
     },
   ): Observable<{
     quotation_id: string;

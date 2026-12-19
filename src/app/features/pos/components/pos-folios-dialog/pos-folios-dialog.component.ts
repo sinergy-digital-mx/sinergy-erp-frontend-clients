@@ -318,6 +318,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
             panelClass: 'advance-wizard-dialog',
             data: {
               mode: 'close',
+              fromPos: true,
               quotationId: header.id,
               folio: header.folio,
               paid,
