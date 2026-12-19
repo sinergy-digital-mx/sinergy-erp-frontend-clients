@@ -1,20 +1,20 @@
 {
-  "version": "0.0.472",
-  "buildId": "0.0.472-1797717869400",
-  "builtAt": "2026-12-19T22:04:29.400Z",
+  "version": "0.0.473",
+  "buildId": "0.0.473-1797719314175",
+  "builtAt": "2026-12-19T22:28:34.175Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Ya se pueden crear otra vez (fallaban con error del servidor).",
-      "module": "purchase-orders",
-      "moduleLabel": "Órdenes de compra"
+      "scope": "frontend",
+      "message": "Nuevo en Configuración: Errores del sistema. Cada organización ve las fallas del servidor que le pasaron (cuándo, quién y en qué pantalla) para reportarlas.",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     },
     {
       "scope": "backend",
-      "message": "Caja puede abrir el detalle de una cotización desde Punto de venta (antes: No se pudo cargar la cotización).",
-      "module": "quotations",
-      "moduleLabel": "Cotizaciones"
+      "message": "Avisos de actualización: ya no salen cambios de funciones que tu organización no tiene.",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }

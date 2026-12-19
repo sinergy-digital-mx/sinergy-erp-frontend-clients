@@ -24,6 +24,7 @@ import { CustomerListSettingsComponent } from '../settings/pages/customer-list-s
 import { SALES_ORDER_PERMISSIONS } from '../sales-orders/config/permissions.config';
 import { CUSTOMER_PERMISSIONS } from '../customers/config/permissions.config';
 import { SystemVersionsComponent } from '../settings/pages/system-versions/system-versions.component';
+import { ErrorLogsComponent } from '../settings/pages/error-logs/error-logs.component';
 import { SETTINGS_PERMISSIONS } from '../settings/config/permissions.config';
 import { permissionGuard } from '../../core/guards/permission.guard';
 import { GPS_TRACKING_PERMISSIONS } from '../logistics/config/permissions.config';
@@ -197,6 +198,12 @@ export const RBAC_TENANT_UI_ROUTES: Routes = [
           permissionMode: 'any',
           title: 'Versiones',
         },
+      },
+      {
+        // Solo los errores de esta organización; el servidor valida el acceso (admin o configuración).
+        path: 'error-logs',
+        component: ErrorLogsComponent,
+        data: { title: 'Errores del sistema' },
       },
       {
         path: 'goals',

@@ -2,6 +2,9 @@
 
 Archivos: `pages/system-versions/`, estilos comunes `styles/_settings-page.scss`.
 
+## 2026-12-19 — Avisos de versión filtrados por funciones de la organización
+- El aviso de actualización y el historial ya no muestran cambios de funciones que la organización no tiene (el servidor filtra con `requires`). Sin cambios en la vista.
+
 ## 2026-12-03 — Una fila por actualización
 
 El backend ya une app y servidor de un mismo deploy (ver `src/api/system-versions/docs/UI_SYSTEM_VERSIONS.md` del backend). La etiqueta de canal solo aparece en versiones que no son completas, para no repetir "Plataforma" junto al chip.

@@ -1,0 +1,160 @@
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+<div class="list-page el-page">
+  <app-page-header title="Errores del sistema" subtitle="Fallas del servidor en esta organización">
+    <a pageTabs routerLink="/settings" class="set-back" aria-label="Volver a configuración" data-tip="Configuración">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </a>
+  </app-page-header>
+
+  <app-stat-strip [items]="statItems()" [loading]="!stats()" (select)="onStat($event)"></app-stat-strip>
+
+  <div class="list-body el-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <span class="lp-field el-search">
+          <input
+            type="search"
+            placeholder="Buscar mensaje, pantalla o usuario"
+            aria-label="Buscar errores"
+            [value]="search()"
+            (change)="onSearch($any($event.target).value)"
+            (keyup.enter)="onSearch($any($event.target).value)" />
+        </span>
+        <span class="lp-field el-date">
+          <input type="date" aria-label="Desde" title="Desde" [value]="from()" [max]="to() || null" (change)="onDate('from', $any($event.target).value)" />
+        </span>
+        <span class="lp-field el-date">
+          <input type="date" aria-label="Hasta" title="Hasta" [value]="to()" [min]="from() || null" (change)="onDate('to', $any($event.target).value)" />
+        </span>
+      </div>
+      @if (hasFilters()) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearAll()"></button>
+      }
+    </div>
+
+    @if (route()) {
+      <div class="el-chips">
+        <span class="el-chip">Pantalla: {{ screenLabel(route()) }}
+          <button type="button" aria-label="Quitar filtro de pantalla" (click)="clearRoute()">×</button>
+        </span>
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="el-none" role="alert">{{ errorMessage() }}</div>
+    } @else {
+      <!-- Escritorio (≥1280px): tabla -->
+      <div class="el-table-wrap lp-desktop-only">
+        <table class="el-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Usuario</th>
+              <th>Pantalla</th>
+              <th>Mensaje</th>
+              <th class="num">Código</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading() && !rows().length) {
+              @for (n of [1, 2, 3, 4]; track n) {
+                <tr class="is-skeleton"><td colspan="6"><span></span></td></tr>
+              }
+            }
+            @for (row of rows(); track row.id) {
+              <tr (click)="open(row)">
+                <td class="lp-num">
+                  <div class="lp-cell">
+                    <span class="lp-cell__main">{{ date(row.created_at) | date: 'MMM d yy' }}</span>
+                    <span class="lp-cell__sub">{{ date(row.created_at) | date: 'h:mm a' }}</span>
+                  </div>
+                </td>
+                <td>{{ row.user_name || 'Sin usuario' }}</td>
+                <td>
+                  <div class="lp-cell">
+                    <span class="lp-cell__main el-cap">{{ screenLabel(row.route || row.path) }}</span>
+                    <span class="lp-cell__sub">{{ row.method }} {{ row.path }}</span>
+                  </div>
+                </td>
+                <td class="el-msg" [title]="row.message">{{ row.message }}</td>
+                <td class="num"><span class="lp-status" data-tone="late">{{ row.status_code }}</span></td>
+                <td class="go"><span class="lp-row-go">›</span></td>
+              </tr>
+            }
+            @if (!loading() && !rows().length) {
+              <tr><td colspan="6" class="el-none">{{ hasFilters() ? 'No hay errores con estos filtros.' : 'Sin errores registrados. Todo en orden.' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- iPad y celular: tarjetas -->
+      <div class="lp-cards lp-mobile-only">
+        @if (loading() && !rows().length) {
+          @for (n of [1, 2, 3]; track n) {
+            <div class="lp-card lp-card--skeleton" aria-hidden="true"></div>
+          }
+        }
+        @for (row of rows(); track row.id) {
+          <button type="button" class="lp-card" (click)="open(row)">
+            <span class="lp-card__row">
+              <span class="lp-card__title el-cap">{{ screenLabel(row.route || row.path) }}</span>
+              <span class="lp-status" data-tone="late">{{ row.status_code }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="el-card-msg">{{ row.message }}</span>
+            </span>
+            <span class="lp-card__meta">{{ date(row.created_at) | date: 'MMM d yy, h:mm a' }} · {{ row.user_name || 'Sin usuario' }}</span>
+          </button>
+        }
+        @if (!loading() && !rows().length) {
+          <div class="el-none">{{ hasFilters() ? 'No hay errores con estos filtros.' : 'Sin errores registrados. Todo en orden.' }}</div>
+        }
+      </div>
+
+      @if (pages() > 1) {
+        <div class="lp-cards__pager el-pager">
+          <button type="button" [disabled]="page() <= 1" (click)="goPage(-1)">‹ Anterior</button>
+          <span>{{ page() }} / {{ pages() }}</span>
+          <button type="button" [disabled]="page() >= pages()" (click)="goPage(1)">Siguiente ›</button>
+        </div>
+      }
+    }
+  </div>
+</div>
+
+@if (selected(); as row) {
+  <div class="el-backdrop" (click)="close()"></div>
+  <aside class="el-panel" role="dialog" aria-modal="true" aria-label="Detalle del error">
+    <header class="el-panel__head">
+      <div>
+        <p class="el-panel__title el-cap">{{ screenLabel(row.route || row.path) }}</p>
+        <p class="el-panel__sub">{{ date(row.created_at) | date: 'MMM d yy, h:mm:ss a' }} · {{ row.user_name || 'Sin usuario' }}</p>
+      </div>
+      <button type="button" class="el-icon-btn" aria-label="Cerrar" (click)="close()">
+        <lucide-icon [img]="X" [size]="16"></lucide-icon>
+      </button>
+    </header>
+    <div class="el-panel__body">
+      <dl class="el-dl">
+        <dt>Mensaje</dt><dd>{{ row.message }}</dd>
+        <dt>Acción</dt><dd>{{ row.method }} {{ row.path }}</dd>
+        <dt>Código</dt><dd>{{ row.status_code }}{{ row.error_name ? ' · ' + row.error_name : '' }}</dd>
+        <dt>Id</dt><dd class="el-mono">{{ row.id }}</dd>
+      </dl>
+      @if (row.stack) {
+        <details class="el-stack">
+          <summary>Detalle técnico</summary>
+          <pre>{{ row.stack }}</pre>
+        </details>
+      }
+    </div>
+    <footer class="el-panel__foot">
+      <button type="button" class="lp-btn" (click)="copyReport(row)">
+        <lucide-icon [img]="Copy" [size]="14"></lucide-icon>
+        {{ copied() ? 'Copiado' : 'Copiar reporte' }}
+      </button>
+    </footer>
+  </aside>
+}

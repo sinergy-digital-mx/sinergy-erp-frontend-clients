@@ -12,6 +12,7 @@ import {
   FileDown,
   FolderOpen,
   History,
+  Bug,
   Landmark,
   LucideAngularModule,
   LucideIconData,
@@ -49,6 +50,8 @@ interface SettingsSection {
   permissions: string[];
   /** Solo si el permiso viene en la sesión. No basta con ser administrador de otra organización. */
   requireGranted?: boolean;
+  /** Regla propia de visibilidad (reemplaza la de permisos). */
+  visible?: () => boolean;
 }
 
 interface SettingsGroup {
@@ -565,6 +568,20 @@ export class SettingsComponent implements OnInit, OnDestroy {
         SETTINGS_PERMISSIONS.systemVersions.view,
       ],
       requireGranted: true,
+    },
+    {
+      id: 'error-logs',
+      title: 'Errores del sistema',
+      description: 'Fallas del servidor en esta organización: cuándo, quién y dónde',
+      icon: Bug,
+      route: 'error-logs',
+      permissions: [],
+      // Igual que el servidor: administradores o quien administra configuración o roles.
+      visible: () =>
+        this.authService.hasAnyAdminRole() ||
+        this.authService.hasGrantedPermission('error_logs:Read') ||
+        this.authService.hasGrantedPermission('settings:Update') ||
+        this.authService.hasGrantedPermission('roles:Update'),
     }
   ];
 
@@ -630,6 +647,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   /** ¿El usuario puede entrar a la sección? */
   hasAccess(section: SettingsSection): boolean {
+    if (section.visible) {
+      return section.visible();
+    }
     if (section.requireGranted) {
       return (section.permissions ?? []).some((permission) =>
         this.authService.hasGrantedPermission(permission)
