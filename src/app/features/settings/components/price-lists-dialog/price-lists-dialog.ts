@@ -8,6 +8,7 @@ import { PriceList } from '../../models/product.model';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
 import { FiscalConfigurationService } from '../../services/fiscal-configuration.service';
+import { BranchService } from '../../services/branch.service';
 
 /** Borrador del formulario en línea. Los números van como texto hasta validar. */
 interface PriceListDraft {
@@ -18,6 +19,8 @@ interface PriceListDraft {
   is_margin_default: boolean;
   /** Razón social ('' = todas). */
   fiscal_configuration_id: string;
+  /** Sucursal ('' = todas). Solo con el submódulo «Listas por sucursal». */
+  billing_branch_id: string;
 }
 
 type PriceListEditor =
@@ -32,7 +35,8 @@ const EMPTY_DRAFT: PriceListDraft = {
   margin_percent: '',
   description: '',
   is_margin_default: false,
-  fiscal_configuration_id: ''
+  fiscal_configuration_id: '',
+  billing_branch_id: ''
 };
 
 @Component({
@@ -49,10 +53,19 @@ export class PriceListsDialogComponent implements OnInit {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly auth = inject(AuthService);
   private readonly fiscalService = inject(FiscalConfigurationService);
+  private readonly branchService = inject(BranchService);
 
   /** Submódulo «Listas por razón social»: la razón social es obligatoria y sale en cada lista. */
   readonly byFiscal = this.auth.hasFeature(SUBMODULES.priceListsByFiscal);
   readonly fiscals = signal<{ id: string; label: string }[]>([]);
+  /** Submódulo «Listas por sucursal»: la lista puede ser de una sucursal (opcional; vacío = todas). */
+  readonly byBranch = this.auth.hasFeature(SUBMODULES.priceListsByBranch);
+  readonly branches = signal<{ id: string; label: string; fiscal_configuration_id: string }[]>([]);
+  /** Sucursales que se pueden elegir: si la lista tiene razón social, solo las de esa razón. */
+  readonly branchOptions = computed(() => {
+    const fiscal = this.draft().fiscal_configuration_id;
+    return this.branches().filter((branch) => !fiscal || branch.fiscal_configuration_id === fiscal);
+  });
 
   readonly priceLists = signal<PriceList[]>([]);
   readonly loading = signal(false);
@@ -93,7 +106,7 @@ export class PriceListsDialogComponent implements OnInit {
       if (fiscal === this.ALL_FISCALS && list.fiscal_configuration_id) return false;
       if (fiscal && fiscal !== this.ALL_FISCALS && list.fiscal_configuration_id !== fiscal) return false;
       if (!term) return true;
-      return [list.name, list.description, list.list_number, list.razon_social]
+      return [list.name, list.description, list.list_number, list.razon_social, list.sucursal]
         .some((value) => String(value ?? '').toLowerCase().includes(term));
     });
   });
@@ -111,6 +124,19 @@ export class PriceListsDialogComponent implements OnInit {
       },
       error: () => this.fiscals.set([]),
     });
+    if (this.byBranch) {
+      this.branchService.getAllBranches().subscribe({
+        next: (rows) =>
+          this.branches.set(
+            rows.map((row) => ({
+              id: String(row.id),
+              label: row.code || row.name || 'Sucursal',
+              fiscal_configuration_id: String(row.fiscal_configuration_id ?? ''),
+            })),
+          ),
+        error: () => this.branches.set([]),
+      });
+    }
   }
 
   /** Copia la lista con todos sus precios: pide nombre y razón social de la copia. */
@@ -138,7 +164,11 @@ export class PriceListsDialogComponent implements OnInit {
     }
     this.saving.set(true);
     this.productService
-      .duplicatePriceList(sourceId, { name, fiscal_configuration_id: draft.fiscal_configuration_id || null })
+      .duplicatePriceList(sourceId, {
+        name,
+        fiscal_configuration_id: draft.fiscal_configuration_id || null,
+        ...(this.byBranch ? { billing_branch_id: draft.billing_branch_id || null } : {}),
+      })
       .subscribe({
         next: () => {
           this.saving.set(false);
@@ -187,7 +217,8 @@ export class PriceListsDialogComponent implements OnInit {
       margin_percent: list.margin_percent == null ? '' : String(Number(list.margin_percent)),
       description: list.description ?? '',
       is_margin_default: list.is_margin_default === true,
-      fiscal_configuration_id: list.fiscal_configuration_id ?? ''
+      fiscal_configuration_id: list.fiscal_configuration_id ?? '',
+      billing_branch_id: list.billing_branch_id ?? ''
     });
     this.editor.set({ mode: 'edit', id: list.id });
     this.focusForm();
@@ -238,6 +269,7 @@ export class PriceListsDialogComponent implements OnInit {
       margin_percent: number | null;
       is_margin_default?: boolean;
       fiscal_configuration_id?: string | null;
+      billing_branch_id?: string | null;
     } = {
       name: list.name.trim(),
       description: list.description?.trim() || '',
@@ -247,6 +279,9 @@ export class PriceListsDialogComponent implements OnInit {
     // Sin el submódulo solo se manda si la lista ya tenía razón o se eligió una.
     if (this.byFiscal || list.fiscal_configuration_id) {
       data.fiscal_configuration_id = list.fiscal_configuration_id || null;
+    }
+    if (this.byBranch || list.billing_branch_id) {
+      data.billing_branch_id = list.billing_branch_id || null;
     }
     if (editor.mode === 'create') {
       data.is_margin_default = list.is_margin_default === true;

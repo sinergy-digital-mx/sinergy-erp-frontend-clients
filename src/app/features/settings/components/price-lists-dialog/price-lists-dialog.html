@@ -106,6 +106,20 @@
                   </select>
                   <span class="cd-field__hint">La copia queda al final (L{{ nextNumber() }}) y luego ajustas sus precios.</span>
                 </div>
+                @if (byBranch) {
+                  <div class="cd-field">
+                    <label class="cd-label" for="pl-dup-branch">Sucursal</label>
+                    <select
+                      id="pl-dup-branch"
+                      class="form-select cd-input"
+                      (change)="updateDraft('billing_branch_id', $any($event.target).value)">
+                      <option value="" [selected]="!draft().billing_branch_id">Todas</option>
+                      @for (branch of branchOptions(); track branch.id) {
+                        <option [value]="branch.id" [selected]="branch.id === draft().billing_branch_id">{{ branch.label }}</option>
+                      }
+                    </select>
+                  </div>
+                }
               </div>
             </div>
           } @else if (confirmingId() === list.id) {
@@ -126,6 +140,11 @@
               <span class="pl-td pl-td--name">
                 <strong [title]="list.name">{{ list.name }}</strong>
                 @if (list.description) { <small [title]="list.description">{{ list.description }}</small> }
+                @if (byBranch || list.sucursal) {
+                  <small class="pl-branch" [class.is-all]="!list.sucursal" title="Sucursal donde sale esta lista">
+                    Sucursal: {{ list.sucursal || 'Todas' }}
+                  </small>
+                }
               </span>
               @if (showFiscalColumn()) {
                 <span class="pl-td pl-td--fiscal" [class.is-all]="!list.razon_social" [title]="list.razon_social || 'Aplica a todas las razones sociales'">
@@ -199,6 +218,21 @@
           }
         </select>
         <span class="cd-field__hint">Al vender solo salen los precios de esta lista con esa razón social.</span>
+      </div>
+    }
+    @if (byBranch || draft().billing_branch_id) {
+      <div class="cd-field cd-field--full">
+        <label class="cd-label" for="pl-branch">Sucursal</label>
+        <select
+          id="pl-branch"
+          class="form-select cd-input"
+          (change)="updateDraft('billing_branch_id', $any($event.target).value)">
+          <option value="" [selected]="!draft().billing_branch_id">Todas</option>
+          @for (branch of branchOptions(); track branch.id) {
+            <option [value]="branch.id" [selected]="branch.id === draft().billing_branch_id">{{ branch.label }}</option>
+          }
+        </select>
+        <span class="cd-field__hint">Con sucursal, la lista solo sale en el punto de venta de esa sucursal y es su precio por default.</span>
       </div>
     }
     <div class="cd-field">

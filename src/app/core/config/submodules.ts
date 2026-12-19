@@ -29,6 +29,8 @@ export const SUBMODULES = {
   advancePayments: 'advance_payments',
   /** Listas por razón social (hijo de Productos): cada lista es de una razón; al vender solo salen las suyas. */
   priceListsByFiscal: 'price_lists_by_fiscal',
+  /** Listas por sucursal (hijo de Productos): una lista puede ser de una sucursal; en su POS sale primero. */
+  priceListsByBranch: 'price_lists_by_branch',
   /** Asistente IA (hijo de Configuración): chat central que consulta y prepara acciones del ERP. */
   aiAssistant: 'ai_assistant',
 } as const;

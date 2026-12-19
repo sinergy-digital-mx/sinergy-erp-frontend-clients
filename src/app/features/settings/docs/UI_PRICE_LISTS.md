@@ -1,5 +1,10 @@
 # UI — Listas de precio
 
+## 2026-12-19 — Listas por sucursal (submódulo)
+- Con el submódulo «Listas por sucursal» (`price_lists_by_branch`, hijo de Productos) el formulario y el duplicado de la lista traen el campo Sucursal (opcional, vacío = todas; si la lista tiene razón social solo salen sus sucursales) y cada lista muestra «Sucursal: …».
+- En el punto de venta la lista de la sucursal de la terminal va primero (precio por default) y las de otras sucursales no salen (`getProductPrices` manda `billing_branch_id`).
+- Por qué: La Góndola tiene Las Palmas y Otay con precios distintos. Las demás organizaciones no tienen el submódulo y no ven nada nuevo.
+
 ## 2026-12-16 — Modal ancho en tabla y filtro por razón social
 
 - El modal pasa a 1080px (`catalog-modal-panel--wide`) y las listas van en tabla con columnas: No., Lista, Razón social, Precio, Márgenes, Estado y acciones. Antes eran renglones con etiquetas y se veían apretados.

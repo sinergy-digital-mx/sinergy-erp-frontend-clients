@@ -117,6 +117,9 @@ export interface PriceList {
   /** Razón social de la lista (null = todas las razones sociales). */
   fiscal_configuration_id?: string | null;
   razon_social?: string | null;
+  /** Sucursal de la lista (submódulo «Listas por sucursal»). null = todas. */
+  billing_branch_id?: string | null;
+  sucursal?: string | null;
   valid_from?: string | null;
   valid_to?: string | null;
   created_at?: string;
@@ -410,6 +413,7 @@ export interface ConvertUoMResponse {
 export interface CreatePriceListDto {
   name: string;
   fiscal_configuration_id?: string | null;
+  billing_branch_id?: string | null;
   list_number?: number | null;
   margin_percent?: number | null;
   description?: string;

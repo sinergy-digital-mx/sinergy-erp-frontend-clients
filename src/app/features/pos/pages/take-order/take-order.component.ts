@@ -2893,7 +2893,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.productService.getProductPrices(productId).subscribe({
+    this.productService.getProductPrices(productId, this.catalogBranchId() || this.authService.getBillingBranchId()).subscribe({
       next: (raw) => {
         const prices = filterProductPricesForUom(unwrapProductPriceList(raw), productUomId);
         const options = normalizePosPricingOptions(prices);

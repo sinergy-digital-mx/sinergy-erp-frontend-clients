@@ -225,3 +225,15 @@
     flex: 1 1 100%;
   }
 }
+
+// Sucursal de la lista (submódulo «Listas por sucursal»).
+.pl-branch {
+  display: block;
+  color: #2563eb;
+  font-weight: 600;
+
+  &.is-all {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+}

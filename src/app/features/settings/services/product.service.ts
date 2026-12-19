@@ -517,7 +517,10 @@ export class ProductService {
   }
 
   /** Copia la lista con todos sus precios; `fiscal_configuration_id` = razón social de la copia. */
-  duplicatePriceList(id: string, data: { name: string; fiscal_configuration_id?: string | null }): Observable<PriceList> {
+  duplicatePriceList(
+    id: string,
+    data: { name: string; fiscal_configuration_id?: string | null; billing_branch_id?: string | null },
+  ): Observable<PriceList> {
     return this.http.post<PriceList>(`${this.api}/tenant/price-lists/${id}/duplicate`, data);
   }
 
@@ -535,8 +538,10 @@ export class ProductService {
 
   // ─── Product Prices (Price Lists) ──────────────────────────
 
-  getProductPrices(productId: string): Observable<ProductPrice[]> {
-    return this.http.get<ProductPrice[]>(`${this.api}/tenant/products/${productId}/prices`);
+  /** `billingBranchId` (punto de venta): solo listas de todas o de esa sucursal, y esa va primero. */
+  getProductPrices(productId: string, billingBranchId?: string | null): Observable<ProductPrice[]> {
+    const params: Record<string, string> = billingBranchId ? { billing_branch_id: billingBranchId } : {};
+    return this.http.get<ProductPrice[]>(`${this.api}/tenant/products/${productId}/prices`, { params });
   }
 
   getSpecificProductPrice(productId: string, priceId: string): Observable<ProductPrice> {
