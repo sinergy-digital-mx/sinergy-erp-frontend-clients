@@ -3,6 +3,12 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-19 — Ticket: sin link escrito, importes que no se parten, botón Imprimir
+- Autofactura: solo el QR con «Escanea el QR para facturar»; el link escrito se quitó (también de tickets guardados al imprimir o ver: `dropInvoiceUrlLines`).
+- Impresión como imagen (QZ en Windows y PassPRNT): los renglones con importes van en columnas con su ancho en caracteres (`splitColumns`); el nombre se acomoda y el precio ya no queda en dos líneas aunque la PC use Courier New.
+- Vista del ticket: el ícono del botón Imprimir ya no se encima con el texto.
+- Por qué: en Maderería el ticket salía con importes partidos y el link de 3 renglones.
+
 ## 2026-12-18 — Caja ya no pide una segunda factura en ventas con anticipo
 - Si la venta trae anticipo aplicado, la factura de mercancía (relación 07) ya se timbró al registrarla en Ventas. Antes, Caja prendía «Generar factura» y al cobrar abría el timbrado otra vez, con riesgo de duplicarla. Ahora oculta el switch, muestra «Factura ya timbrada al aplicar el anticipo» y el backend ignora `generate_invoice` si la orden tiene `advance_invoice_id`.
 - La forma de pago del CFDI que abre Caja se toma de cómo se cobró: efectivo 01, cheque 02, transferencia 03, tarjeta 04 (o 28 si todo fue débito); en mixto, el monto mayor. Antes siempre salía 03.

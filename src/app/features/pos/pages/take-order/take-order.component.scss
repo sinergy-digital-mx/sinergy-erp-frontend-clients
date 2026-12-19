@@ -4053,6 +4053,45 @@
   }
 }
 
+// Contenedor de la fila: las flechas flotan sobre los bordes.
+.pos-cat-bar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pos-cat-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--pos-border);
+  border-radius: 999px;
+  background: #fff;
+  color: #334155;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+
+  &:hover {
+    border-color: var(--pos-accent);
+    color: var(--pos-accent);
+  }
+
+  &--left {
+    left: 6px;
+  }
+
+  &--right {
+    right: 6px;
+  }
+}
+
 .pos-cat-chip {
   flex-shrink: 0;
   height: 34px;

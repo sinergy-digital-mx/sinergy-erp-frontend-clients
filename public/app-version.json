@@ -1,12 +1,18 @@
 {
-  "version": "0.0.470",
-  "buildId": "0.0.470-1797716767290",
-  "builtAt": "2026-12-19T21:46:07.290Z",
+  "version": "0.0.471",
+  "buildId": "0.0.471-1797717414591",
+  "builtAt": "2026-12-19T21:56:54.591Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "POS: los botones de categoría solo muestran categorías con productos de la sucursal. Menú de Otay cargado (La Góndola).",
+      "message": "POS: la fila de categorías tiene flechas y se mueve con la rueda del mouse en computadora.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
+    },
+    {
+      "scope": "frontend",
+      "message": "Tickets: se quitó el link escrito (queda el QR), los importes ya no se parten en dos líneas (impresión directa, imagen y PDF) y el botón Imprimir se ve bien.",
       "module": "pos",
       "moduleLabel": "POS Ventas"
     }

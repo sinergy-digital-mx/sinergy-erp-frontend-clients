@@ -364,6 +364,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** IVA 0% (submódulo pos_zero_iva): el cliente paga el precio de lista; no se suma IVA. */
   readonly zeroIva = inject(AuthService).hasFeature(SUBMODULES.posZeroIva);
   readonly posCategories = signal<{ id: string; name: string; products: number }[]>([]);
+  /** Fila de categorías: flechas visibles solo si hay más botones hacia ese lado (computadora). */
+  private readonly catChipsRef = viewChild<ElementRef<HTMLElement>>('catChips');
+  readonly catCanLeft = signal(false);
+  readonly catCanRight = signal(false);
   /** '' = Todos. Con texto en el buscador se busca en todas las categorías. */
   readonly selectedCategoryId = signal('');
   private categoriesRequested = false;
@@ -4228,9 +4232,46 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.categoryChipsOn || this.categoriesRequested) return;
     this.categoriesRequested = true;
     this.posService.getPosCategories().subscribe({
-      next: (rows) => this.posCategories.set(rows),
+      next: (rows) => {
+        this.posCategories.set(rows);
+        setTimeout(() => this.updateCatScroll());
+      },
       error: () => (this.categoriesRequested = false),
     });
+  }
+
+  /** Recalcula si hay categorías ocultas a la izquierda o derecha. */
+  updateCatScroll(): void {
+    const el = this.catChipsRef()?.nativeElement;
+    if (!el) {
+      this.catCanLeft.set(false);
+      this.catCanRight.set(false);
+      return;
+    }
+    this.catCanLeft.set(el.scrollLeft > 2);
+    this.catCanRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }
+
+  /** Flechas: recorre casi una pantalla de botones. */
+  scrollCats(direction: -1 | 1): void {
+    const el = this.catChipsRef()?.nativeElement;
+    if (!el) return;
+    el.scrollBy({ left: direction * Math.max(160, el.clientWidth * 0.8), behavior: 'smooth' });
+  }
+
+  /** Rueda del mouse vertical mueve la fila de lado (en computadora no hay deslizar con el dedo). */
+  onCatWheel(event: WheelEvent): void {
+    const el = this.catChipsRef()?.nativeElement;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    el.scrollLeft += event.deltaY;
+    this.updateCatScroll();
+  }
+
+  @HostListener('window:resize')
+  onCatResize(): void {
+    this.updateCatScroll();
   }
 
   private loadProducts(search = ''): void {

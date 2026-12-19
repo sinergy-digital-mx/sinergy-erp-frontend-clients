@@ -316,7 +316,10 @@
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 38px;
+  white-space: nowrap;
   border-radius: 8px;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -324,9 +327,17 @@
   cursor: pointer;
   border: none;
 
+  // El ícono medía 24 px dentro de una caja de 15 px y se encimaba con el texto.
   lucide-icon {
-    width: 0.95rem;
-    height: 0.95rem;
+    display: inline-flex;
+    flex: none;
+    width: 16px;
+    height: 16px;
+
+    ::ng-deep svg {
+      width: 16px;
+      height: 16px;
+    }
   }
 
   &--ghost {

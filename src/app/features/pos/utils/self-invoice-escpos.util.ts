@@ -91,16 +91,11 @@ function buildSelfInvoiceBlock(url: string, folio: string): Uint8Array {
     ...ascii(invoiceMonthDeadlineLine()),
     0x0a,
     0x1b, 0x45, 0x00,
-    ...ascii('Escanea el QR o entra a:'),
+    // Solo el QR: el link escrito no se puede teclear y ocupaba 3 renglones.
+    ...ascii('Escanea el QR para facturar'),
     0x0a,
-    0x1b, 0x21, 0x01,
+    0x0a,
   ];
-
-  for (const line of wrapAscii(url, 42)) {
-    textBefore.push(...ascii(line), 0x0a);
-  }
-
-  textBefore.push(0x1b, 0x21, 0x00, 0x0a);
 
   const textAfter: number[] = [0x0a];
   if (folio) {
@@ -171,14 +166,6 @@ function ascii(value: string): number[] {
     out.push(code < 128 ? code : 0x3f);
   }
   return out;
-}
-
-function wrapAscii(value: string, width: number): string[] {
-  const lines: string[] = [];
-  for (let i = 0; i < value.length; i += width) {
-    lines.push(value.slice(i, i + width));
-  }
-  return lines.length ? lines : [value];
 }
 
 function findSelfInvoiceBlockStart(bytes: Uint8Array): number {

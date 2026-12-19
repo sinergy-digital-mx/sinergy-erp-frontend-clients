@@ -100,8 +100,8 @@
       }
       @if (canPrint()) {
         <button type="button" class="btn btn--primary" (click)="printTicket()" [disabled]="printing()">
-          <lucide-icon [img]="Printer" />
-          {{ printLabel() }}
+          <lucide-icon [img]="Printer" [size]="16" />
+          <span>{{ printLabel() }}</span>
         </button>
       }
     </div>

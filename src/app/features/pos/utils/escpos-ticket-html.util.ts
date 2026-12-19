@@ -57,8 +57,9 @@ export function buildEscPosTicketHtml(lines: EscPosPreviewLine[], options: Ticke
     `body{font-family:${target === 'passprnt' ? PASSPRNT_FONTS : QZ_FONTS};font-size:${u(FONT_A_MM)};line-height:1.25;font-weight:700}` +
     '.l{white-space:pre-wrap;word-break:break-all;margin:0}' +
     '.c{text-align:center}.r{text-align:right}.b{font-weight:900}' +
-    '.row{display:flex;justify-content:space-between;align-items:flex-start;gap:0.6em}' +
-    '.row .k{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.row .v{flex:none;white-space:nowrap}' +
+    '.row{display:flex;align-items:flex-start}' +
+    '.row .k{flex:1 1 0;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.row .v{flex:none;white-space:pre;text-align:right}' +
     // Letra alta: doble alto con el mismo ancho (como GS ! 0x01 en ESC/POS).
     '.t{transform:scaleY(1.8);transform-origin:top left;margin-bottom:1em}' +
     `.s{font-size:${u(FONT_B_MM)}}.g{font-size:${u(FONT_LARGE_MM)};line-height:1.15}` +
@@ -93,21 +94,59 @@ function renderLine(line: EscPosPreviewLine, target: TicketHtmlTarget): string {
   if (line.large) classes.push('g');
   else if (line.small) classes.push('s');
   if (line.tall) classes.push('t');
-  // PassPRNT (Android/iPad) no dibuja la letra al ancho exacto de 48 columnas: un renglón
-  // «NOMBRE      $25.00» se partía y el precio quedaba en dos líneas. Ahí va en dos columnas.
-  const columns = target === 'passprnt' && !line.large && line.align !== 'center' ? splitColumns(line.text) : null;
+  // Ni Windows (QZ: Consolas o Courier New según la PC) ni PassPRNT dibujan la letra al ancho exacto
+  // de 48 columnas: «NOMBRE   55  $458.89  $25,238.95» se partía y el precio quedaba en dos líneas.
+  // Los renglones con importes van en columnas: el nombre se acomoda y los importes no se parten.
+  const columns = !line.large && line.align !== 'center' ? splitColumns(line.text) : null;
   if (columns) {
     classes.push('row');
-    return `<p class="${classes.join(' ')}"><span class="k">${escapeHtml(columns[0])}</span><span class="v">${escapeHtml(columns[1])}</span></p>`;
+    const [label, ...values] = columns;
+    const cells = values
+      .map((value) => `<span class="v" style="min-width:${value.width}ch">${escapeHtml(value.text)}</span>`)
+      .join('');
+    return `<p class="${classes.join(' ')}"><span class="k">${escapeHtml(label.text)}</span>${cells}</p>`;
   }
   const text = line.text ? escapeHtml(line.text) : '&nbsp;';
   return `<p class="${classes.join(' ')}">${text}</p>`;
 }
 
-/** «ETIQUETA   $25.00» → ['ETIQUETA', '$25.00'] (separados por 2+ espacios); null si no es renglón de importe. */
-function splitColumns(text: string | undefined): [string, string] | null {
-  const match = /^(\s*\S.*?)\s{2,}(\S.*)$/.exec(text ?? '');
-  return match ? [match[1], match[2].trim()] : null;
+/**
+ * «ETIQUETA   55  $458.89  $25.00» → columnas separadas por 2+ espacios. Cada importe guarda el ancho
+ * (en caracteres) que tenía en el renglón de 48, para que las columnas queden alineadas entre renglones.
+ * null si no es renglón con importes.
+ */
+function splitColumns(text: string | undefined): { text: string; width: number }[] | null {
+  const value = (text ?? '').replace(/\s+$/, '');
+  if (!/\S\s{2,}\S/.test(value)) return null;
+  const tokens: { text: string; start: number; end: number }[] = [];
+  const regex = /\S+/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(value))) {
+    tokens.push({ text: match[0], start: match.index, end: match.index + match[0].length });
+  }
+  // Etiqueta: hasta el primer hueco de 2+ espacios. Después, cada cantidad o importe es su propia
+  // columna (en el renglón de producto PRECIO y TOTAL pueden quedar separados por un solo espacio).
+  const numeric = /^-?\$?-?[\d,]+(\.\d+)?$/;
+  const parts: { text: string; start: number; end: number }[] = [];
+  for (const token of tokens) {
+    const last = parts[parts.length - 1];
+    const gap = last ? token.start - last.end : 0;
+    const labelOpen = parts.length === 1 && gap < 2;
+    if (last && (labelOpen || (gap < 2 && !numeric.test(token.text)))) {
+      last.text += ' '.repeat(gap) + token.text;
+      last.end = token.end;
+    } else {
+      parts.push({ ...token });
+    }
+  }
+  if (parts.length < 2) return null;
+  const leading = /^\s*/.exec(value)?.[0] ?? '';
+  let prevEnd = 0;
+  return parts.map((part, index) => {
+    const width = part.end - prevEnd;
+    prevEnd = part.end;
+    return { text: index === 0 ? leading + part.text : part.text, width };
+  });
 }
 
 function escapeHtml(value: string): string {

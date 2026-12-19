@@ -499,7 +499,16 @@
 
       @if (categoryChipsOn && posCategories().length && catalogView() !== 'branches') {
         <!-- Botones de categoría: fila deslizable; Todos quita el filtro -->
-        <nav class="pos-cat-chips" aria-label="Categorías">
+        <div class="pos-cat-bar">
+        @if (catCanLeft()) {
+          <button type="button" class="pos-cat-arrow pos-cat-arrow--left" (click)="scrollCats(-1)" aria-label="Categorías anteriores">‹</button>
+        }
+        <nav
+          #catChips
+          class="pos-cat-chips"
+          aria-label="Categorías"
+          (scroll)="updateCatScroll()"
+          (wheel)="onCatWheel($event)">
           <button
             type="button"
             class="pos-cat-chip"
@@ -519,6 +528,10 @@
             </button>
           }
         </nav>
+        @if (catCanRight()) {
+          <button type="button" class="pos-cat-arrow pos-cat-arrow--right" (click)="scrollCats(1)" aria-label="Más categorías">›</button>
+        }
+        </div>
       }
       <div class="pos-catalog__results">
       @if (catalogView() === 'branches') {

@@ -27,7 +27,36 @@ interface ParseOptions {
  * Recibe los bytes finales (ya con el bloque de autofactura reescrito) y conserva su QR raster.
  */
 export function buildEscPosPrintLines(bytes: Uint8Array): EscPosPreviewLine[] {
-  return parseEscPosBytesToLines(bytes, undefined, { forPrint: true });
+  return dropInvoiceUrlLines(parseEscPosBytesToLines(bytes, undefined, { forPrint: true }));
+}
+
+const URL_PART = /^[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+$/;
+
+/**
+ * El ticket lleva solo el QR de autofactura: quita el link escrito (renglón que empieza con http y
+ * sus continuaciones) que traen los tickets guardados antes del cambio.
+ */
+export function dropInvoiceUrlLines(lines: EscPosPreviewLine[]): EscPosPreviewLine[] {
+  const out: EscPosPreviewLine[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const text = (line.text ?? '').trim();
+    if ((line.kind ?? 'text') === 'text' && /^https?:\/\//i.test(text)) {
+      while (index + 1 < lines.length) {
+        const next = lines[index + 1];
+        const nextText = (next.text ?? '').trim();
+        if ((next.kind ?? 'text') !== 'text' || !nextText || !URL_PART.test(nextText) || /^Folio:/i.test(nextText)) break;
+        index += 1;
+      }
+      continue;
+    }
+    out.push(
+      /Escanea el QR o entra a:?/i.test(text)
+        ? { ...line, text: line.text.replace(/Escanea el QR o entra a:?/i, 'Escanea el QR para facturar') }
+        : line,
+    );
+  }
+  return out;
 }
 
 export function hasReceiptPreview(receipt: PosSaleReceipt | null | undefined): boolean {
@@ -59,7 +88,7 @@ export function buildEscPosPreview(receipt: PosSaleReceipt | null | undefined): 
     }));
   }
 
-  const sanitized = sanitizeSelfInvoicePreviewLines(lines, urlHint);
+  const sanitized = dropInvoiceUrlLines(sanitizeSelfInvoicePreviewLines(lines, urlHint));
   if (sanitized.length > 0) {
     return sanitized;
   }

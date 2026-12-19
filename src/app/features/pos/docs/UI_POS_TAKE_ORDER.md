@@ -2,6 +2,9 @@
 
 
 
+## 2026-12-19 — Categorías desplazables en computadora
+- La fila de botones de categoría tiene flechas ‹ › cuando hay más categorías hacia ese lado y se mueve con la rueda del mouse. En computadora no había forma de llegar a las ocultas (solo deslizando con el dedo).
+
 ## 2026-12-19 — Botones de categoría y precios por sucursal
 - `getPosCategories` manda la sucursal de la terminal: solo salen categorías con productos cargados en esa sucursal (antes contaba toda la organización y una sucursal veía categorías vacías de otra).
 - Los precios del producto en el carrito piden `billing_branch_id`: con «Listas por sucursal» la lista de la sucursal va primero.
