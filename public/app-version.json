@@ -1,20 +1,20 @@
 {
-  "version": "0.0.471",
-  "buildId": "0.0.471-1797717414591",
-  "builtAt": "2026-12-19T21:56:54.591Z",
+  "version": "0.0.472",
+  "buildId": "0.0.472-1797717869400",
+  "builtAt": "2026-12-19T22:04:29.400Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "POS: la fila de categorías tiene flechas y se mueve con la rueda del mouse en computadora.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "scope": "backend",
+      "message": "Ya se pueden crear otra vez (fallaban con error del servidor).",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
     },
     {
-      "scope": "frontend",
-      "message": "Tickets: se quitó el link escrito (queda el QR), los importes ya no se parten en dos líneas (impresión directa, imagen y PDF) y el botón Imprimir se ve bien.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "scope": "backend",
+      "message": "Caja puede abrir el detalle de una cotización desde Punto de venta (antes: No se pudo cargar la cotización).",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }
