@@ -41,6 +41,10 @@
       <!-- Datos fiscales -->
       @if (activeTab() === 'configuracion') {
         <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Identidad fiscal</h3>
+            <p class="fd-section__sub">Como aparece en la constancia de situación fiscal.</p>
+          </div>
           <div class="fd-grid">
             <div class="fd-field fd-span">
               <label class="fd-label" for="fc_razon">Razón social <span class="fd-req">*</span></label>
@@ -55,23 +59,6 @@
               <input id="fc_rfc" type="text" class="fd-upper" formControlName="rfc" placeholder="Ej: GMM140115PIA" autocomplete="off" />
               @if (form.get('rfc')?.invalid && form.get('rfc')?.touched) {
                 <p class="fd-error">RFC inválido (formato: 3-4 letras + 6 dígitos + 3 alfanuméricos)</p>
-              }
-            </div>
-
-            <div class="fd-field">
-              <label class="fd-label" for="fc_prefix">Prefijo / serie</label>
-              <input
-                id="fc_prefix"
-                type="text"
-                class="fd-upper"
-                formControlName="prefix"
-                [maxlength]="prefixMaxLength"
-                placeholder="Ej. MZN"
-                (blur)="onPrefixBlur()" />
-              @if (form.get('prefix')?.invalid && form.get('prefix')?.touched) {
-                <p class="fd-error">{{ prefixErrorMessage }}</p>
-              } @else {
-                <p class="fd-hint">Folio de lote al recibir mercancía y serie de la factura CFDI.</p>
               }
             </div>
 
@@ -92,6 +79,31 @@
                 <p class="fd-error">5 dígitos</p>
               } @else {
                 <p class="fd-hint">El de la constancia de situación fiscal. Se usa como domicilio fiscal en la carta porte.</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Serie y estado</h3>
+            <p class="fd-section__sub">Serie de las facturas y lotes, y si la razón social está activa.</p>
+          </div>
+          <div class="fd-grid">
+            <div class="fd-field">
+              <label class="fd-label" for="fc_prefix">Prefijo / serie</label>
+              <input
+                id="fc_prefix"
+                type="text"
+                class="fd-upper"
+                formControlName="prefix"
+                [maxlength]="prefixMaxLength"
+                placeholder="Ej. MZN"
+                (blur)="onPrefixBlur()" />
+              @if (form.get('prefix')?.invalid && form.get('prefix')?.touched) {
+                <p class="fd-error">{{ prefixErrorMessage }}</p>
+              } @else {
+                <p class="fd-hint">Folio de lote al recibir mercancía y serie de la factura CFDI.</p>
               }
             </div>
 
@@ -329,9 +341,13 @@
         </section>
       }
 
-      <!-- Configuraciones: impuestos, transferencias y predeterminada -->
+      <!-- Configuraciones: impuestos e inventario -->
       @if (activeTab() === 'impuestos') {
         <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Impuestos</h3>
+            <p class="fd-section__sub">Qué impuestos se muestran y calculan en compras, ventas y cotizaciones.</p>
+          </div>
           <label class="fd-check">
             <input type="checkbox" formControlName="iva_enabled" />
             <span class="fd-check__title">IVA habilitado</span>
@@ -344,6 +360,13 @@
               Muestra y calcula IEPS en el producto, órdenes de compra, órdenes de venta, cotizaciones, PDFs y exportaciones de esta razón social. Si está apagado, IEPS no aparece y el impuesto queda en cero.
             </span>
           </label>
+        </section>
+
+        <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Inventario</h3>
+            <p class="fd-section__sub">Cómo se mueve la mercancía y qué razón social se elige al entrar.</p>
+          </div>
           <label class="fd-check">
             <input type="checkbox" formControlName="multi_fiscal_transfers_enabled" />
             <span class="fd-check__title">Permitir transferencias a otra razón social</span>
@@ -360,6 +383,10 @@
       <!-- Cotizaciones -->
       @if (activeTab() === 'cotizaciones') {
         <section class="fd-section">
+          <div>
+            <h3 class="fd-section__title">Vigencia</h3>
+            <p class="fd-section__sub">Cuánto dura una cotización antes de cancelarse sola.</p>
+          </div>
           <div class="fd-grid">
             <div class="fd-field">
               <label class="fd-label" for="fc_quote_days">Días de vigencia de cotizaciones</label>
@@ -378,7 +405,14 @@
               }
             </div>
           </div>
-          @if (advancesOn) {
+        </section>
+
+        @if (advancesOn) {
+          <section class="fd-section">
+            <div>
+              <h3 class="fd-section__title">Anticipos</h3>
+              <p class="fd-section__sub">Factura de anticipo y desde dónde se manejan los anticipos.</p>
+            </div>
             <label class="fd-check">
               <input type="checkbox" formControlName="advance_invoicing_enabled" />
               <span class="fd-check__title">Permitir factura de anticipo</span>
@@ -389,8 +423,8 @@
               <span class="fd-check__title">Anticipos solo desde Punto de venta</span>
               <span class="fd-check__hint">Pedir, cobrar, timbrar, aplicar y cancelar anticipos solo en POS. El detalle de cotizaciones y órdenes ya no muestra esas acciones; convertir a venta y facturar la orden siguen igual.</span>
             </label>
-          }
-        </section>
+          </section>
+        }
       }
 
       <!-- Público en general -->

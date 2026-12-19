@@ -6,6 +6,9 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-18 — Pestañas de la razón social ordenadas por secciones
+- Mismas pestañas; por dentro cada una tiene secciones con título. Datos fiscales: «Identidad fiscal» (razón social, RFC, tipo de persona, régimen, CP) y «Serie y estado». Configuraciones: «Impuestos» (IVA, IEPS) e «Inventario» (transferencias a otra razón social, predeterminada). Cotizaciones: «Vigencia» y «Anticipos» (factura de anticipo y anticipos solo desde Punto de venta). Pedido para que no quede todo revuelto.
+
 ## 2026-12-18 — «Anticipos solo desde Punto de venta» por razón social
 - Nueva casilla en la pestaña de cotizaciones, junto a «Permitir factura de anticipo» (`advances_pos_only`). Con ella, el detalle de cotizaciones ya no muestra Pedir anticipo, Generar venta, Cancelar anticipo ni Factura de anticipo, y el de órdenes oculta Factura de anticipo y Aplicar anticipo. La API también rechaza esas acciones fuera de POS («Esta razón social maneja los anticipos solo desde Punto de venta.»).
 - POS Ventas y Caja siguen igual: la venta de un anticipo se genera con `from_pos`. Convertir a venta y facturar o hacer notas de crédito sobre la orden no cambian.
