@@ -1,14 +1,14 @@
 {
-  "version": "0.0.469",
-  "buildId": "0.0.469-1797716233986",
-  "builtAt": "2026-12-19T21:37:13.986Z",
+  "version": "0.0.470",
+  "buildId": "0.0.470-1797716767290",
+  "builtAt": "2026-12-19T21:46:07.290Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Listas de precios por sucursal (submódulo «Listas por sucursal», solo La Góndola): una lista puede ser de una sucursal y en su punto de venta sale primero. Sucursal Otay creada.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "POS: los botones de categoría solo muestran categorías con productos de la sucursal. Menú de Otay cargado (La Góndola).",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

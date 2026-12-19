@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-19 — Botones de categoría y precios por sucursal
+- `getPosCategories` manda la sucursal de la terminal: solo salen categorías con productos cargados en esa sucursal (antes contaba toda la organización y una sucursal veía categorías vacías de otra).
+- Los precios del producto en el carrito piden `billing_branch_id`: con «Listas por sucursal» la lista de la sucursal va primero.
+- Dato: La Góndola, sucursal Otay con su menú (44 productos, lista «Precio Otay»); Las Palmas no cambia.
+
 ## 2026-12-18 — Avisos al cancelar anticipos y ventas con anticipo
 - Folios → Cancelar anticipo: si aún no se cobra, ya no pide «entregar el dinero al cliente» (no hay factura ni cobro). Solo lo pide si el anticipo ya se cobró (`advance_collected` en `folio-quotations`).
 - Caja → ⊘ en una venta que descuenta un anticipo cobrado: la confirmación avisa que también se cancelan el anticipo (factura y cobro) y que se regresa su dinero (`advance_collected` en la fila de caja).

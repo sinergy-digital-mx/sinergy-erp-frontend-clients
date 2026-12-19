@@ -1203,8 +1203,11 @@ export class POSService {
 
   /** Categorías para los botones del catálogo (submódulo pos_category_chips). */
   getPosCategories(): Observable<{ id: string; name: string; products: number }[]> {
+    // Con sucursal solo salen categorías con productos cargados en ella.
+    const branchId = this.auth.getBillingBranchId();
+    const params: Record<string, string> = branchId ? { billing_branch_id: branchId } : {};
     return this.http
-      .get<{ data?: { id: string; name: string; products: number }[] }>(`${this.INVENTORY_URL}/pos/categories`)
+      .get<{ data?: { id: string; name: string; products: number }[] }>(`${this.INVENTORY_URL}/pos/categories`, { params })
       .pipe(map((res) => (Array.isArray(res?.data) ? res.data : [])));
   }
 
