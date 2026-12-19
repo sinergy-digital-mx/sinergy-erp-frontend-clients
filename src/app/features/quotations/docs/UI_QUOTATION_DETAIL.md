@@ -2,6 +2,10 @@
 
 Contrato: `sinergy-erp-backend-clients/src/api/quotations/docs/UI_QUOTATIONS.md` y `UI_QUOTATION_ADVANCE_AND_COLLECTION.md`.
 
+## 2026-12-19 — Cotización con anticipo: convertir y cancelar solo en POS
+- Si la razón social maneja anticipos solo desde Punto de venta y la cotización tiene anticipo pedido o cobrado, «Convertir a venta» y «Cancelar cotización» salen deshabilitados con el aviso «Esta cotización tiene anticipo. Genera la venta o cancélala desde Punto de venta.» (`convert_blocked_reason`).
+- Por qué: convertir desde aquí no timbraba la factura de mercancía con relación 07 ni dejaba la diferencia en caja como lo hace Continuar en POS.
+
 ## 2026-12-15 — Anticipos por submódulo
 
 - El botón de anticipo de la cotización solo aparece si la API manda `advance_invoicing_enabled` (submódulo Anticipos + casilla de la razón social).

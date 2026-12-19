@@ -99,6 +99,8 @@ export interface Quotation {
   /** POS Folios: el anticipo ya se cobró (CFDI de anticipo timbrado). */
   advance_collected?: boolean;
   cancel_blocked_reason?: string | null;
+  /** Motivo por el que «Convertir a venta» está bloqueado (anticipo que se maneja en POS). */
+  convert_blocked_reason?: string | null;
   advance_invoicing_enabled?: boolean;
   /** La razón social maneja los anticipos solo desde Punto de venta. */
   advances_pos_only?: boolean;

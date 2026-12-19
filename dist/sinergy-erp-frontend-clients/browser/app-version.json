@@ -1,14 +1,14 @@
 {
-  "version": "0.0.467",
-  "buildId": "0.0.467-1797652536050",
-  "builtAt": "2026-12-19T03:55:36.050Z",
+  "version": "0.0.468",
+  "buildId": "0.0.468-1797669566584",
+  "builtAt": "2026-12-19T08:39:26.584Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Razones sociales: cada pestaña ordenada en secciones (Impuestos, Inventario, Vigencia, Anticipos)",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Cotización con anticipo (razón social de anticipos solo en POS): Convertir a venta y Cancelar cotización se bloquean en el detalle; se hacen desde Punto de venta.",
+      "module": "quotations",
+      "moduleLabel": "Cotizaciones"
     }
   ]
 }

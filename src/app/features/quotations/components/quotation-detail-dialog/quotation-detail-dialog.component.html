@@ -312,11 +312,12 @@
           Cancelar anticipo
         </button>
       }
-      @if (canShowConvert()) {
+      @if (canShowConvert() || header()!.convert_blocked_reason) {
         <button
           type="button"
           class="btn-convert-order"
-          [disabled]="converting()"
+          [attr.title]="header()!.convert_blocked_reason || null"
+          [disabled]="converting() || !canShowConvert()"
           (click)="convert()">
           @if (converting()) {
             <i class="fi fi-rr-spinner animate-spin"></i>
@@ -347,6 +348,12 @@
             Cancelar cotización
           </button>
         </span>
+      }
+      @if (header()!.convert_blocked_reason) {
+        <p class="actions-blocked-note">
+          <i class="fi fi-rr-info"></i>
+          {{ header()!.convert_blocked_reason }}
+        </p>
       }
     </div>
   </ng-template>
