@@ -95,11 +95,18 @@ export function defaultRegimenReceptor(order: SalesOrder): string {
 }
 
 export function isGenericPublicReceptor(order: SalesOrder): boolean {
+  if (order.invoice_as_public) return true;
   const rfc = String(order.customer?.fiscal_rfc ?? '')
     .replace(/[\s-]/g, '')
     .toUpperCase();
   if (rfc === SAT_GENERIC_PUBLIC_RFC) return true;
   return !!order.customer_summary?.is_walk_in && !rfc;
+}
+
+/** Nombre del receptor público en general: el del cliente si caja lo pidió así. */
+export function publicReceptorName(order: SalesOrder): string {
+  const name = String(order.invoice_as_public_name ?? '').trim().toUpperCase();
+  return (name || SAT_GENERIC_PUBLIC_NAME).slice(0, 254);
 }
 
 /** CP de la sucursal que expide. Sin fallback a almacén ni a 22000. */
@@ -284,7 +291,7 @@ export function buildCfdiXml(context: CfdiBuildContext): string {
   const genericPublic = isGenericPublicReceptor(order);
   const receptorRfc = genericPublic ? SAT_GENERIC_PUBLIC_RFC : getCustomerField(order, 'fiscal_rfc');
   const receptorNombre = genericPublic
-    ? SAT_GENERIC_PUBLIC_NAME
+    ? publicReceptorName(order)
     : getCustomerField(order, 'fiscal_razon_social');
   const regimenEmisor = satCatalogCode(fiscal?.fiscal_regime, '601');
   const regimenReceptor = genericPublic ? '616' : satCatalogCode(form.regimenReceptor, defaultRegimenReceptor(order));

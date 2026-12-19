@@ -211,21 +211,14 @@
 
                 @if (s.carta_porte_uuid) {
                   <div class="sv-carta__demo">
-                    <p>Timbrada en demo (sin validez fiscal).</p>
+                    <p>{{ s.carta_porte_environment === 'demo' ? 'Timbrada en demo (sin validez fiscal).' : 'Timbrada en producción.' }}</p>
                     <span class="sv-carta__uuid">{{ s.carta_porte_uuid }}</span>
-                    <button type="button" class="sv-btn" (click)="downloadCartaPorte()">Descargar PDF de prueba</button>
+                    <button type="button" class="sv-btn" (click)="downloadCartaPorte()">{{ s.carta_porte_environment === 'demo' ? 'Descargar PDF de prueba' : 'Descargar PDF' }}</button>
                   </div>
                 }
 
                 <div class="sv-carta__form">
-                  <span class="sv-carta__label">Ambiente</span>
-                  <div class="sv-carta__env" role="group" aria-label="Ambiente de timbrado">
-                    <button type="button" [class.is-on]="stampEnvironment() === 'demo'" [disabled]="stamping()" (click)="selectStampEnvironment('demo')">Demo</button>
-                    <button type="button" [class.is-on]="stampEnvironment() === 'production'" [disabled]="stamping()" (click)="selectStampEnvironment('production')">Producción</button>
-                  </div>
-                  <p class="sv-carta__hint">
-                    {{ stampEnvironment() === 'demo' ? 'Prueba para ver el PDF. No tiene validez fiscal.' : 'Se timbrará un CFDI real ante el SAT.' }}
-                  </p>
+                  <app-stamping-environment-badge />
 
                   <div class="sv-km">
                     <div class="sv-km__head">

@@ -17,6 +17,17 @@
     }
     <button
       pageActions
+      type="button"
+      class="lp-btn"
+      aria-label="Descargar reporte en Excel"
+      [disabled]="exporting()"
+      (click)="downloadReport()"
+    >
+      <lucide-icon [img]="FileDown" [size]="13"></lucide-icon>
+      <span class="tl-btn-label">{{ exporting() ? 'Generando…' : 'Descargar reporte' }}</span>
+    </button>
+    <button
+      pageActions
       *hasPermission="permissions.create"
       type="button"
       class="lp-btn lp-btn--primary"

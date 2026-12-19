@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, signal, ViewEncapsulation } from '@angular/core';
+import { Component, Inject, OnDestroy, signal, ViewEncapsulation, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -70,10 +70,12 @@ export interface AdvanceWizardCloseResult {
   salesOrderId: string;
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { StampingEnvironmentBadgeComponent } from '../../../settings/components/stamping-environment-badge/stamping-environment-badge.component';
 @Component({
   selector: 'app-advance-wizard-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule],
+  imports: [StampingEnvironmentBadgeComponent, CommonModule, FormsModule, MatDialogModule],
   templateUrl: './advance-wizard-dialog.component.html',
   styleUrl: './advance-wizard-dialog.component.scss',
   encapsulation: ViewEncapsulation.None,
@@ -88,7 +90,9 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
   readonly search = signal('');
   readonly hits = signal<AdvanceWizardLine[]>([]);
   readonly searching = signal(false);
-  readonly stampEnvironment = signal<'demo' | 'production'>(defaultStampEnvironment());
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
   /** Sin RFC/código postal fiscal o de mostrador: el anticipo va a público en general con el nombre de la persona. */
   readonly genericReceptor: boolean;
   readonly publicName = signal('');
@@ -109,9 +113,7 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
     if (this.genericReceptor && !data.walkIn && data.customerLabel) {
       this.publicName.set(data.customerLabel);
     }
-    if (data.stampEnvironment === 'demo' || data.stampEnvironment === 'production') {
-      this.stampEnvironment.set(data.stampEnvironment);
-    }
+    void this.stampingEnv.load();
     if (data.mode === 'close') {
       this.lines.set((data.lines ?? []).filter((line) => !isAdvanceConceptSku(line.sku)));
     } else if (data.mode === 'start') {
@@ -157,15 +159,6 @@ export class AdvanceWizardDialogComponent implements OnDestroy {
   title(): string {
     if (this.data.mode === 'close') return this.data.folio ? `Venta ${this.data.folio}` : 'Venta';
     return 'Anticipo';
-  }
-
-  selectStampEnvironment(environment: 'demo' | 'production'): void {
-    if (environment === this.stampEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm('Esto timbrará un CFDI real. ¿Continuar?');
-      if (!confirmed) return;
-    }
-    this.stampEnvironment.set(environment);
   }
 
   choose(caseId: 'unknown' | 'products'): void {

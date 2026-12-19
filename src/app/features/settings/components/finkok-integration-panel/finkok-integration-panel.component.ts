@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
@@ -15,6 +15,7 @@ import {
 } from '../../models/finkok-configuration.model';
 import { FinkokConfigurationService } from '../../services/finkok-configuration.service';
 
+import { StampingEnvironmentService } from '../../services/stamping-environment.service';
 @Component({
   selector: 'app-finkok-integration-panel',
   standalone: true,
@@ -23,6 +24,7 @@ import { FinkokConfigurationService } from '../../services/finkok-configuration.
   styleUrl: './finkok-integration-panel.component.scss',
 })
 export class FinkokIntegrationPanelComponent implements OnInit {
+  private readonly stampingEnvService = inject(StampingEnvironmentService);
   readonly canRead: boolean;
   readonly canUpdate: boolean;
   readonly environmentTabs: TabItem[] = [
@@ -101,6 +103,14 @@ export class FinkokIntegrationPanelComponent implements OnInit {
       return;
     }
 
+    if (
+      value === 'production' &&
+      !window.confirm('Desde ahora todo lo que se timbre (facturas, anticipos, notas de crédito, complementos de pago, carta porte y factura global) será un CFDI real ante el SAT. ¿Continuar?')
+    ) {
+      select.value = this.stampingEnvironment;
+      return;
+    }
+
     const previous = this.stampingEnvironment;
     this.savingStampingEnvironment = true;
     this.errorMessage = '';
@@ -116,6 +126,7 @@ export class FinkokIntegrationPanelComponent implements OnInit {
       .subscribe({
         next: (stampingEnvironment) => {
           this.stampingEnvironment = stampingEnvironment;
+          this.stampingEnvService.set(stampingEnvironment);
           if (this.configResponse) {
             this.configResponse = {
               ...this.configResponse,

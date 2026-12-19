@@ -1,18 +1,6 @@
 import { LucideAngularModule, Banknote, CreditCard, Landmark, ScrollText, Shuffle, Upload, Paperclip, Trash2, Plus, Wallet } from 'lucide-angular';
 import { printTicketWithPrinterFallback } from '../../../pos/utils/ensure-ticket-printer.util';
-import {
-  Component,
-  Inject,
-  signal,
-  computed,
-  ChangeDetectorRef,
-  DestroyRef,
-  ElementRef,
-  effect,
-  inject,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { Component, Inject, signal, computed, ChangeDetectorRef, DestroyRef, ElementRef, effect, inject, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -190,6 +178,7 @@ const INSTRUCTION_SECTIONS: InstructionSection[] = [
   },
 ];
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
 @Component({
   selector: 'app-sales-order-detail-dialog',
   standalone: true,
@@ -386,8 +375,9 @@ export class SalesOrderDetailDialogComponent {
   invoiceEmailsCount = signal(0);
   paymentComplement = signal<SalesOrderPaymentComplementStatus | null>(null);
   stampingPaymentComplement = signal(false);
-  cepEnvironment = signal<FinkokEnvironment>(defaultStampEnvironment());
-  private cepEnvironmentTouched = false;
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly cepEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
   openingPaymentComplementPdf = signal(false);
 
   canViewInvoicingTab = computed(() =>
@@ -514,6 +504,7 @@ export class SalesOrderDetailDialogComponent {
     private authService: AuthService,
     private invoiceService: SalesOrderInvoiceService
   ) {
+    void this.stampingEnv.load();
     this.watchViewport();
     // En una sola columna el scroll es único: al cambiar de pestaña se vuelve arriba.
     effect(() => {
@@ -1466,18 +1457,6 @@ export class SalesOrderDetailDialogComponent {
     return status.paid || !!status.payment_complement;
   }
 
-  selectCepEnvironment(environment: FinkokEnvironment): void {
-    if (this.stampingPaymentComplement() || environment === this.cepEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm(
-        'Esto timbrará un CEP real con Finkok producción. ¿Continuar?',
-      );
-      if (!confirmed) return;
-    }
-    this.cepEnvironmentTouched = true;
-    this.cepEnvironment.set(environment);
-  }
-
   cepEnvironmentMismatch(): boolean {
     const related = this.paymentComplement()?.related_environment;
     return !!related && related !== this.cepEnvironment();
@@ -1559,9 +1538,6 @@ export class SalesOrderDetailDialogComponent {
     this.invoiceService.getPaymentComplement(this.data.orderId).subscribe({
       next: (status) => {
         this.paymentComplement.set(status);
-        if (!this.cepEnvironmentTouched && status.related_environment) {
-          this.cepEnvironment.set(status.related_environment);
-        }
       },
       error: () => this.paymentComplement.set(null),
     });

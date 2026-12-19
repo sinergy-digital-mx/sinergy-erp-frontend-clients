@@ -2,6 +2,13 @@
 
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
+
+## 2026-12-18 — Reporte de camiones en Excel y limpieza de unidades de prueba
+
+- Botón **Descargar reporte** en Flota: baja todas las unidades del filtro actual (`utils/trucks-report-excel.ts`), una fila por camión con los datos de carta porte; lo que falta va en amarillo y la última columna lo dice.
+- Maderería: se desactivaron las 19 unidades de prueba (sin GPS). Quedan activas las 14 ligadas a 3D Tracking. Siguen en «Incluye inactivas» y sus viajes no se tocaron.
+- Por qué: llenar los datos faltantes de la flota real en un solo archivo.
+
 ## 2026-12-15 — Llenar Agregar chofer con la foto de la licencia (IA)
 
 - Arriba del formulario, **Subir foto**: la imagen se reduce (1600 px, JPEG) y la IA de la organización (Configuración › Inteligencia artificial) llena nombre, apellidos y número de licencia; RFC solo si viene impreso, o las primeras 10 del CURP con aviso de agregar la homoclave. Muestra tipo, si es federal y vencimiento (`'MMM d yy'`), con aviso si está vencida o no es federal. La foto no se guarda.

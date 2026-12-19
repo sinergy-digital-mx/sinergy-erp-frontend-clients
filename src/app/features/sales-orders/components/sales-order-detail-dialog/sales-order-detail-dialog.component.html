@@ -1183,24 +1183,6 @@
                         XML
                       </button>
                     } @else if (paymentComplement()?.can_generate && canStampPaymentComplement()) {
-                      <div class="cep-env" role="group" aria-label="Ambiente Finkok del CEP">
-                        <button
-                          type="button"
-                          class="cep-env__btn"
-                          [class.cep-env__btn--active]="cepEnvironment() === 'demo'"
-                          [disabled]="stampingPaymentComplement()"
-                          (click)="selectCepEnvironment('demo')">
-                          Demo
-                        </button>
-                        <button
-                          type="button"
-                          class="cep-env__btn"
-                          [class.cep-env__btn--active]="cepEnvironment() === 'production'"
-                          [disabled]="stampingPaymentComplement()"
-                          (click)="selectCepEnvironment('production')">
-                          Producción
-                        </button>
-                      </div>
                       <button
                         type="button"
                         class="btn-primary"

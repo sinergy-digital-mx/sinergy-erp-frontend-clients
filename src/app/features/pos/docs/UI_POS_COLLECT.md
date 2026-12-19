@@ -2,6 +2,14 @@
 
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
+
+## 2026-12-18 — «Facturar como público en general» en Caja
+
+- Con cliente registrado, debajo de «Generar factura» o «Timbrar anticipo» sale la casilla **Facturar como público en general**: la factura va a RFC XAXX010101000, régimen 616, uso S01, CP de la sucursal y **nombre del cliente**. No pide datos fiscales del cliente.
+- Venta: marcarla prende «Generar factura» y el diálogo de timbrado arma el XML genérico (`invoice_as_public` / `invoice_as_public_name` en la orden, `publicReceptorName`). Anticipo: el cobro manda `invoice_as_public` y el backend usa `resolveAdvanceReceptor(..., { forcePublic })`. La factura de mercancía de la segunda visita hereda ese receptor.
+- Solo en Caja; Cotizar no la tiene. Ya no hay botones Demo/Producción: el ambiente viene de Configuración (aviso de solo lectura).
+- Por qué: así lo pide Crédito y Cobranza (caso «con el nombre del cliente pero RFC de público en general»), igual que su sistema anterior.
+
 ## 2026-12-18 — Cancelar desde la fila de caja
 - Cada ticket pendiente (venta o anticipo) tiene botón «Cancelar» junto a «Ver detalle». Venta: se cancela y la existencia regresa. Anticipo: se cancela todo (`pos/sales/:id/cancel` o `quotations/:id/cancel-advance`).
 - Un anticipo a cliente sin datos fiscales ya no se bloquea: el aviso dice que se timbra a público en general con el nombre de la persona.

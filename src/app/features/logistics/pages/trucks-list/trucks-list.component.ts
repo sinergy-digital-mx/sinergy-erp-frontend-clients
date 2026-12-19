@@ -3,8 +3,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, switchMap, tap } from 'rxjs';
-import { Download, LucideAngularModule, Pencil, Plus, Power, Truck as TruckIcon } from 'lucide-angular';
+import { filter, firstValueFrom, switchMap, tap } from 'rxjs';
+import { downloadTrucksReportExcel } from '../../utils/trucks-report-excel';
+import { Download, FileDown, LucideAngularModule, Pencil, Plus, Power, Truck as TruckIcon } from 'lucide-angular';
 import {
   FilterChip,
   FilterChipsComponent,
@@ -70,11 +71,13 @@ export class TrucksListComponent {
   readonly permissions = TRUCK_PERMISSIONS;
   readonly Plus = Plus;
   readonly Download = Download;
+  readonly FileDown = FileDown;
   private readonly gpsService = inject(GpsTrackingService);
   private readonly auth = inject(AuthService);
   /** Nombre del proveedor de rastreo GPS conectado. */
   readonly gpsProvider = '3D Tracking';
   readonly importing = signal(false);
+  readonly exporting = signal(false);
   /** Ventana de confirmación del import (crear y enlazar). */
   readonly importAskOpen = signal(false);
   readonly importLinkExisting = signal(true);
@@ -255,6 +258,32 @@ export class TrucksListComponent {
     if (!id || id === this.branchScope.selectedId()) return;
     this.branchScope.setSelected(id);
     this.reload();
+  }
+
+  /** Descarga en Excel todas las unidades del filtro actual, con lo que les falta para carta porte. */
+  async downloadReport(): Promise<void> {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      const all: Truck[] = [];
+      for (let page = 1; page <= 50; page++) {
+        const res = await firstValueFrom(
+          this.truckService.getTrucks({ ...this.buildQueryParams(), page, limit: 100 }),
+        );
+        all.push(...(res.data ?? []));
+        if (!(res.hasNext ?? page < res.totalPages)) break;
+      }
+      if (!all.length) {
+        this.toast.notify({ message: 'No hay camiones para el reporte', type: 'info', duration: 3000 });
+        return;
+      }
+      await downloadTrucksReportExcel(all);
+    } catch (error) {
+      console.error('Error exporting trucks:', error);
+      this.toast.notify({ message: 'No se pudo generar el reporte', type: 'error', duration: 5000 });
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   private applyResponse(res: TruckPage): void {

@@ -61,11 +61,13 @@ import { InventoryTransferService } from '../../../inventory/services/inventory-
 import { InventoryTransfer } from '../../../inventory/models/inventory-transfer.model';
 import { transferStatusLabel } from '../../../inventory/utils/transfer-status.util';
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { StampingEnvironmentBadgeComponent } from '../../../settings/components/stamping-environment-badge/stamping-environment-badge.component';
 @Component({
   selector: 'app-shipping-view',
   standalone: true,
   imports: [
-    CommonModule,
+    StampingEnvironmentBadgeComponent, CommonModule,
     FormsModule,
     HasPermissionDirective,
     LucideAngularModule,
@@ -959,28 +961,12 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       if (this.shippingId === id) this.cartaLegsLoading.set(false);
     }
   }
-  stampEnvironment = signal<'demo' | 'production'>(
-    typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-      ? 'demo'
-      : 'production',
-  );
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed(() => this.stampingEnv.environment() ?? 'demo');
 
   cartaPorteIsFinal(shipping: Shipping): boolean {
     return !!shipping.carta_porte_uuid && shipping.carta_porte_environment !== 'demo';
-  }
-
-  selectStampEnvironment(environment: 'demo' | 'production'): void {
-    if (this.stamping() || environment === this.stampEnvironment()) return;
-    if (environment === 'production' && this.stampEnvironment() === 'demo') {
-      const local =
-        typeof window !== 'undefined' &&
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-      if (local && !window.confirm('Esto timbrará un CFDI real con Finkok producción. ¿Continuar?')) {
-        return;
-      }
-    }
-    this.stampEnvironment.set(environment);
   }
 
   stampCartaPorte(): void {

@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, signal, computed } from '@angular/core';
+import { Component, Inject, OnInit, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -20,6 +20,7 @@ import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
 import { SalesOrder, SalesOrderLineItem, Customer } from '../../models/sales-order.model';
 import {
   buildCfdiXml,
+  publicReceptorName,
   CfdiWizardFormValues,
   defaultCfdiWizardForm,
   ensureCfdi40RootNamespaces,
@@ -28,7 +29,6 @@ import {
   getReceptorDomicilioFiscal,
   isGenericPublicReceptor,
   receptorPersonKind,
-  SAT_GENERIC_PUBLIC_NAME,
   SAT_GENERIC_PUBLIC_RFC,
 } from '../../utils/cfdi-xml-builder.util';
 import { SalesOrderInvoiceService } from '../../services/sales-order-invoice.service';
@@ -51,6 +51,7 @@ export interface SalesOrderInvoiceStampDialogResult {
   invoiceId?: string | null;
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
 @Component({
   selector: 'app-sales-order-invoice-stamp-dialog',
   standalone: true,
@@ -65,7 +66,9 @@ export class SalesOrderInvoiceStampDialogComponent implements OnInit {
   stamping = signal(false);
   stampError = signal<string | null>(null);
   finkokConfig = signal<FinkokConfigurationsResponse | null>(null);
-  stampEnvironment = signal<FinkokEnvironment>(defaultStampEnvironment());
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
 
   readonly usoOptions = CFDI_USO_OPTIONS;
   readonly formaPagoOptions = CFDI_FORMA_PAGO_OPTIONS;
@@ -160,27 +163,13 @@ export class SalesOrderInvoiceStampDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const initial = this.data.initialEnvironment;
-    if (initial === 'demo' || initial === 'production') {
-      this.stampEnvironment.set(initial);
-    }
+    void this.stampingEnv.load();
     this.syncXmlFromForm();
     this.form.valueChanges.subscribe(() => this.syncXmlFromForm());
     this.invoiceService.getFinkokConfiguration().subscribe({
       next: (config) => this.finkokConfig.set(config),
       error: () => this.finkokConfig.set(null),
     });
-  }
-
-  selectEnvironment(environment: FinkokEnvironment): void {
-    if (this.stamping() || environment === this.stampEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm(
-        'Esto timbrará un CFDI real con Finkok producción. ¿Continuar?'
-      );
-      if (!confirmed) return;
-    }
-    this.stampEnvironment.set(environment);
   }
 
   environmentLabel(environment: FinkokEnvironment): string {
@@ -230,7 +219,7 @@ export class SalesOrderInvoiceStampDialogComponent implements OnInit {
 
   get receptorNombre(): string {
     return this.isGenericPublic
-      ? SAT_GENERIC_PUBLIC_NAME
+      ? publicReceptorName(this.data.order)
       : this.customer?.fiscal_razon_social?.trim() || '';
   }
 

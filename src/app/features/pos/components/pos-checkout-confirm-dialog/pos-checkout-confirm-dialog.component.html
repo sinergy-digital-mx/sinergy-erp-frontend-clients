@@ -170,25 +170,11 @@
               <h4>Datos del CFDI</h4>
               <div class="quote-field">
                 <span class="quote-label">Timbrado</span>
-                <div class="quote-chips quote-chips--two" role="group" aria-label="Ambiente de timbrado">
-                  <button
-                    type="button"
-                    [class.is-active]="stampEnvironment() === 'demo'"
-                    (click)="selectStampEnvironment('demo')">
-                    Demo
-                  </button>
-                  <button
-                    type="button"
-                    [class.is-active]="stampEnvironment() === 'production'"
-                    (click)="selectStampEnvironment('production')">
-                    Producción
-                  </button>
-                </div>
                 <p class="quote-hint">
                   @if (stampEnvironment() === 'demo') {
-                    Factura de prueba. No vale ante el SAT. Caja la timbra al cobrar.
+                    Demo: factura de prueba, no vale ante el SAT. Caja la timbra al cobrar.
                   } @else {
-                    Caja timbra un CFDI real al cobrar.
+                    Producción: caja timbra un CFDI real al cobrar.
                   }
                 </p>
               </div>

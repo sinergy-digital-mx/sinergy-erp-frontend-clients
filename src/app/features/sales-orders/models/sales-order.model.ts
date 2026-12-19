@@ -299,6 +299,10 @@ export interface SalesOrder {
   customer?: Customer;
   customer_display_name?: string;
   customer_summary?: SalesOrderCustomerSummary;
+  /** Solo en caja, sin guardar: facturar como público en general (XAXX, 616, S01). */
+  invoice_as_public?: boolean;
+  /** Nombre que va en la factura a público en general (el del cliente). */
+  invoice_as_public_name?: string;
   pos_collection?: PosSaleCollection;
   seller_user?: PosUserSummary | null;
   assigned_seller_user?: PosUserSummary | null;

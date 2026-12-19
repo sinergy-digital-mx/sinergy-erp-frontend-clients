@@ -3788,3 +3788,26 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+// «Facturar como público en general» (solo caja)
+.cobranza-public {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  cursor: pointer;
+
+  input { margin-top: 2px; width: 16px; height: 16px; }
+
+  small {
+    display: block;
+    font-size: 11px;
+    color: #6b7280;
+  }
+}
+
+.cobranza-stamp app-stamping-environment-badge {
+  display: block;
+  margin-top: 8px;
+}

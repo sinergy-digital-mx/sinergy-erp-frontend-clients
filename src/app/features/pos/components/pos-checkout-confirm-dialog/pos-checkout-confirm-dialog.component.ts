@@ -1,4 +1,4 @@
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -126,6 +126,7 @@ export function buildCustomerFiscalSnapshot(customer: any): PosCheckoutCustomerF
   };
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
 @Component({
   selector: 'app-pos-checkout-confirm-dialog',
   standalone: true,
@@ -150,7 +151,9 @@ export class PosCheckoutConfirmDialogComponent {
   advanceAmountText = signal('');
   usoCfdi = signal('G03');
   metodoPago = signal<'PUE' | 'PPD'>('PUE');
-  stampEnvironment = signal<'demo' | 'production'>(defaultStampEnvironment());
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
   formaPago = signal<'01' | '02' | '03' | '04'>('03');
   customerLabel = signal('');
   customerFiscal = signal<PosCheckoutCustomerFiscal | null>(null);
@@ -177,9 +180,7 @@ export class PosCheckoutConfirmDialogComponent {
     if (data.initialAdvanceMetodoPago) {
       this.metodoPago.set(data.initialAdvanceMetodoPago);
     }
-    if (data.initialAdvanceStampEnvironment === 'demo' || data.initialAdvanceStampEnvironment === 'production') {
-      this.stampEnvironment.set(data.initialAdvanceStampEnvironment);
-    }
+    void this.stampingEnv.load();
     this.customerLabel.set(data.customerLabel ?? '');
     this.customerFiscal.set(data.customerFiscal ?? null);
     if (data.initialForShipping != null) {
@@ -384,15 +385,6 @@ export class PosCheckoutConfirmDialogComponent {
     if (value === '01' || value === '02' || value === '03' || value === '04') {
       this.formaPago.set(value);
     }
-  }
-
-  selectStampEnvironment(environment: 'demo' | 'production'): void {
-    if (environment === this.stampEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm('Esto timbrará un CFDI real. ¿Continuar?');
-      if (!confirmed) return;
-    }
-    this.stampEnvironment.set(environment);
   }
 
   confirm(): void {

@@ -1,16 +1,4 @@
-import {
-  AfterViewInit,
-  Component,
-  HostListener,
-  OnDestroy,
-  OnInit,
-  ViewChild,
-  ElementRef,
-  computed,
-  inject,
-  NgZone,
-  signal,
-} from '@angular/core';
+import { AfterViewInit, Component, HostListener, OnDestroy, OnInit, ViewChild, ElementRef, computed, inject, NgZone, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -269,10 +257,12 @@ function rememberCajaSale(id: string | null): void {
   }
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { StampingEnvironmentBadgeComponent } from '../../../settings/components/stamping-environment-badge/stamping-environment-badge.component';
 @Component({
   selector: 'app-payment',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective, CashBalanceTableComponent],
+  imports: [StampingEnvironmentBadgeComponent, CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective, CashBalanceTableComponent],
   templateUrl: './payment.component.html',
   styleUrls: ['./payment.component.scss'],
 })
@@ -358,7 +348,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly walkInRfcInvalid = computed(() => this.customerMode() === 'walk_in' && !isValidWalkInRfc(this.walkInRfc()));
   selectedCustomerDetail = signal<Customer | null>(null);
   generateInvoice = signal(false);
-  stampEnvironment = signal<'demo' | 'production' | null>(null);
+  /** «Facturar como público en general»: XAXX010101000, 616, S01, a nombre del cliente. Solo en caja. */
+  invoiceAsPublic = signal(false);
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
   collectError = signal<string | null>(null);
   dailyUsdMxnRate = signal<number | null>(null);
   orderCurrencyChoice = signal<'MXN' | 'USD'>('MXN');
@@ -635,8 +629,24 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   readonly invoiceSwitchDisabled = computed(
-    () => !this.stampEnvironment() || !this.fiscalReadyForInvoice(),
+    () => !this.fiscalReadyForInvoice() && !this.invoiceAsPublic(),
   );
+
+  /** La casilla de público en general aplica a clientes registrados (venta o anticipo). */
+  readonly showPublicInvoiceOption = computed(
+    () =>
+      this.customerMode() === 'registered' &&
+      (this.isAdvanceSale() || this.showInvoiceSwitch()),
+  );
+
+  onInvoiceAsPublicChange(enabled: boolean): void {
+    this.invoiceAsPublic.set(enabled);
+    if (enabled && !this.isAdvanceSale()) {
+      this.generateInvoice.set(true);
+    } else if (!enabled && !this.fiscalReadyForInvoice()) {
+      this.generateInvoice.set(false);
+    }
+  }
 
   private readonly sidebar = inject(SidebarService);
 
@@ -658,6 +668,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   private preselectOrderId = signal<string | null>(null);
 
   ngOnInit(): void {
+    void this.stampingEnv.load();
     this.sidebar.enterPosWorkbench('caja');
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -1433,7 +1444,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.collectionDetail.set(null);
     this.selectedSale.set(sale);
     rememberCajaSale(sale.id);
-    this.stampEnvironment.set(null);
+    this.invoiceAsPublic.set(false);
     this.orderCurrencyChoice.set('MXN');
     this.collectError.set(null);
     const total = this.amountPending(sale);
@@ -2019,18 +2030,14 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       });
   }
 
-  selectStampEnvironment(environment: 'demo' | 'production'): void {
-    if (environment === this.stampEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm(
-        'Esto timbrará un CFDI real con Finkok producción. ¿Continuar?',
-      );
-      if (!confirmed) return;
-    }
-    this.stampEnvironment.set(environment);
-    if (!this.isAdvanceSale() && this.fiscalReadyForInvoice()) {
-      this.generateInvoice.set(true);
-    }
+  /** Campos para que el diálogo arme la factura a público en general con el nombre del cliente. */
+  private publicInvoiceOrderFields(order: { customer?: { fiscal_razon_social?: string | null } | null }) {
+    if (!this.invoiceAsPublic()) return {};
+    const name =
+      this.selectedCustomerDetail()?.fiscal_razon_social?.trim() ||
+      order.customer?.fiscal_razon_social?.trim() ||
+      this.selectedCustomerName().trim();
+    return { invoice_as_public: true, invoice_as_public_name: name };
   }
 
   editSelectedCustomer(): void {
@@ -2063,7 +2070,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           this.selectedCustomerName.set(name);
           this.collectForm.update((form) => this.applyPayerDefaults(form));
           const ready = customer?.fiscal_ready_for_invoice === true;
-          this.generateInvoice.set(ready && !!this.stampEnvironment());
+          this.generateInvoice.set(ready || this.invoiceAsPublic());
           if (!isCustomerCreditEnabled(customer) && this.collectForm().paymentMethod === 'credit') {
             this.setPaymentMethod('cash');
           } else if (this.collectForm().paymentMethod === 'credit') {
@@ -2111,10 +2118,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
             order: {
               ...order,
               fiscal_configuration: { ...order.fiscal_configuration, ...fiscal },
+              ...this.publicInvoiceOrderFields(order),
             },
             lineItems,
           })),
-          catchError(() => of({ order, lineItems }))
+          catchError(() => of({ order: { ...order, ...this.publicInvoiceOrderFields(order) }, lineItems }))
         );
       })
     ).subscribe({
@@ -2134,7 +2142,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
             finkokConfig: null,
             validationIssues: [],
             canStamp: true,
-            initialEnvironment: this.stampEnvironment() ?? undefined,
+            initialEnvironment: this.stampEnvironment(),
           },
         });
         ref.afterClosed().subscribe((result: SalesOrderInvoiceStampDialogResult | undefined) => {
@@ -2382,11 +2390,6 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if ((this.generateInvoice() || this.isAdvanceSale()) && !this.stampEnvironment()) {
-      this.collectError.set('Elige Demo o Producción antes de facturar.');
-      return;
-    }
-
     if (this.customerMode() === 'walk_in' && !isValidWalkInRfc(this.walkInRfc())) {
       this.walkInTicketOpen.set(true);
       this.collectError.set('El RFC debe tener 12 o 13 caracteres');
@@ -2410,10 +2413,12 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     const payload = {
       ...buildCollectPayload(form, total, customerId, this.documentCurrency()),
       ...(this.customerMode() === 'walk_in' ? this.walkInTicketPayload(form) : {}),
-      ...(this.generateInvoice() && this.stampEnvironment() && this.customerMode() === 'registered' && this.fiscalReadyForInvoice()
+      ...(this.generateInvoice() && this.customerMode() === 'registered' && (this.fiscalReadyForInvoice() || this.invoiceAsPublic())
         ? { generate_invoice: true }
         : {}),
-      ...(this.stampEnvironment() ? { stamp_environment: this.stampEnvironment() } : {}),
+      ...(this.invoiceAsPublic() && this.showPublicInvoiceOption() && (this.generateInvoice() || this.isAdvanceSale())
+        ? { invoice_as_public: true }
+        : {}),
       ...(form.paymentMethod === 'cash'
         ? buildCashBreakdownPayload(
             this.cashBillCounts(),

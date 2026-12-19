@@ -5,6 +5,29 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `warehouse-detail-modal`, `finkok-integration-panel`. Estilos compartidos de los tres modales:
 `styles/_fiscal-dialog.scss`.
 
+
+## 2026-12-18 — Un solo ambiente de timbrado (Demo / Producción) para todo
+
+- «Ambiente activo para timbrar» (Integración Finkok) ahora manda en todo lo que se timbra. Pasar a Producción pide confirmación.
+- Se quitaron los botones Demo/Producción de cada pantalla. En su lugar va un aviso de solo lectura (`app-stamping-environment-badge`, `services/stamping-environment.service.ts`, endpoint `GET tenant/billing/finkok-configuration/stamping-environment`).
+- El backend ignora el ambiente que mande la pantalla: `electronic-invoice.service.stamp`, `assertNoActiveProductionInvoice` y `carta-porte.service` usan el de la organización. Cancelar o consultar un CFDI sigue usando el ambiente en que se timbró.
+- Puntos que timbran y quedan bajo este ambiente:
+
+| Sección | Qué timbra | Pantalla que tenía selector |
+|---|---|---|
+| POS › Caja | Factura de venta («Generar factura») y factura de anticipo | Caja (`pages/payment`) |
+| POS › Cotizar | Datos del anticipo que caja timbra después | Confirmar cotización (`pos-checkout-confirm-dialog`) |
+| Cotizaciones | Abrir / cerrar anticipo | `advance-wizard-dialog` |
+| Órdenes de venta | Factura de la orden | `sales-order-invoice-stamp-dialog` |
+| Órdenes de venta | Factura de anticipo y factura de mercancía que lo aplica | `advance-invoice-dialog` |
+| Órdenes de venta | Nota de crédito | `sales-order-credit-note-dialog` |
+| Órdenes de venta | Complemento de pago (CEP) | Detalle de la orden |
+| Logística | Carta porte | Detalle del viaje (`shipping-view`) |
+| Contabilidad | Factura global | No tenía selector (iba por dominio) |
+| Cancelaciones | Cancelar factura, anticipo, nota o carta porte | No cambia: usa el ambiente del CFDI |
+
+- Por qué: elegir Demo/Producción en cada pantalla era propenso a errores; ahora se decide una vez por empresa.
+
 ## 2026-12-18 — Registrar en Finkok también sube el CSD
 
 Con un RFC que ya existe en Finkok, **Registrar** ahora vincula y además le sube el CSD guardado (backend `registration.edit`). Antes solo vinculaba y el timbrado podía fallar con 720. Cambió el `title` del botón; usarlo también al renovar el certificado.

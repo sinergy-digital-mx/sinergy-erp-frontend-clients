@@ -18,26 +18,7 @@
     <div class="so-modal__stack">
       <section class="stamp-section">
         <h3 class="stamp-section__title">Ambiente Finkok</h3>
-        <div class="env-toggle" role="group" aria-label="Ambiente Finkok">
-          <button
-            type="button"
-            class="env-toggle__btn"
-            [class.env-toggle__btn--active]="stampEnvironment() === 'demo'"
-            [disabled]="stamping()"
-            (click)="selectEnvironment('demo')"
-          >
-            Demo
-          </button>
-          <button
-            type="button"
-            class="env-toggle__btn"
-            [class.env-toggle__btn--active]="stampEnvironment() === 'production'"
-            [disabled]="stamping()"
-            (click)="selectEnvironment('production')"
-          >
-            Producción
-          </button>
-        </div>
+        <p class="so-modal__hint">Se define para toda la empresa en Configuración › Razones sociales.</p>
 
         @if (stampEnvironment() === 'demo') {
           <div class="so-modal__alert so-modal__alert--warn">

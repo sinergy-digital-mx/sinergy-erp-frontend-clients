@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -24,10 +24,12 @@ export interface SalesOrderCreditNoteDialogResult {
   environment: FinkokEnvironment;
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { StampingEnvironmentBadgeComponent } from '../../../settings/components/stamping-environment-badge/stamping-environment-badge.component';
 @Component({
   selector: 'app-sales-order-credit-note-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [StampingEnvironmentBadgeComponent, CommonModule, ReactiveFormsModule],
   templateUrl: './sales-order-credit-note-dialog.component.html',
   styleUrl: './sales-order-credit-note-dialog.component.scss',
 })
@@ -35,6 +37,8 @@ export class SalesOrderCreditNoteDialogComponent {
   form: FormGroup;
   readonly usoOptions = CFDI_USO_OPTIONS;
   readonly localHost = isLocalStampHost();
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
 
   constructor(
     private fb: FormBuilder,
@@ -47,6 +51,7 @@ export class SalesOrderCreditNoteDialogComponent {
       uso_cfdi: ['G02', Validators.required],
       environment: [defaultStampEnvironment(), Validators.required],
     });
+    void this.stampingEnv.load().then((env) => this.form.patchValue({ environment: env }));
   }
 
   get currencyLabel(): string {

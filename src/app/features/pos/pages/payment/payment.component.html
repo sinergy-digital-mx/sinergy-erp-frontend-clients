@@ -1061,20 +1061,6 @@
                 <div class="cobranza-stamp">
                   <div class="cobranza-invoice" [class.is-on]="showInvoiceSwitch() && generateInvoice()">
                     <span class="cobranza-invoice__label">{{ showInvoiceSwitch() ? 'Generar factura' : 'Timbrar anticipo' }}</span>
-                    <div class="cobranza-invoice__envs" role="group" aria-label="Ambiente de timbrado">
-                      <button
-                        type="button"
-                        [class.is-active]="stampEnvironment() === 'demo'"
-                        (click)="selectStampEnvironment('demo')">
-                        Demo
-                      </button>
-                      <button
-                        type="button"
-                        [class.is-active]="stampEnvironment() === 'production'"
-                        (click)="selectStampEnvironment('production')">
-                        Producción
-                      </button>
-                    </div>
                     @if (showInvoiceSwitch()) {
                       <button
                         type="button"
@@ -1089,6 +1075,19 @@
                       </button>
                     }
                   </div>
+                  @if (showPublicInvoiceOption()) {
+                    <label class="cobranza-public">
+                      <input
+                        type="checkbox"
+                        [checked]="invoiceAsPublic()"
+                        (change)="onInvoiceAsPublicChange($any($event.target).checked)" />
+                      <span>
+                        Facturar como público en general
+                        <small>RFC XAXX010101000 a nombre del cliente.</small>
+                      </span>
+                    </label>
+                  }
+                  <app-stamping-environment-badge />
                 </div>
               }
             </section>

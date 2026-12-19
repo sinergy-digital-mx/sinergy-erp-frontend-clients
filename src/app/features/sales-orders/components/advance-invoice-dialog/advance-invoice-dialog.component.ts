@@ -1,4 +1,4 @@
-import { Component, ElementRef, Inject, OnInit, ViewChild, computed, signal } from '@angular/core';
+import { Component, ElementRef, Inject, OnInit, ViewChild, computed, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -96,6 +96,7 @@ function regimenLabel(code: string): string {
   return CFDI_REGIMEN_RECEPTOR_OPTIONS.find((option) => option.id === code)?.name ?? code;
 }
 
+import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
 @Component({
   selector: 'app-advance-invoice-dialog',
   standalone: true,
@@ -109,7 +110,9 @@ export class AdvanceInvoiceDialogComponent implements OnInit {
   saving = signal(false);
   error = signal('');
   finkokConfig = signal<FinkokConfigurationsResponse | null>(null);
-  stampEnvironment = signal<FinkokEnvironment>(defaultStampEnvironment());
+  /** Ambiente único de la organización (Configuración › Razones sociales). */
+  private readonly stampingEnv = inject(StampingEnvironmentService);
+  readonly stampEnvironment = computed<'demo' | 'production'>(() => this.stampingEnv.environment() ?? 'demo');
 
   selectedEnvConfig = computed(() =>
     getFinkokEnvironmentConfig(this.finkokConfig(), this.stampEnvironment()),
@@ -165,21 +168,11 @@ export class AdvanceInvoiceDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    void this.stampingEnv.load();
     this.invoices.getFinkokConfiguration().subscribe({
       next: (config) => this.finkokConfig.set(config),
       error: () => this.finkokConfig.set(null),
     });
-  }
-
-  selectEnvironment(environment: FinkokEnvironment): void {
-    if (this.saving() || environment === this.stampEnvironment()) return;
-    if (environment === 'production' && isLocalStampHost()) {
-      const confirmed = window.confirm(
-        'Esto timbrará un CFDI real con Finkok producción. ¿Continuar?',
-      );
-      if (!confirmed) return;
-    }
-    this.stampEnvironment.set(environment);
   }
 
   environmentLabel(environment: FinkokEnvironment): string {
