@@ -351,7 +351,7 @@ export function defaultCfdiWizardForm(order: SalesOrder): CfdiWizardFormValues {
     series: fiscalPrefixAsSeries(order),
     folio: String(order.folio || ''),
     usoCfdi: isGenericPublicReceptor(order) ? 'S01' : 'G03',
-    formaPago: paymentStatus === 'pagado' ? '03' : '99',
+    formaPago: order.cfdi_forma_pago || (paymentStatus === 'pagado' ? '03' : '99'),
     metodoPago: paymentStatus === 'pagado' ? 'PUE' : 'PPD',
     regimenReceptor: defaultRegimenReceptor(order),
     domicilioFiscalReceptor: getReceptorDomicilioFiscal(order),

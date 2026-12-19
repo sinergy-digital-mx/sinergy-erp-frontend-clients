@@ -3,6 +3,12 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-18 — Caja ya no pide una segunda factura en ventas con anticipo
+- Si la venta trae anticipo aplicado, la factura de mercancía (relación 07) ya se timbró al registrarla en Ventas. Antes, Caja prendía «Generar factura» y al cobrar abría el timbrado otra vez, con riesgo de duplicarla. Ahora oculta el switch, muestra «Factura ya timbrada al aplicar el anticipo» y el backend ignora `generate_invoice` si la orden tiene `advance_invoice_id`.
+- La forma de pago del CFDI que abre Caja se toma de cómo se cobró: efectivo 01, cheque 02, transferencia 03, tarjeta 04 (o 28 si todo fue débito); en mixto, el monto mayor. Antes siempre salía 03.
+- «Público en general» también se aplica cuando la razón social tiene prefijo de serie.
+- El texto del anticipo en Ventas ahora dice que Caja lo timbra al cobrar (antes decía «al guardar»).
+
 ## 2026-12-18 — «Facturar como público en general» en Caja
 
 - Con cliente registrado, debajo de «Generar factura» o «Timbrar anticipo» sale la casilla **Facturar como público en general**: la factura va a RFC XAXX010101000, régimen 616, uso S01, CP de la sucursal y **nombre del cliente**. No pide datos fiscales del cliente.

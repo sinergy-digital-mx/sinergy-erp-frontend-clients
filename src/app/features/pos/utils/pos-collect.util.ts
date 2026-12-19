@@ -1323,3 +1323,34 @@ function formatMoney(amount: number): string {
     maximumFractionDigits: 4,
   }).format(amount);
 }
+
+/** Forma de pago SAT según cómo cobró la caja (mixto: el monto mayor; tarjeta: 28 si todo fue débito). */
+export function cfdiFormaPagoFromCollect(payload: CollectSalePayload): string | null {
+  const kinds = [payload.card_kind, ...(payload.card_payments ?? []).map((card) => card.card_kind)].filter(
+    (kind): kind is PosCardKind => kind === 'debit' || kind === 'credit',
+  );
+  const cardCode = kinds.length > 0 && kinds.every((kind) => kind === 'debit') ? '28' : '04';
+  switch (payload.payment_method) {
+    case 'cash':
+      return '01';
+    case 'transfer':
+      return '03';
+    case 'check':
+      return '02';
+    case 'card':
+      return cardCode;
+    case 'mixed': {
+      const rate = Number(payload.usd_exchange_rate || 0);
+      const parts = [
+        { code: '01', amount: Number(payload.amount_cash_mxn || 0) + Number(payload.amount_cash_usd || 0) * rate },
+        { code: '03', amount: Number(payload.amount_transfer_mxn || 0) },
+        { code: cardCode, amount: Number(payload.amount_card_mxn || 0) },
+        { code: '02', amount: Number(payload.amount_check_mxn || 0) + Number(payload.amount_check_usd || 0) * rate },
+      ];
+      const best = parts.reduce((current, part) => (part.amount > current.amount ? part : current));
+      return best.amount > 0 ? best.code : null;
+    }
+    default:
+      return null;
+  }
+}

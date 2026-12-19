@@ -303,6 +303,8 @@ export interface SalesOrder {
   invoice_as_public?: boolean;
   /** Nombre que va en la factura a público en general (el del cliente). */
   invoice_as_public_name?: string;
+  /** Forma de pago SAT sugerida por la caja al cobrar (solo en memoria, no viene del API). */
+  cfdi_forma_pago?: string | null;
   pos_collection?: PosSaleCollection;
   seller_user?: PosUserSummary | null;
   assigned_seller_user?: PosUserSummary | null;

@@ -1,26 +1,14 @@
 {
-  "version": "0.0.464",
-  "buildId": "0.0.464-1797643394408",
-  "builtAt": "2026-12-19T01:23:14.408Z",
+  "version": "0.0.465",
+  "buildId": "0.0.465-1797650808257",
+  "builtAt": "2026-12-19T03:26:48.257Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Un solo ambiente de timbrado Demo/Producción por empresa en Configuración › Razones sociales; se quitaron los botones de cada pantalla (caja, cotizaciones, órdenes, notas de crédito, CEP, carta porte).",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Caja: casilla «Facturar como público en general» (RFC genérico con el nombre del cliente) en venta y anticipo.",
+      "message": "Caja ya no pide una segunda factura en ventas con anticipo aplicado; la forma de pago del CFDI sale de cómo se cobró",
       "module": "pos",
       "moduleLabel": "POS Ventas"
-    },
-    {
-      "scope": "frontend",
-      "message": "Flota: botón Descargar reporte en Excel con los datos de carta porte que faltan por camión.",
-      "module": "logistics",
-      "moduleLabel": "Logística"
     }
   ]
 }

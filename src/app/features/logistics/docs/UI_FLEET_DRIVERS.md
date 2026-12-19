@@ -3,6 +3,9 @@
 Vistas de catálogo de Control logístico: `pages/trucks-list/` (`app-trucks-list`, ruta `/logistics/trucks`) y `pages/drivers-list/` (`app-drivers-list`, ruta `/logistics/drivers`). Ficha de camión: `components/truck-form-modal/`. Estructura base: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`; referencia visual: Logística › Viajes (`pages/logistics-board/`). Modales: `UI_MODALS.md`.
 
 
+## 2026-12-18 — Direcciones reales de sucursales de MADERAS FINAS (carta porte)
+- Las sucursales de MADERAS FINAS Y HERRAJES ZONA NORTE tenían una dirección genérica, así que la carta porte entre sucursales salía con el mismo origen y destino. Se corrigieron los datos (sucursal y sus almacenes): Mexicali (CIMA) Blvd. Adolfo López Mateos 839-5, CP 21010; CEDIS Tijuana (Valle Sur) Calle San Antonio de los Buenos 8450, CP 22604; CEDIS Ensenada Av. Reforma 318, CP 22890. Solo datos, sin cambio de código.
+
 ## 2026-12-18 — Reporte de camiones en Excel y limpieza de unidades de prueba
 
 - Botón **Descargar reporte** en Flota: baja todas las unidades del filtro actual (`utils/trucks-report-excel.ts`), una fila por camión con los datos de carta porte; lo que falta va en amarillo y la última columna lo dice.

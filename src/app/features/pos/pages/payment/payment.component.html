@@ -1089,6 +1089,10 @@
                   }
                   <app-stamping-environment-badge />
                 </div>
+              } @else if (saleAlreadyInvoiced()) {
+                <div class="cobranza-stamp">
+                  <p class="cobranza-invoiced-note">Factura ya timbrada al aplicar el anticipo. Este cobro no genera otra.</p>
+                </div>
               }
             </section>
 

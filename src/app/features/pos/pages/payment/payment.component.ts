@@ -85,6 +85,7 @@ import {
 } from '../../components/pos-customer-picker-dialog/pos-customer-picker-dialog.component';
 import {
   buildCollectPayload,
+  cfdiFormaPagoFromCollect,
   isValidCollectCustomerId,
   resolvePosCollectCustomerId,
   buildCashBreakdownPayload,
@@ -590,8 +591,17 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly fiscalReadyForInvoice = computed(() => this.selectedCustomerDetail()?.fiscal_ready_for_invoice === true);
 
+  /** Venta con anticipo aplicado: su factura de mercancía ya se timbró al registrarla en Ventas. */
+  readonly saleAlreadyInvoiced = computed(() => {
+    const sale = this.selectedSale();
+    return !!sale && sale.kind !== 'advance' && !!sale.advance_collected;
+  });
+
   readonly showInvoiceSwitch = computed(
-    () => this.customerMode() === 'registered' && this.selectedSale()?.kind !== 'advance',
+    () =>
+      this.customerMode() === 'registered' &&
+      this.selectedSale()?.kind !== 'advance' &&
+      !this.saleAlreadyInvoiced(),
   );
 
   isAdvanceSale(sale?: PendingSale | null): boolean {
@@ -2100,7 +2110,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   };
 
-  private openStampAfterCollect(orderId: string, done: (invoiceId: string | null) => void): void {
+  private openStampAfterCollect(
+    orderId: string,
+    formaPago: string | null,
+    done: (invoiceId: string | null) => void,
+  ): void {
     this.salesOrderService.getOrderDetailById(orderId).pipe(
       switchMap((payload) => {
         const order = payload?.header;
@@ -2111,7 +2125,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         const fiscalId = order.fiscal_configuration?.id ?? order.fiscal_configuration_id;
         const hasPrefix = !!String(order.fiscal_configuration?.prefix ?? '').trim();
         if (!fiscalId || hasPrefix) {
-          return of({ order, lineItems });
+          return of({ order: { ...order, ...this.publicInvoiceOrderFields(order), cfdi_forma_pago: formaPago }, lineItems });
         }
         return this.fiscalConfigService.getFiscalConfiguration(String(fiscalId)).pipe(
           map((fiscal) => ({
@@ -2119,10 +2133,13 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
               ...order,
               fiscal_configuration: { ...order.fiscal_configuration, ...fiscal },
               ...this.publicInvoiceOrderFields(order),
+              cfdi_forma_pago: formaPago,
             },
             lineItems,
           })),
-          catchError(() => of({ order: { ...order, ...this.publicInvoiceOrderFields(order) }, lineItems }))
+          catchError(() =>
+            of({ order: { ...order, ...this.publicInvoiceOrderFields(order), cfdi_forma_pago: formaPago }, lineItems }),
+          )
         );
       })
     ).subscribe({
@@ -2413,7 +2430,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     const payload = {
       ...buildCollectPayload(form, total, customerId, this.documentCurrency()),
       ...(this.customerMode() === 'walk_in' ? this.walkInTicketPayload(form) : {}),
-      ...(this.generateInvoice() && this.customerMode() === 'registered' && (this.fiscalReadyForInvoice() || this.invoiceAsPublic())
+      ...(this.generateInvoice() && this.showInvoiceSwitch() && (this.fiscalReadyForInvoice() || this.invoiceAsPublic())
         ? { generate_invoice: true }
         : {}),
       ...(this.invoiceAsPublic() && this.showPublicInvoiceOption() && (this.generateInvoice() || this.isAdvanceSale())
@@ -2523,6 +2540,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           salesOrderId: sale.id,
           receipt: response.receipt,
           invoiceRequested: !!response.invoice?.requested,
+          formaPago: cfdiFormaPagoFromCollect(payload),
         });
       },
       error: (error) => {
@@ -2575,6 +2593,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     receipt?: PosSaleReceipt | null;
     invoiceId?: string | null;
     invoiceRequested?: boolean;
+    formaPago?: string | null;
   }): void {
     this.holdCollectedBadge();
     const open = (invoiceId?: string | null) => {
@@ -2592,7 +2611,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       );
     };
     if (options.invoiceRequested && options.salesOrderId) {
-      this.openStampAfterCollect(options.salesOrderId, open);
+      this.openStampAfterCollect(options.salesOrderId, options.formaPago ?? null, open);
       return;
     }
     open(options.invoiceId ?? null);
