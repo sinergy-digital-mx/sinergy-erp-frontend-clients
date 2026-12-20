@@ -18,8 +18,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap');
 
 // Global font family. Los iconos de fuente quedan fuera: este selector las pisaba.
-*:not(.pi):not(.fi):not([class^='fi-']):not([class*=' fi-']):not(.ti):not(.material-icons) {
+// `.font-mono` también queda fuera (tickets ESC/POS: columnas por ancho fijo de letra).
+*:not(.pi):not(.fi):not([class^='fi-']):not([class*=' fi-']):not(.ti):not(.material-icons):not(.font-mono) {
   font-family: var(--app-font) !important;
+}
+
+.font-mono {
+  font-family: 'Consolas', 'Courier New', Courier, monospace !important;
 }
 
 .pi {

@@ -263,8 +263,23 @@ function readTextChunk(bytes: Uint8Array, start: number): { text: string; nextIn
   }
 
   const slice = bytes.subarray(start, i);
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(slice);
-  return { text, nextIndex: i };
+  return { text: decodeTicketText(slice), nextIndex: i };
+}
+
+/** Bytes de la página de códigos PC850 (ESC t 2) que usa el ticket del servidor. */
+const PC850_CHARS: Record<number, string> = { 0xad: '¡', 0xa8: '¿', 0xa4: 'ñ', 0xa5: 'Ñ' };
+
+/** UTF-8 si es válido; si no, bytes sueltos de PC850 (¡ ¿ ñ Ñ) y el resto como espacio. */
+export function decodeTicketText(slice: Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(slice);
+  } catch {
+    let text = '';
+    for (const byte of slice) {
+      text += byte < 0x80 ? String.fromCharCode(byte) : PC850_CHARS[byte] ?? ' ';
+    }
+    return text;
+  }
 }
 
 interface EscHandlers {

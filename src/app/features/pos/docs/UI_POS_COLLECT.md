@@ -3,6 +3,10 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-19 — Vista previa del ticket con columnas alineadas
+- La regla global de tipografía (Geist con `!important`) pisaba la letra monoespaciada de la vista previa y los importes quedaban chuecos. Nueva clase global `.font-mono` excluida de esa regla; la usan las líneas del ticket en la vista previa y en el diálogo de cobro.
+- `decodeTicketText` lee `¡ ¿ ñ Ñ` de la página PC850 del ticket.
+
 ## 2026-12-19 — Ticket: sin link escrito, importes que no se parten, botón Imprimir
 - Autofactura: solo el QR con «Escanea el QR para facturar»; el link escrito se quitó (también de tickets guardados al imprimir o ver: `dropInvoiceUrlLines`).
 - Impresión como imagen (QZ en Windows y PassPRNT): los renglones con importes van en columnas con su ancho en caracteres (`splitColumns`); el nombre se acomoda y el precio ya no queda en dos líneas aunque la PC use Courier New.

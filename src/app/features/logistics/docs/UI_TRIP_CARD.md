@@ -2,6 +2,9 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-19 — El itinerario no se vacía al timbrar la carta porte
+- Al timbrar, el servidor regresa el viaje sin `transfers`; `applyShipping` lo reemplazaba y el itinerario (traspasos) quedaba vacío hasta recargar. Ahora conserva paradas y traspasos del viaje en pantalla si la respuesta no los trae. Los datos nunca se borraron.
+
 ## 2026-12-10 — Valor de la mercancía y avance en Viajes
 
 - Tarjeta y calendario de viajes muestran el **valor de la mercancía** del viaje (suma de sus órdenes en pesos; las de USD con su tipo de cambio), corto: «$12.4k».

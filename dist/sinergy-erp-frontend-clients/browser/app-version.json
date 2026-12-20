@@ -1,20 +1,23 @@
 {
-  "version": "0.0.473",
-  "buildId": "0.0.473-1797719314175",
-  "builtAt": "2026-12-19T22:28:34.175Z",
+  "version": "0.0.474",
+  "buildId": "0.0.474-1797725801993",
+  "builtAt": "2026-12-20T00:16:41.993Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Nuevo en Configuración: Errores del sistema. Cada organización ve las fallas del servidor que le pasaron (cuándo, quién y en qué pantalla) para reportarlas.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Viajes: al generar la carta porte el itinerario ya no se queda vacío (los traspasos seguían en el viaje, solo dejaban de verse).",
+      "module": "logistics",
+      "moduleLabel": "Logística",
+      "requires": [
+        "shippings"
+      ]
     },
     {
-      "scope": "backend",
-      "message": "Avisos de actualización: ya no salen cambios de funciones que tu organización no tiene.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "scope": "frontend",
+      "message": "Ticket: vista previa con importes alineados, PDF con encabezado y pie centrados, Observaciones solo con la nota del vendedor y pie «¡GRACIAS POR SU PREFERENCIA!».",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     }
   ]
 }

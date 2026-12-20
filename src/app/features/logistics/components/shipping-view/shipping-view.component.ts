@@ -185,7 +185,16 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       });
   }
 
-  private applyShipping(shipping: Shipping): void {
+  private applyShipping(incoming: Shipping): void {
+    // Algunas respuestas (p. ej. timbrar carta porte) traen el viaje sin paradas ni traspasos:
+    // se conservan los del viaje en pantalla para que el itinerario no quede vacío.
+    const current = this.shipping();
+    const sameTrip = !!current && current.id === incoming.id;
+    const shipping: Shipping = {
+      ...incoming,
+      stops: incoming.stops ?? (sameTrip ? current!.stops : undefined),
+      transfers: incoming.transfers ?? (sameTrip ? current!.transfers : undefined),
+    };
     const stops = (shipping.stops ?? [])
       .slice()
       .sort((a, b) => (a.stop_sequence ?? 0) - (b.stop_sequence ?? 0))
@@ -997,7 +1006,7 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
       next: (res) => {
         this.stamping.set(false);
         this.applyShipping(res.shipping);
-        this.shippingUpdated.emit(res.shipping);
+        this.shippingUpdated.emit(this.shipping() ?? res.shipping);
         this.toast(
           environment === 'demo' ? 'Carta porte de prueba timbrada' : 'Carta porte timbrada',
           'success',
