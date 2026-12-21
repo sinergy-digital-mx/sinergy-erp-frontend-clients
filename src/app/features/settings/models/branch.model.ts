@@ -30,6 +30,8 @@ export interface Branch {
   latitude?: number | null;
   longitude?: number | null;
   status: number;
+  /** Venta directa en POS (1) o Ventas y Caja (0); solo con el submódulo pos_direct_sale. */
+  pos_direct_sale?: number;
   display_name: string;
   warehouses_count?: number;
   warehouses?: BranchWarehouse[];
@@ -38,6 +40,7 @@ export interface Branch {
 }
 
 export interface CreateBranchDto {
+  pos_direct_sale?: number;
   name: string;
   prefix?: string | null;
   address: string;
@@ -53,6 +56,7 @@ export interface CreateBranchDto {
 }
 
 export interface UpdateBranchDto {
+  pos_direct_sale?: number;
   name?: string;
   prefix?: string | null;
   address?: string;

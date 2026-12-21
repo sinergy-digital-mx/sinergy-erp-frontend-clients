@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { RealtimeService } from '../../services/realtime.service';
 import { ToastService } from '../../services/toast.service';
-import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostBinding, HostListener, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { PwaInstallService } from '../../services/pwa-install.service';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import {
@@ -594,6 +594,11 @@ export class Sidebar implements OnInit, OnDestroy {
   ) {
     this.isCollapsed = this.sidebarService.isCollapsed;
     this.isMobileOpen = this.sidebarService.isMobileOpen;
+    // Al cambiar de sucursal puede cambiar si hay POS Caja (venta directa por sucursal).
+    effect(() => {
+      this.auth_service.sessionTick();
+      untracked(() => this.updateVisibleMenuSections());
+    });
   }
 
   ngOnInit(): void {
@@ -1046,7 +1051,7 @@ export class Sidebar implements OnInit, OnDestroy {
     const canSell = this.auth_service.canPosSell();
     const canCollect = this.auth_service.canPosCollect();
     // Venta directa (submódulo): no hay caja; solo POS Ventas.
-    const directSale = canSell && this.auth_service.hasFeature(SUBMODULES.posDirectSale);
+    const directSale = canSell && this.auth_service.isPosDirectSale();
     const showBothPosApps = !directSale && (posType === 'AMBOS' || (canSell && canCollect));
     const items: MenuItem[] = [];
 

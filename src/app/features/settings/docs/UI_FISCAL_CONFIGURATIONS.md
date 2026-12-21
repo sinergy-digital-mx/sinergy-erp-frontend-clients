@@ -6,6 +6,10 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-21 — «Venta directa (sin caja)» por sucursal
+- En el modal de sucursal sale la sección «Punto de venta» con la casilla «Venta directa (sin caja)», solo si la organización tiene el submódulo Venta directa. Apagada, esa sucursal usa POS Ventas y POS Caja. Se manda `pos_direct_sale` (1/0).
+- Antes la venta directa era para toda la organización; La Góndola necesitaba Las Palmas sin caja y Otay con caja.
+
 ## 2026-12-18 — Pestañas de la razón social ordenadas por secciones
 - Mismas pestañas; por dentro cada una tiene secciones con título. Datos fiscales: «Identidad fiscal» (razón social, RFC, tipo de persona, régimen, CP) y «Serie y estado». Configuraciones: «Impuestos» (IVA, IEPS) e «Inventario» (transferencias a otra razón social, predeterminada). Cotizaciones: «Vigencia» y «Anticipos» (factura de anticipo y anticipos solo desde Punto de venta). Pedido para que no quede todo revuelto.
 

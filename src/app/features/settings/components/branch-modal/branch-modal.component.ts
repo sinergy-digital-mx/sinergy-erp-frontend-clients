@@ -1,4 +1,4 @@
-import { Component, Inject, signal, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
+import { Component, Inject, inject, signal, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -20,6 +20,8 @@ import { describeWarehouseLocationIssue } from '../../utils/warehouse-address.ut
 import { Plus, X } from 'lucide-angular';
 import { LucideAngularModule } from 'lucide-angular';
 import { ToastService } from '../../../../core/services/toast.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { SUBMODULES } from '../../../../core/config/submodules';
 
 @Component({
   selector: 'app-branch-modal',
@@ -62,6 +64,8 @@ export class BranchModalComponent implements OnInit {
   statusSelectConfig: any;
   readonly prefixMaxLength = DOCUMENT_PREFIX_MAX_LENGTH;
   readonly prefixErrorMessage = DOCUMENT_PREFIX_ERROR;
+  /** Submódulo Venta directa prendido: cada sucursal elige venta directa o Ventas y Caja. */
+  readonly directSaleOn = inject(AuthService).hasFeature(SUBMODULES.posDirectSale);
 
   constructor(
     private fb: FormBuilder,
@@ -119,6 +123,7 @@ export class BranchModalComponent implements OnInit {
         this.form.patchValue({
           ...branch,
           name: branch.name ?? branch.code ?? '',
+          pos_direct_sale: branch.pos_direct_sale !== 0,
         });
         this.warehouses.set(branch.warehouses ? [...branch.warehouses] : []);
         this.loading.set(false);
@@ -160,6 +165,7 @@ export class BranchModalComponent implements OnInit {
       latitude: [null as number | null],
       longitude: [null as number | null],
       status: [1],
+      pos_direct_sale: [true],
     });
   }
 
@@ -263,6 +269,7 @@ export class BranchModalComponent implements OnInit {
       longitude: this.normalizeCoords(raw.longitude),
       status: raw.status === 0 || raw.status === '0' ? 0 : 1,
       warehouses: this.buildWarehousesPayload(),
+      ...(this.directSaleOn ? { pos_direct_sale: raw.pos_direct_sale ? 1 : 0 } : {}),
     };
 
     if (this.isNew) {

@@ -8,7 +8,6 @@ import {
   Banknote,
 } from 'lucide-angular';
 import { AuthService } from '../../../../core/services/auth.service';
-import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosOverlayHostDirective } from '../../directives/pos-overlay-host.directive';
 import { PosBranchSessionService } from '../../services/pos-branch-session.service';
 
@@ -40,7 +39,7 @@ export class POSHomeComponent implements AfterViewInit {
   }
 
   private isDirectSale(): boolean {
-    return this.authService.hasFeature(SUBMODULES.posDirectSale);
+    return this.authService.isPosDirectSale();
   }
 
   canSell(): boolean {

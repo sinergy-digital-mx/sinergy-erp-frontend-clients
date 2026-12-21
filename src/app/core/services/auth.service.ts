@@ -1,4 +1,4 @@
-  import { Injectable, inject } from '@angular/core';
+  import { Injectable, inject, signal } from '@angular/core';
   import { HttpClient } from '@angular/common/http';
   import { Observable, BehaviorSubject, of } from 'rxjs';
   import { map, tap } from 'rxjs/operators';
@@ -23,6 +23,8 @@
     private readonly posActiveBranchKey = 'pos_billing_branch_id'
     token: string;
     permissions$ = new BehaviorSubject<Set<string>>(new Set());
+    /** Cambia cada vez que se aplica la sesión (sucursal activa, sucursales asignadas). */
+    readonly sessionTick = signal(0);
 
     /** Skip /auth/refresh briefly after login so refresh doesn't overwrite a fresh token. */
     private freshLoginUntil = 0;
@@ -315,6 +317,18 @@
     /** ¿Está prendido este submódulo para la organización de la sesión? (ver core/config/submodules.ts) */
     hasFeature(code: string): boolean {
       return Array.isArray(this.user_info?.features) && this.user_info.features.includes(code);
+    }
+
+    /**
+     * Venta directa en POS: submódulo pos_direct_sale prendido y la sucursal activa no usa
+     * Ventas y Caja (sucursal sin la bandera = venta directa, como antes).
+     */
+    isPosDirectSale(): boolean {
+      this.sessionTick();
+      if (!this.hasFeature('pos_direct_sale')) return false; // SUBMODULES.posDirectSale
+      const branchId = this.getBillingBranchId();
+      const branch = this.getAssignedBranches().find((row) => row.id === branchId);
+      return branch?.pos_direct_sale !== false;
     }
 
     hasPermission(permission: string): boolean {
@@ -901,6 +915,7 @@
       localStorage.setItem(this.user_profile_key, JSON.stringify(profile));
       this.mergePosProfile(source);
       this.posProfileLoaded = true;
+      this.sessionTick.update((n) => n + 1);
     }
 
     private parseAuthResponse(response: any): {
@@ -1216,6 +1231,10 @@
               row['fiscal_configuration_id'] != null
                 ? String(row['fiscal_configuration_id'])
                 : null,
+            pos_direct_sale:
+              row['pos_direct_sale'] == null
+                ? undefined
+                : !(row['pos_direct_sale'] === false || row['pos_direct_sale'] === 0 || row['pos_direct_sale'] === '0'),
           } as AssignedBranch;
         })
         .filter((item): item is AssignedBranch => item != null);
@@ -1273,6 +1292,8 @@
     display_name?: string;
     is_primary?: boolean;
     fiscal_configuration_id?: string | null;
+    /** false = la sucursal usa Ventas y Caja aunque la organización tenga venta directa. */
+    pos_direct_sale?: boolean;
   }
 
   export interface AssignedWarehouse {

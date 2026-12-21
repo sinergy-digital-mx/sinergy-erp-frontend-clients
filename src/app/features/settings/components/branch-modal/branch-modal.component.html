@@ -80,6 +80,20 @@
             </div>
           </section>
 
+          @if (directSaleOn) {
+            <section class="fd-section">
+              <div>
+                <h3 class="fd-section__title">Punto de venta</h3>
+                <p class="fd-section__sub">Cómo se cobra en esta sucursal.</p>
+              </div>
+              <label class="fd-check">
+                <input type="checkbox" formControlName="pos_direct_sale" />
+                <span class="fd-check__title">Venta directa (sin caja)</span>
+                <span class="fd-check__hint">Registrar venta cobra en efectivo e imprime el ticket. Apágalo para que la sucursal use POS Ventas y POS Caja.</span>
+              </label>
+            </section>
+          }
+
           <section class="fd-section">
             <div>
               <h3 class="fd-section__title">Ubicación</h3>

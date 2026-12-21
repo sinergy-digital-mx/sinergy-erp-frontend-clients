@@ -1,23 +1,17 @@
 {
-  "version": "0.0.474",
-  "buildId": "0.0.474-1797725801993",
-  "builtAt": "2026-12-20T00:16:41.993Z",
+  "version": "0.0.475",
+  "buildId": "0.0.475-1797841245311",
+  "builtAt": "2026-12-21T08:20:45.311Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Viajes: al generar la carta porte el itinerario ya no se queda vacío (los traspasos seguían en el viaje, solo dejaban de verse).",
-      "module": "logistics",
-      "moduleLabel": "Logística",
-      "requires": [
-        "shippings"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Ticket: vista previa con importes alineados, PDF con encabezado y pie centrados, Observaciones solo con la nota del vendedor y pie «¡GRACIAS POR SU PREFERENCIA!».",
+      "message": "Venta directa por sucursal: cada sucursal elige vender sin caja o usar POS Ventas y POS Caja (Configuración → Sucursal → Punto de venta).",
       "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "moduleLabel": "POS Ventas",
+      "requires": [
+        "pos_direct_sale"
+      ]
     }
   ]
 }

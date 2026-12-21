@@ -136,7 +136,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   /** Submódulo Anticipos: sin él, en Ventas solo se ofrece Copiar orden. */
   readonly advancesOn = inject(AuthService).hasFeature(SUBMODULES.advancePayments);
   /** Venta directa: Folios muestra las ventas del día sin buscar y no ofrece cotizaciones. */
-  readonly directSale = inject(AuthService).hasFeature(SUBMODULES.posDirectSale);
+  readonly directSale = inject(AuthService).isPosDirectSale();
   private readonly search$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
   private loadSeq = 0;

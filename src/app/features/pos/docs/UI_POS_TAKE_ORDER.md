@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-21 — Venta directa según la sucursal
+- `AuthService.isPosDirectSale()` = submódulo prendido y la sucursal activa con `pos_direct_sale` (las sucursales sin dato siguen en venta directa). Lo usan el menú (POS Caja), el inicio POS, Folios y `PosStateService.isDirectSale()`.
+- Al cambiar de sucursal se recalcula el menú (`sessionTick`): en Otay aparece POS Caja; en Las Palmas no.
+
 ## 2026-12-19 — Categorías desplazables en computadora
 - La fila de botones de categoría tiene flechas ‹ › cuando hay más categorías hacia ese lado y se mueve con la rueda del mouse. En computadora no había forma de llegar a las ocultas (solo deslizando con el dedo).
 
