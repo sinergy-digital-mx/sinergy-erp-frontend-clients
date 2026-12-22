@@ -1,5 +1,14 @@
 # UI — Actualización de precios
 
+## 2026-12-22 — Costo base, alza/baja y ventana con todas las listas
+
+- Se quita el promedio de C1 y C2 (en verdura el costo cambia mucho entre compras). Columnas de costos: **Vigente**, **Últ. compra** y **Costo base**.
+- **Últ. compra** sale en rojo si va al alza y en verde si va a la baja contra la compra anterior (en el tooltip). Filtros nuevos: **Al alza** y **A la baja**.
+- Clic en el costo base o en un precio abre `components/product-price-editor` bajo esa columna: dice qué producto se edita y trae el costo base y todas las listas visibles, con margen y precio editables. Las listas bloqueadas salen solo de lectura.
+- Al cambiar el base se recalculan las listas con margen; después se ajusta a mano. «Margen: …» regresa al precio del margen.
+- Guarda todo junto con Enter, «Guardar» o al tocar fuera; Esc y «Cancelar» descartan. ↑↓ mueven 1 (Shift 10, Alt 0.10).
+- Se elimina `price-assistant` (slider, sugeridos y fórmula).
+
 ## 2026-12-11 — Asistente de precio (sugeridos, slider y fórmula)
 - Al editar una celda de precio sale un asistente flotante (`components/price-assistant`): precio en vivo con % contra el anterior y margen sobre costo.
 - **Sugeridos**: varios valores a elegir (margen de la lista, anterior, actual, C1/C2/mayor + margen, redondeado y el mismo precio en otras listas). Clic elige, doble clic guarda.

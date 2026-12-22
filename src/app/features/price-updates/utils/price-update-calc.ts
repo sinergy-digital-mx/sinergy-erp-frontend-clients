@@ -55,6 +55,10 @@ export interface ViewRow {
   previousAverageText: string;
   changeText: string;
   changeTone: 'up' | 'down' | 'flat' | 'none';
+  /** Última compra contra la anterior: al alza, a la baja o igual. */
+  trendTone: 'up' | 'down' | 'flat' | 'none';
+  trendText: string;
+  trendLabel: string;
   purchase1Title: string;
   purchase2Title: string;
   hasChanges: boolean;
@@ -69,10 +73,26 @@ const money = new Intl.NumberFormat('es-MX', {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export function meanCost(costs: Array<number | null>): number | null {
-  const values = costs.filter((value): value is number => value != null && Number.isFinite(value));
-  if (!values.length) return null;
-  return round4(values.reduce((sum, value) => sum + value, 0) / values.length);
+/** Costo base sin captura: el de la versión vigente o, si no hay, la última compra (igual que el backend). */
+export function automaticBaseCost(
+  previousBase: number | null,
+  lastCost: number | null,
+  priorCost: number | null,
+): number | null {
+  return previousBase ?? lastCost ?? priorCost;
+}
+
+/** Última compra contra la anterior. */
+export function costTrend(
+  last: number | null,
+  prior: number | null,
+): Pick<ViewRow, 'trendTone' | 'trendText' | 'trendLabel'> {
+  if (last == null) return { trendTone: 'none', trendText: '', trendLabel: 'Sin compras recibidas' };
+  if (prior == null || prior <= 0) return { trendTone: 'none', trendText: '', trendLabel: 'Sin compra anterior' };
+  if (Math.abs(last - prior) <= 0.0001) return { trendTone: 'flat', trendText: '', trendLabel: 'Sin cambio' };
+  const up = last > prior;
+  const text = `${up ? '▲ +' : '▼ '}${(((last - prior) / prior) * 100).toFixed(1)}%`;
+  return { trendTone: up ? 'up' : 'down', trendText: text, trendLabel: `${text} · ${up ? 'Al alza' : 'A la baja'}` };
 }
 
 export function priceFromMargin(
@@ -142,6 +162,9 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     previousAverageText: '',
     changeText: '',
     changeTone: 'none',
+    trendTone: 'none',
+    trendText: '',
+    trendLabel: '',
     purchase1Title: purchaseTitle(row.purchase_1, 'Última compra recibida, en unidad base'),
     purchase2Title: purchaseTitle(row.purchase_2, 'Compra anterior, en unidad base'),
     hasChanges: false,
@@ -211,6 +234,7 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
 
   return {
     ...row,
+    ...costTrend(row.cost1, row.cost2),
     changePct: pct,
     cost1Text: formatMoney(row.cost1),
     cost2Text: formatMoney(row.cost2),

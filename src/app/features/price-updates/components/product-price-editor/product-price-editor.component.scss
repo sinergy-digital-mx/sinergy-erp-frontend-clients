@@ -1,0 +1,387 @@
+// Ventana de edición del producto: sale bajo (o sobre) la columna que se tocó.
+.ppe {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: 600px;
+  max-width: calc(100vw - 16px);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  // Flecha hacia la columna.
+  &::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: var(--caret, 50%);
+    width: 10px;
+    height: 10px;
+    border: 1px solid #e5e7eb;
+    border-right: 0;
+    border-bottom: 0;
+    background: #f8fafc;
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  &--above {
+    transform: translateY(-100%);
+
+    &::before {
+      top: auto;
+      bottom: -6px;
+      background: #fff;
+      transform: translateX(-50%) rotate(225deg);
+    }
+  }
+
+  input {
+    width: 100%;
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    background: #fff;
+    color: #0f172a;
+    font: inherit;
+    font-weight: 600;
+    text-align: right;
+
+    &:focus {
+      border-color: #2563eb;
+      outline: 2px solid #dbeafe;
+    }
+
+    &:disabled {
+      border-color: transparent;
+      background: transparent;
+      color: #64748b;
+    }
+
+    &::placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+  }
+
+  b[data-tone='up'] {
+    color: #e11d48;
+  }
+
+  b[data-tone='down'] {
+    color: #047857;
+  }
+}
+
+.ppe__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef2f6;
+  border-radius: 12px 12px 0 0;
+  background: #f8fafc;
+}
+
+.ppe__title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+
+  strong {
+    font-size: 15px;
+  }
+}
+
+.ppe__kicker {
+  flex-basis: 100%;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ppe__code {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ppe__close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: #e5e7eb;
+  }
+}
+
+.ppe__body {
+  min-height: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.ppe__cost {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ppe__base {
+  display: grid;
+  gap: 4px;
+
+  > span {
+    font-weight: 600;
+
+    small {
+      color: #64748b;
+      font-weight: 500;
+    }
+  }
+
+  input {
+    height: 38px;
+    border-color: #93c5fd;
+    background: #eff6ff;
+    font-size: 17px;
+  }
+}
+
+.ppe__purchase {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  &[data-tone='up'] {
+    background: #fff1f2;
+
+    .ppe__trend {
+      color: #be123c;
+    }
+  }
+
+  &[data-tone='down'] {
+    background: #ecfdf5;
+
+    .ppe__trend {
+      color: #047857;
+    }
+  }
+}
+
+.ppe__trend {
+  flex-basis: 100%;
+  color: #475569;
+  font-weight: 700;
+}
+
+.ppe__prior {
+  color: #64748b;
+}
+
+.ppe__use {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    color: #94a3b8;
+    text-decoration: none;
+    cursor: default;
+  }
+}
+
+.ppe__lists {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 4px;
+    border-top: 1px solid #f1f5f9;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    border-top: 0;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  tbody th {
+    width: 120px;
+    max-width: 120px;
+    padding-top: 6px;
+
+    small {
+      display: block;
+      overflow: hidden;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .is-locked {
+    background: #fafafa;
+
+    th i {
+      color: #94a3b8;
+      font-size: 10px;
+    }
+  }
+}
+
+.ppe__margin {
+  width: 76px;
+}
+
+.ppe__price label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  span {
+    flex-shrink: 0;
+    max-width: 64px;
+    overflow: hidden;
+    color: #64748b;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  input {
+    flex: 1;
+    min-width: 72px;
+  }
+}
+
+.ppe__hint {
+  display: block;
+  margin-top: 1px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: right;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1d4ed8;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.ppe__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid #eef2f6;
+}
+
+.ppe__note,
+.ppe__error {
+  flex: 1;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ppe__error {
+  color: #be123c;
+  font-weight: 600;
+}
+
+// Celular: hoja inferior.
+@media (max-width: 767px) {
+  .ppe {
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0 !important;
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh !important;
+    border-radius: 14px 14px 0 0;
+    transform: none;
+
+    &::before {
+      display: none;
+    }
+
+    input {
+      height: 40px;
+      font-size: 16px;
+    }
+  }
+
+  .ppe__cost {
+    grid-template-columns: 1fr;
+  }
+
+  .ppe__lists {
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    tbody th,
+    tbody td {
+      width: auto;
+      max-width: none;
+      border: 0;
+    }
+  }
+
+  .ppe__margin::before {
+    content: 'Margen %';
+    color: #64748b;
+    font-size: 11px;
+  }
+}

@@ -25,7 +25,12 @@ import { ListAddEvent, ListSaveEvent } from '../../components/list-picker/list-p
 import { ToastService } from '../../../../core/services/toast.service';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog.component';
 import { ListPickerComponent } from '../../components/list-picker/list-picker.component';
-import { PriceAssistantComponent } from '../../components/price-assistant/price-assistant.component';
+import {
+  EditorAnchor,
+  EditorFocus,
+  ProductPriceChanges,
+  ProductPriceEditorComponent,
+} from '../../components/product-price-editor/product-price-editor.component';
 import { PublishDialogComponent } from '../../components/publish-dialog/publish-dialog.component';
 import { VersionSendsPanelComponent } from '../../components/version-sends-panel/version-sends-panel.component';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
@@ -35,8 +40,8 @@ import {
   ViewRow,
   ViewSlot,
   applyMarginPrices,
+  automaticBaseCost,
   editorValue,
-  meanCost,
   parseAmount,
   refreshView,
   toView,
@@ -44,14 +49,12 @@ import {
 } from '../../utils/price-update-calc';
 import { VERSION_STATUS } from '../../utils/version-status';
 
-type CostField = 'c1' | 'c2' | 'pc';
 type Tab = 'prices' | 'sends';
 type Confirm = 'discard' | 'margins' | null;
 
+/** Última compra en edición dentro de la celda. */
 interface EditState {
   productId: string;
-  field: CostField | 'price';
-  slotKey?: string;
   initial: string;
 }
 
@@ -59,7 +62,9 @@ const VISIBLE_KEY = 'pu.visibleLists';
 
 const FILTER_LABELS: Record<SheetFilter, string> = {
   all: 'Todos',
-  cost_changed: 'Costo cambió',
+  cost_changed: 'Costo base cambió',
+  cost_up: 'Al alza',
+  cost_down: 'A la baja',
   price_changed: 'Precio cambió',
   no_purchase: 'Sin compra',
   no_price: 'Sin precio',
@@ -70,7 +75,7 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   selector: 'app-price-list-version-page',
   standalone: true,
   imports: [
-    PriceAssistantComponent,
+    ProductPriceEditorComponent,
     PageHeaderComponent,
     StatStripComponent,
     FilterChipsComponent,
@@ -94,17 +99,12 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly filter = signal<SheetFilter>('all');
   readonly tab = signal<Tab>('prices');
   readonly editing = signal<EditState | null>(null);
-  /** Precio en edición (lo mueven la celda y el asistente). */
-  readonly priceDraft = signal<number | null>(null);
-  readonly assistAnchor = signal<{ top: number; left: number; above: boolean } | null>(null);
-  /** Celda de precio en edición: fila, unidad y lista para el asistente. */
-  readonly assist = computed(() => {
-    const edit = this.editing();
-    if (!edit || edit.field !== 'price' || !edit.slotKey) return null;
-    const row = this.rows().find((item) => item.id === edit.productId);
-    const slot = row?.slots.find((item) => item.key === edit.slotKey);
-    const list = slot ? this.lists().find((item) => item.id === slot.listId) : undefined;
-    return row && slot && list ? { row, slot, list } : null;
+  /** Ventana de edición: producto abierto y campo que recibe el foco. */
+  readonly productEdit = signal<{ productId: string; focus: EditorFocus } | null>(null);
+  readonly editorAnchor = signal<EditorAnchor | null>(null);
+  readonly editorRow = computed(() => {
+    const id = this.productEdit()?.productId;
+    return id ? (this.rows().find((row) => row.id === id) ?? null) : null;
   });
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly visibleIds = signal<ReadonlySet<string>>(new Set());
@@ -137,26 +137,38 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     return this.editableLists().filter((list) => !visible.has(list.id)).length;
   });
 
+  /** Listas ocultas que también se recalculan al cambiar el costo base. */
+  readonly hiddenMargin = computed(() => {
+    const visible = new Set(this.visibleLists().map((list) => list.id));
+    return this.marginTargets().filter((list) => !visible.has(list.id)).length;
+  });
+
   readonly stats = computed<StatStripItem[]>(() => {
     const stats = this.detail()?.stats;
     if (!stats) return [];
     return [
       { key: 'all', label: 'Productos', count: stats.products, meta: `${this.lists().length} listas en la versión` },
       {
-        key: 'cost_changed',
-        label: 'Costo cambió',
-        count: stats.cost_changed,
-        meta: 'PC distinto al de la vigente',
-        tone: stats.cost_changed ? 'late' : 'default',
+        key: 'cost_up',
+        label: 'Al alza',
+        count: stats.cost_up,
+        meta: 'Contra la compra anterior',
+        tone: stats.cost_up ? 'late' : 'default',
+      },
+      {
+        key: 'cost_down',
+        label: 'A la baja',
+        count: stats.cost_down,
+        meta: 'Contra la compra anterior',
+        tone: stats.cost_down ? 'good' : 'default',
       },
       {
         key: 'price_changed',
         label: 'Precio cambió',
         count: stats.price_changed,
         meta: `${this.version()?.changed_prices ?? 0} precios en total`,
-        tone: stats.price_changed ? 'good' : 'default',
       },
-      { key: 'no_purchase', label: 'Sin compra', count: stats.no_purchase, meta: 'Sin C1 ni C2' },
+      { key: 'no_purchase', label: 'Sin compra', count: stats.no_purchase, meta: 'Sin compras recibidas' },
       { key: 'no_price', label: 'Sin precio', count: stats.no_price, meta: 'Sin precio en ninguna lista' },
     ];
   });
@@ -473,103 +485,92 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     return this.canEdit && this.isDraft();
   }
 
-  isEditingCost(productId: string, field: CostField): boolean {
-    const edit = this.editing();
-    return edit?.productId === productId && edit.field === field;
+  isEditingCost(productId: string): boolean {
+    return this.editing()?.productId === productId;
   }
 
-  isEditingPrice(productId: string, slotKey: string): boolean {
-    const edit = this.editing();
-    return edit?.productId === productId && edit.field === 'price' && edit.slotKey === slotKey;
-  }
-
-  beginCost(row: ViewRow, field: CostField): void {
+  beginCost(row: ViewRow): void {
     if (!this.canEditCells() || this.isSaving(row.id)) return;
-    const value = field === 'c1' ? row.cost1 : field === 'c2' ? row.cost2 : row.average;
-    this.editing.set({ productId: row.id, field, initial: editorValue(value) });
+    this.editing.set({ productId: row.id, initial: editorValue(row.cost1) });
     this.focusEditor();
   }
 
-  beginPrice(row: ViewRow, slot: ViewSlot): void {
-    if (!this.canEditCells() || !slot.editable || !slot.uomId || this.isSaving(row.id)) return;
-    this.editing.set({
-      productId: row.id,
-      field: 'price',
-      slotKey: slot.key,
-      initial: editorValue(slot.price ?? slot.calculated ?? slot.current),
-    });
-    this.priceDraft.set(slot.price ?? slot.calculated ?? slot.current);
-    this.focusEditor(true);
+  /** Abre la ventana del producto en la celda tocada (costo base o una lista). */
+  openEditor(row: ViewRow, focus: EditorFocus): void {
+    if (!this.canEditCells() || this.isSaving(row.id)) return;
+    this.productEdit.set({ productId: row.id, focus });
+    this.placeEditor();
   }
 
-  priceDraftText(): string {
-    return editorValue(this.priceDraft());
+  closeEditor(): void {
+    this.productEdit.set(null);
+    this.editorAnchor.set(null);
   }
 
-  onPriceInput(raw: string): void {
-    const parsed = parseAmount(raw);
-    if (parsed !== 'invalid') this.priceDraft.set(parsed);
-  }
-
-  /** Al salir de la celda guarda, salvo que el foco pase al asistente. */
-  onPriceBlur(row: ViewRow, slot: ViewSlot, event: FocusEvent): void {
-    const next = event.relatedTarget as HTMLElement | null;
-    if (next?.closest('app-price-assistant')) return;
-    this.commitPrice(row, slot, (event.target as HTMLInputElement).value);
-  }
-
-  /** Flechas: ↑↓ suben o bajan 1 (Shift 10, Alt 0.10). */
-  onPriceKey(event: KeyboardEvent): void {
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      event.preventDefault();
-      const step = event.shiftKey ? 10 : event.altKey ? 0.1 : 1;
-      const base = this.priceDraft() ?? 0;
-      const next = Math.max(Math.round((base + (event.key === 'ArrowUp' ? step : -step)) * 100) / 100, 0);
-      this.priceDraft.set(next);
-      return;
+  onEditorSave(row: ViewRow, changes: ProductPriceChanges): void {
+    this.closeEditor();
+    let next: ViewRow = row;
+    if (changes.average_cost !== undefined) {
+      const average = changes.average_cost ?? automaticBaseCost(row.previousAverage, row.cost1, row.cost2);
+      next = this.withBase(row, average, changes.average_cost != null);
     }
-    this.onEditorKey(event);
+    const prices = [...next.prices];
+    for (const change of changes.prices) {
+      const index = prices.findIndex(
+        (item) => item.price_list_id === change.price_list_id && item.product_uom_id === change.product_uom_id,
+      );
+      if (index >= 0) prices[index] = { ...prices[index], price: change.price };
+      else prices.push({ ...change, previous_price: null });
+    }
+    this.replaceRow(refreshView({ ...next, prices }, this.visibleLists()));
+    this.saveRow(
+      row.id,
+      {
+        ...(changes.average_cost !== undefined ? { average_cost: changes.average_cost } : {}),
+        ...(changes.prices.length ? { prices: changes.prices } : {}),
+      },
+      row,
+    );
   }
 
-  onAssistPreview(value: number): void {
-    this.priceDraft.set(value);
+  /** Cambia el costo base; solo si es distinto se recalculan las listas con margen (igual que el backend). */
+  private withBase(row: ViewRow, average: number | null, averageManual: boolean): ViewRow {
+    const next: ViewRow = { ...row, average, averageManual };
+    const changed = average != null && (row.average == null || Math.abs(average - row.average) > 0.0001);
+    return changed ? applyMarginPrices(next, this.editableLists()) : next;
   }
 
-  onAssistApply(value: number): void {
-    const current = this.assist();
-    if (current) this.commitPrice(current.row, current.slot, String(value));
-  }
-
-  onAssistLeave(): void {
-    const current = this.assist();
-    if (current) this.commitPrice(current.row, current.slot, this.priceDraftText());
-  }
-
-  onAssistCancel(): void {
-    this.editing.set(null);
-    this.assistAnchor.set(null);
-  }
-
-  /** Recoloca el asistente si la tabla o la ventana se mueven. */
+  /** Recoloca la ventana si la tabla o la pantalla se mueven. */
   @HostListener('window:resize')
   onViewportMove(): void {
-    if (this.assist()) this.placeAssistant();
+    if (this.productEdit()) this.placeEditor();
   }
 
   private readonly onScrollCapture = () => this.onViewportMove();
 
-  private placeAssistant(): void {
-    const editors = Array.from(document.querySelectorAll<HTMLInputElement>('.pv-editor'));
-    const editor = editors.find((item) => item.offsetParent !== null) ?? editors[0];
-    if (!editor) {
-      this.assistAnchor.set(null);
-      return;
-    }
-    const rect = editor.getBoundingClientRect();
-    const width = Math.min(360, window.innerWidth - 16);
-    const left = Math.min(Math.max(rect.right - width, 8), window.innerWidth - width - 8);
-    const above = window.innerHeight - rect.bottom < 430 && rect.top > 430;
-    this.assistAnchor.set({ top: above ? rect.top - 6 : rect.bottom + 6, left, above });
+  private placeEditor(): void {
+    const edit = this.productEdit();
+    if (!edit) return;
+    // La tabla y las tarjetas existen a la vez; solo una está visible.
+    const cell = Array.from(document.querySelectorAll<HTMLElement>(`[data-edit-row="${edit.productId}"]`)).find(
+      (item) => item.dataset['editField'] === edit.focus && item.offsetParent !== null,
+    );
+    if (!cell) return;
+    // Se ancla a la celda completa para no tapar las otras unidades del renglón.
+    const rect = (cell.closest('td') ?? cell).getBoundingClientRect();
+    const width = Math.min(600, window.innerWidth - 16);
+    const center = rect.left + rect.width / 2;
+    const left = Math.min(Math.max(center - width / 2, 8), window.innerWidth - width - 8);
+    const spaceBelow = window.innerHeight - rect.bottom - 18;
+    const spaceAbove = rect.top - 18;
+    const above = spaceBelow < 460 && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(Math.max(above ? spaceAbove : spaceBelow, 300), 620, window.innerHeight - 16);
+    // Con la celda fuera de la vista, la ventana se queda dentro de la pantalla.
+    const top = above
+      ? Math.min(Math.max(rect.top - 10, maxHeight + 8), window.innerHeight - 8)
+      : Math.max(Math.min(rect.bottom + 10, window.innerHeight - maxHeight - 8), 8);
+    const caret = Math.min(Math.max(center - left, 18), width - 18);
+    this.editorAnchor.set({ top, left, above, maxHeight, caret });
   }
 
   onEditorKey(event: KeyboardEvent): void {
@@ -586,9 +587,10 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  commitCost(row: ViewRow, field: CostField, raw: string): void {
+  /** Corrige a mano la última compra. Solo mueve el costo base si nadie lo ha capturado. */
+  commitCost(row: ViewRow, raw: string): void {
     const edit = this.editing();
-    if (this.skipCommit || !edit || edit.productId !== row.id || edit.field !== field) {
+    if (this.skipCommit || edit?.productId !== row.id) {
       this.skipCommit = false;
       return;
     }
@@ -598,54 +600,12 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       this.toast.show('Escribe un costo válido', 'error');
       return;
     }
-    if (field === 'c1' && parsed === row.cost1) return;
-    if (field === 'c2' && parsed === row.cost2) return;
-    if (field === 'pc' && parsed === row.average) return;
+    if (parsed === row.cost1) return;
 
-    const cost1 = field === 'c1' ? parsed : row.cost1;
-    const cost2 = field === 'c2' ? parsed : row.cost2;
-    // PC vacío = regresa al promedio de C1 y C2.
-    const averageManual = field === 'pc' ? parsed != null : row.averageManual;
-    const average =
-      field === 'pc' ? (parsed ?? meanCost([cost1, cost2])) : averageManual ? row.average : meanCost([cost1, cost2]);
-
-    const previous = row;
-    let next: ViewRow = { ...row, cost1, cost2, average, averageManual };
-    next = applyMarginPrices(next, this.editableLists());
+    const average = row.averageManual ? row.average : automaticBaseCost(row.previousAverage, parsed, row.cost2);
+    const next = this.withBase({ ...row, cost1: parsed }, average, row.averageManual);
     this.replaceRow(refreshView(next, this.visibleLists()));
-
-    const body =
-      field === 'c1' ? { cost_1: parsed } : field === 'c2' ? { cost_2: parsed } : { average_cost: parsed };
-    this.saveRow(row.id, body, previous);
-  }
-
-  commitPrice(row: ViewRow, slot: ViewSlot, raw: string): void {
-    const edit = this.editing();
-    if (this.skipCommit || !edit || edit.slotKey !== slot.key || !slot.uomId) {
-      this.skipCommit = false;
-      return;
-    }
-    this.editing.set(null);
-    const parsed = parseAmount(raw);
-    if (parsed === 'invalid' || parsed == null) {
-      this.toast.show('Escribe un precio válido', 'error');
-      return;
-    }
-    if (slot.price != null && parsed === slot.price) return;
-
-    const previous = row;
-    const prices = row.prices.map((price) =>
-      price.price_list_id === slot.listId && price.product_uom_id === slot.uomId ? { ...price, price: parsed } : price,
-    );
-    if (!prices.some((price) => price.price_list_id === slot.listId && price.product_uom_id === slot.uomId)) {
-      prices.push({ price_list_id: slot.listId, product_uom_id: slot.uomId, price: parsed, previous_price: null });
-    }
-    this.replaceRow(refreshView({ ...row, prices }, this.visibleLists()));
-    this.saveRow(
-      row.id,
-      { prices: [{ price_list_id: slot.listId, product_uom_id: slot.uomId, price: parsed }] },
-      previous,
-    );
+    this.saveRow(row.id, { cost_1: parsed }, row);
   }
 
   /** Lista cuyo nombre se ve en el encabezado (toque en iPad o clic). */
@@ -708,6 +668,11 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.productMenu.set(null);
   }
 
+  trendTitle(row: ViewRow): string {
+    const prior = row.cost2 == null ? '' : ` · Compra anterior ${row.cost2Text} (${row.purchase2Title})`;
+    return `${row.trendLabel} · ${row.purchase1Title}${prior}`;
+  }
+
   slotTitle(slot: ViewSlot): string {
     const parts = [slot.uomTitle];
     if (slot.price == null && slot.current != null) parts.push(`Precio actual del catálogo: ${slot.currentText}. Esta versión aún no lo cambia`);
@@ -743,6 +708,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   private loadSheet(): void {
     this.sheetLoading.set(true);
     this.editing.set(null);
+    this.closeEditor();
     this.api
       .sheet(this.versionId, { page: this.page(), limit: this.limit(), search: this.search(), filter: this.filter() })
       .subscribe({
@@ -827,10 +793,9 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   }
 
   /** Enfoca el editor visible (la tabla y las tarjetas existen a la vez; una está oculta). */
-  private focusEditor(withAssistant = false): void {
+  private focusEditor(): void {
     afterNextRender(
       () => {
-        if (withAssistant) this.placeAssistant();
         const editors = Array.from(document.querySelectorAll<HTMLInputElement>('.pv-editor'));
         const editor = editors.find((item) => item.offsetParent !== null) ?? editors[0];
         editor?.focus();

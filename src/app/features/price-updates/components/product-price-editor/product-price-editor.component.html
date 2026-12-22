@@ -1,0 +1,125 @@
+<div
+  class="ppe"
+  role="dialog"
+  [attr.aria-label]="'Editando ' + row().name"
+  [class.ppe--above]="anchor()?.above"
+  [style.top.px]="anchor()?.top"
+  [style.left.px]="anchor()?.left"
+  [style.max-height.px]="anchor()?.maxHeight"
+  [style.--caret.px]="anchor()?.caret"
+  (keydown)="onKey($event)">
+  <header class="ppe__head">
+    <div class="ppe__title">
+      <span class="ppe__kicker">Editando producto</span>
+      <strong>{{ row().name }}</strong>
+      <span class="ppe__code">{{ row().code }} · {{ row().baseLabel }}</span>
+    </div>
+    <button type="button" class="ppe__close" aria-label="Cerrar sin guardar" (click)="closed.emit()">×</button>
+  </header>
+
+  <div class="ppe__body">
+    <section class="ppe__cost">
+      <label class="ppe__base">
+        <span>Costo base <small>por {{ row().baseLabel }}</small></span>
+        <input
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          data-field="base"
+          [placeholder]="money(automaticBase())"
+          [value]="baseText()"
+          (input)="setBase($any($event.target).value)"
+          (keydown)="onBaseKey($event)" />
+        <small class="ppe__hint">
+          Vigente {{ money(row().previousAverage) }}
+          @if (baseDelta(); as d) { <b [attr.data-tone]="d.tone">{{ d.text }}</b> }
+        </small>
+      </label>
+
+      <div class="ppe__purchase" [attr.data-tone]="row().trendTone">
+        <span class="ppe__trend">{{ row().trendLabel }}</span>
+        @if (row().cost1 != null) {
+          <span class="ppe__last">Última compra <b>{{ row().cost1Text }}</b></span>
+          @if (row().cost2 != null) {
+            <span class="ppe__prior">Anterior {{ row().cost2Text }}</span>
+          }
+          <button type="button" class="ppe__use" [disabled]="base() === row().cost1" (click)="setBase('' + row().cost1)">Usar como base</button>
+        }
+      </div>
+    </section>
+
+    <table class="ppe__lists">
+      <thead>
+        <tr>
+          <th scope="col">Lista</th>
+          <th scope="col">Margen %</th>
+          <th scope="col" [attr.colspan]="row().uoms.length || 1">Precio</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (group of groups(); track group.list.id) {
+          <tr [class.is-locked]="!group.list.editable">
+            <th scope="row">
+              <b>
+                @if (!group.list.editable) { <i class="fi fi-rr-lock" aria-hidden="true"></i> }
+                {{ group.list.label }}
+              </b>
+              @if (group.list.label !== group.list.name) { <small [title]="group.list.name">{{ group.list.name }}</small> }
+            </th>
+            <td class="ppe__margin">
+              <input
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                [attr.aria-label]="'Margen de ' + group.list.name"
+                [title]="group.list.margin_percent == null ? 'La lista no tiene margen fijo' : 'Margen de la lista: ' + group.list.margin_percent + '%'"
+                [disabled]="!group.list.editable || base() == null || !group.slots.length"
+                [value]="marginText(group)"
+                (input)="setMargin(group, $any($event.target).value)"
+                (blur)="marginEdit.set(null)" />
+            </td>
+            @for (slot of group.slots; track slot.key) {
+              <td class="ppe__price">
+                <label>
+                  <span>{{ slot.uomName }}</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.data-field]="slot.key"
+                    [attr.aria-label]="group.list.name + ', ' + slot.uomName"
+                    [disabled]="!group.list.editable"
+                    [placeholder]="placeholder(slot)"
+                    [value]="priceTexts()[slot.key]"
+                    (input)="setPrice(slot, $any($event.target).value)"
+                    (keydown)="onPriceKey($event, slot)" />
+                </label>
+                <small class="ppe__hint">
+                  {{ slot.previous != null ? 'Vigente ' + money(slot.previous) : slot.current != null ? 'Actual ' + slot.currentText : 'Sin precio' }}
+                  @if (priceDelta(slot); as d) { <b [attr.data-tone]="d.tone">{{ d.text }}</b> }
+                  @if (group.list.editable && suggested(group.list, slot); as price) {
+                    <button type="button" title="Usar el precio que da el margen de la lista" (click)="usePrice(slot, price)">Margen: {{ money(price) }}</button>
+                  }
+                </small>
+              </td>
+            } @empty {
+              <td class="ppe__hint">Sin unidad</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="ppe__foot">
+    @if (error()) {
+      <span class="ppe__error" role="alert">{{ error() }}</span>
+    } @else if (baseChanged() && hiddenLists()) {
+      <span class="ppe__note">También se {{ hiddenLists() === 1 ? 'recalcula 1 lista oculta' : 'recalculan ' + hiddenLists() + ' listas ocultas' }} con margen.</span>
+    } @else {
+      <span class="ppe__note">Tocar fuera también guarda.</span>
+    }
+    <button type="button" class="lp-btn" (click)="closed.emit()">Cancelar</button>
+    <button type="button" class="lp-btn lp-btn--primary" (click)="submit()">Guardar</button>
+  </footer>
+</div>

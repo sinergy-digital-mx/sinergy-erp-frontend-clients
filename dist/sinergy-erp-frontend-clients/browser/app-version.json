@@ -1,14 +1,35 @@
 {
-  "version": "0.0.476",
-  "buildId": "0.0.476-1797900478216",
-  "builtAt": "2026-12-22T00:47:58.216Z",
+  "version": "0.0.477",
+  "buildId": "0.0.477-1797974258171",
+  "builtAt": "2026-12-22T21:17:38.171Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Al buscar cliente en Punto de venta ya aparece también por teléfono, correo o RFC.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "message": "Actualización de precio: el costo base se captura a mano y sobre él se aplica el margen de cada lista; ya no se usa el promedio de compras.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Actualización de precio: la última compra se marca al alza o a la baja contra la compra anterior, con filtros para ver solo esos productos.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Actualización de precio: al dar clic en un precio o en el costo base se abre una ventana del producto para editar todas las listas visibles a la vez.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
     }
   ]
 }

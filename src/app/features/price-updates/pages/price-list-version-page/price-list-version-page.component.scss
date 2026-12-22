@@ -217,7 +217,7 @@ $head-1: 1.6rem;
 }
 
 // ---------- Hoja (escritorio) -------------------------------------------------
-/* Hoja densa: producto angosto, 4 costos y UNA columna por lista con sus unidades apiladas.
+/* Hoja densa: producto angosto, 3 costos y UNA columna por lista con sus unidades apiladas.
    Con 7 listas cabe desde 1280px. Todo tiene hover. */
 $hover: #eef4ff;
 $row-hover: #f8fafc;
@@ -378,6 +378,8 @@ tr.has-changes .product {
   min-width: 4.6rem;
 }
 
+.cost-head.trend,
+.cost.trend,
 .cost-head.pc,
 .cost.pc {
   width: 5.4rem;
@@ -405,6 +407,39 @@ tr.has-changes .product {
 
 tbody tr:hover .cost {
   background: #f4f7fb !important;
+}
+
+// Última compra: rojo al alza, verde a la baja.
+.trend[data-tone='up'] {
+  background: #fff1f2 !important;
+
+  .trend-value,
+  .trend-delta {
+    color: #be123c;
+  }
+}
+
+.trend[data-tone='down'] {
+  background: #ecfdf5 !important;
+
+  .trend-value,
+  .trend-delta {
+    color: #047857;
+  }
+}
+
+.trend-value {
+  font-weight: 600;
+}
+
+.trend-delta {
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+// Producto abierto en la ventana de edición.
+.pv-grid tbody tr.is-open > * {
+  box-shadow: inset 0 1px 0 #2563eb, inset 0 -1px 0 #2563eb;
 }
 
 .pc-lock {
@@ -746,17 +781,6 @@ tbody tr:hover td.price:not(.is-locked) {
   outline: none;
 }
 
-.pv-editor--line {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  height: 1.3rem !important;
-  margin: 0;
-  padding: 0 0.3rem !important;
-  background: transparent;
-  box-shadow: none;
-}
-
 .empty {
   display: block;
   color: #e2e8f0;
@@ -1006,7 +1030,7 @@ tbody tr:hover td.price:not(.is-locked) {
 
 .pv-card__costs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   border-radius: 8px;
   background: #f8fafc;
   overflow: hidden;

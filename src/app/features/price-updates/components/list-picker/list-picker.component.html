@@ -67,7 +67,7 @@
               <span>Margen %</span>
               <input type="text" inputmode="decimal" placeholder="Sin margen" [value]="editMargin()" (input)="editMargin.set($any($event.target).value)" (keydown.enter)="saveEdit(list)">
             </label>
-            <small class="lpk-hint">Margen sobre el costo promedio (PC). Vacío = sin margen. Se guarda en la lista y aplica a las siguientes semanas.</small>
+            <small class="lpk-hint">Margen sobre el costo base. Vacío = sin margen. Se guarda en la lista y aplica a las siguientes semanas.</small>
             @if (formError()) { <small class="lpk-error">{{ formError() }}</small> }
             <div class="lpk-form__actions">
               <button type="button" class="lpk-btn" (click)="cancelForms()" [disabled]="formBusy()">Cancelar</button>

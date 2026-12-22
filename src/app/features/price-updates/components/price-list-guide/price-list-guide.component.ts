@@ -28,15 +28,15 @@ export class PriceListGuideComponent {
       n: 3,
       icon: 'fi-rr-chart-line-up',
       title: 'Revisa los costos',
-      text: 'Por producto ves el costo de la versión vigente, C1 (última compra), C2 (la anterior) y PC (promedio). La columna Δ marca cuánto subió o bajó el costo. Usa el filtro "Costo cambió" para revisar solo lo que se movió.',
+      text: 'Por producto ves el costo base vigente, la última compra y el costo base del borrador. La última compra sale en rojo si va al alza y en verde si va a la baja contra la compra anterior. Usa los filtros "Al alza" y "A la baja" para revisar solo lo que se movió.',
       tip: '"Actualizar costos" vuelve a leer las compras recibidas y agrega productos nuevos.',
     },
     {
       n: 4,
       icon: 'fi-rr-calculator',
       title: 'Ajusta los precios',
-      text: 'Al cambiar C1, C2 o PC se recalculan solas las listas con margen que estás modificando. También puedes escribir un precio a mano: queda marcado con un punto. "Aplicar márgenes" recalcula todo el borrador de un jalón.',
-      tip: 'El precio vigente se ve tachado debajo cuando cambia, con flecha de subida o bajada.',
+      text: 'Da clic en el costo base o en un precio: se abre la ventana del producto con todas las listas visibles. Escribe el costo base y las listas con margen se calculan solas; después ajusta el precio o el margen de cada una y guarda todo junto.',
+      tip: 'Un precio distinto al del margen queda marcado con un punto. "Aplicar márgenes" recalcula todo el borrador.',
     },
     {
       n: 5,
@@ -55,11 +55,9 @@ export class PriceListGuideComponent {
   ];
 
   readonly columns = [
-    { code: 'Vigente', text: 'PC con el que se armó la versión que hoy está en uso.' },
-    { code: 'C1', text: 'Costo de la última orden de compra Recibida, en la unidad base.' },
-    { code: 'C2', text: 'Costo de la compra anterior.' },
-    { code: 'PC', text: 'Promedio de C1 y C2. Si lo escribes a mano queda fijo (ícono de candado) y "Actualizar costos" no lo toca.' },
-    { code: 'Δ', text: 'Cambio del PC contra el costo vigente. Rojo sube, verde baja.' },
+    { code: 'Vigente', text: 'Costo base con el que se armó la versión que hoy está en uso.' },
+    { code: 'Últ. compra', text: 'Costo de la última orden de compra Recibida, en la unidad base, y su cambio contra la compra anterior.' },
+    { code: 'Costo base', text: 'El valor sobre el que se aplica el margen. Lo escribes tú (ícono de candado); si no, sale el vigente o la última compra.' },
     { code: 'L1, L2…', text: 'Una columna por lista, con la unidad base y la siguiente. Abajo, tachado, el precio vigente si cambió.' },
   ];
 

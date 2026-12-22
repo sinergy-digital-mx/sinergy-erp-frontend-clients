@@ -2,7 +2,7 @@
 
 export type VersionStatus = 'draft' | 'published' | 'superseded';
 export type VersionDisplayStatus = 'draft' | 'active' | 'expired' | 'superseded';
-export type SheetFilter = 'all' | 'cost_changed' | 'price_changed' | 'no_purchase' | 'no_price';
+export type SheetFilter = 'all' | 'cost_changed' | 'cost_up' | 'cost_down' | 'price_changed' | 'no_purchase' | 'no_price';
 
 export interface VersionSummary {
   id: string;
@@ -63,6 +63,8 @@ export interface VersionList {
 export interface VersionStats {
   products: number;
   cost_changed: number;
+  cost_up: number;
+  cost_down: number;
   price_changed: number;
   no_purchase: number;
   no_price: number;
