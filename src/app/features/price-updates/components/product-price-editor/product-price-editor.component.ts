@@ -27,6 +27,7 @@ export interface EditorAnchor {
   left: number;
   above: boolean;
   maxHeight: number;
+  width: number;
   /** Posición de la flecha dentro de la ventana, apuntando a la columna. */
   caret: number;
 }

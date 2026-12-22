@@ -1,5 +1,11 @@
 # UI — Actualización de precios
 
+## 2026-12-22 — Ventana del producto más compacta
+
+- Costo base y compras a la izquierda; a la derecha una línea por lista, sin scroll. Inputs de 26px: llevan `capture-control` porque el estilo general de `styles.scss` los agrandaba.
+- Se quita «Vigente» bajo cada precio. El precio anterior sale tachado con su % solo si cambió. En la hoja la columna se llama **Base ant.**
+- Sin compras se muestra solo una nota corta, sin recuadro.
+
 ## 2026-12-22 — Costo base, alza/baja y ventana con todas las listas
 
 - Se quita el promedio de C1 y C2 (en verdura el costo cambia mucho entre compras). Columnas de costos: **Vigente**, **Últ. compra** y **Costo base**.

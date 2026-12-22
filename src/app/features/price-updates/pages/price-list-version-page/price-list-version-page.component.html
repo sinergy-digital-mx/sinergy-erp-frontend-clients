@@ -161,9 +161,9 @@
                 }
               </tr>
               <tr class="sub-head">
-                <th class="cost-head first" title="Costo base de la versión vigente">Vigente</th>
+                <th class="cost-head first" title="Costo base de la última versión publicada">Base ant.</th>
                 <th class="cost-head trend" title="Última compra recibida y su cambio contra la compra anterior">Últ. compra</th>
-                <th class="cost-head pc" title="Costo sobre el que se aplica el margen de cada lista · cambio contra el vigente">Costo base</th>
+                <th class="cost-head pc" title="Costo sobre el que se aplica el margen de cada lista · cambio contra el anterior">Costo base</th>
               </tr>
             </thead>
             <tbody>
@@ -245,7 +245,7 @@
               </header>
 
               <div class="pv-card__costs">
-                <div><span>Vigente</span><b>{{ row.previousAverageText }}</b></div>
+                <div><span>Base ant.</span><b>{{ row.previousAverageText }}</b></div>
                 <div class="trend" [attr.data-tone]="row.trendTone">
                   <span>Últ. compra</span>
                   @if (isEditingCost(row.id)) {

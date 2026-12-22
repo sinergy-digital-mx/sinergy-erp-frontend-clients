@@ -55,7 +55,7 @@ export class PriceListGuideComponent {
   ];
 
   readonly columns = [
-    { code: 'Vigente', text: 'Costo base con el que se armó la versión que hoy está en uso.' },
+    { code: 'Base ant.', text: 'Costo base de la última versión publicada.' },
     { code: 'Últ. compra', text: 'Costo de la última orden de compra Recibida, en la unidad base, y su cambio contra la compra anterior.' },
     { code: 'Costo base', text: 'El valor sobre el que se aplica el margen. Lo escribes tú (ícono de candado); si no, sale el vigente o la última compra.' },
     { code: 'L1, L2…', text: 'Una columna por lista, con la unidad base y la siguiente. Abajo, tachado, el precio vigente si cambió.' },

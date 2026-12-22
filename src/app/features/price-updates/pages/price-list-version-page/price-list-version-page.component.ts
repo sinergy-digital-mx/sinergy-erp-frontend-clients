@@ -558,19 +558,21 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     if (!cell) return;
     // Se ancla a la celda completa para no tapar las otras unidades del renglón.
     const rect = (cell.closest('td') ?? cell).getBoundingClientRect();
-    const width = Math.min(600, window.innerWidth - 16);
+    // Una unidad o dos: cada una lleva precio y cambio.
+    const uoms = this.editorRow()?.uoms.length ?? 1;
+    const width = Math.min(uoms > 1 ? 780 : 580, window.innerWidth - 16);
     const center = rect.left + rect.width / 2;
     const left = Math.min(Math.max(center - width / 2, 8), window.innerWidth - width - 8);
     const spaceBelow = window.innerHeight - rect.bottom - 18;
     const spaceAbove = rect.top - 18;
-    const above = spaceBelow < 460 && spaceAbove > spaceBelow;
+    const above = spaceBelow < 380 && spaceAbove > spaceBelow;
     const maxHeight = Math.min(Math.max(above ? spaceAbove : spaceBelow, 300), 620, window.innerHeight - 16);
     // Con la celda fuera de la vista, la ventana se queda dentro de la pantalla.
     const top = above
       ? Math.min(Math.max(rect.top - 10, maxHeight + 8), window.innerHeight - 8)
       : Math.max(Math.min(rect.bottom + 10, window.innerHeight - maxHeight - 8), 8);
     const caret = Math.min(Math.max(center - left, 18), width - 18);
-    this.editorAnchor.set({ top, left, above, maxHeight, caret });
+    this.editorAnchor.set({ top, left, above, maxHeight, width, caret });
   }
 
   onEditorKey(event: KeyboardEvent): void {
@@ -676,7 +678,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   slotTitle(slot: ViewSlot): string {
     const parts = [slot.uomTitle];
     if (slot.price == null && slot.current != null) parts.push(`Precio actual del catálogo: ${slot.currentText}. Esta versión aún no lo cambia`);
-    if (slot.changed) parts.push(`Vigente: ${slot.previousText}`);
+    if (slot.changed) parts.push(`Antes: ${slot.previousText}`);
     if (slot.manual) parts.push(`Capturado a mano · por margen sería ${slot.calculated?.toFixed(2)}`);
     if (this.isDraft() && !slot.editable) parts.push('Lista bloqueada en este borrador');
     return parts.join(' · ');

@@ -1,30 +1,12 @@
 {
-  "version": "0.0.477",
-  "buildId": "0.0.477-1797974258171",
-  "builtAt": "2026-12-22T21:17:38.171Z",
+  "version": "0.0.478",
+  "buildId": "0.0.478-1797976652348",
+  "builtAt": "2026-12-22T21:57:32.348Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio: el costo base se captura a mano y sobre él se aplica el margen de cada lista; ya no se usa el promedio de compras.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Actualización de precio: la última compra se marca al alza o a la baja contra la compra anterior, con filtros para ver solo esos productos.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Actualización de precio: al dar clic en un precio o en el costo base se abre una ventana del producto para editar todas las listas visibles a la vez.",
+      "message": "Actualización de precio: la ventana para editar un producto es más compacta, muestra todas las listas en una línea cada una y ya no usa scroll.",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
