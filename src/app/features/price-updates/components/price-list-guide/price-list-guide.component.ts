@@ -35,7 +35,7 @@ export class PriceListGuideComponent {
       n: 4,
       icon: 'fi-rr-calculator',
       title: 'Ajusta los precios',
-      text: 'Da clic en el costo base o en un precio: se abre la ventana del producto con todas las listas visibles. Escribe el costo base y las listas con margen se calculan solas; después ajusta el precio o el margen de cada una y guarda todo junto.',
+      text: 'Da clic en el costo base o en un precio: se abre la ventana del producto con todas las listas visibles. Escribe el costo como te lo da compras (por caja, docena o kilo) y los precios se calculan con el margen del producto en cada lista; después ajusta el precio o el margen de cada una y guarda todo junto.',
       tip: 'Un precio distinto al del margen queda marcado con un punto. "Aplicar márgenes" recalcula todo el borrador.',
     },
     {
@@ -57,7 +57,7 @@ export class PriceListGuideComponent {
   readonly columns = [
     { code: 'Base ant.', text: 'Costo base de la última versión publicada.' },
     { code: 'Últ. compra', text: 'Costo de la última orden de compra Recibida, en la unidad base, y su cambio contra la compra anterior.' },
-    { code: 'Costo base', text: 'El valor sobre el que se aplica el margen. Lo escribes tú (ícono de candado); si no, sale el vigente o la última compra.' },
+    { code: 'Costo base', text: 'El valor sobre el que se aplica el margen, por caja, docena o kilo. Lo escribes tú (ícono de candado); si no, sale el vigente o la última compra.' },
     { code: 'L1, L2…', text: 'Una columna por lista, con la unidad base y la siguiente. Abajo, tachado, el precio vigente si cambió.' },
   ];
 

@@ -58,6 +58,8 @@ export interface VersionList {
   editable: boolean;
   price_count: number;
   changed_count: number;
+  /** Productos con margen propio en esta lista (o que copian el precio de otra). */
+  product_margins?: number;
 }
 
 export interface VersionStats {
@@ -103,6 +105,39 @@ export interface PurchaseRef {
   purchased_at: string;
 }
 
+/** Cómo se calcula el precio de un producto (si no hay regla: margen de la lista sobre la unidad base). */
+export interface ProductPriceRule {
+  /** Presentación del costo ("caja") y cuántas unidades base trae (9.4). */
+  cost_unit: string | null;
+  cost_divisor: number;
+  rounding: 'none' | 'unit' | 'cost_unit';
+  /** Margen propio por lista. */
+  margins: Record<string, number>;
+  /** Listas que copian el precio de otra. */
+  mirrors: Record<string, string>;
+  /** Producto del que sale el precio (el kilo sale de la caja). */
+  source: {
+    product_id: string;
+    name: string;
+    code: string;
+    operation: 'divide' | 'multiply' | 'add';
+    value: number;
+  } | null;
+}
+
+/** Cambios de un producto en el borrador; se guardan juntos. */
+export interface ProductPriceChanges {
+  /** Costo base. `null` = automático; ausente = sin cambio. */
+  average_cost?: number | null;
+  cost_1?: number | null;
+  note?: string | null;
+  cost_unit?: string | null;
+  cost_divisor?: number;
+  source_value?: number;
+  margins?: Array<{ price_list_id: string; margin_percent: number | null }>;
+  prices?: Array<{ price_list_id: string; product_uom_id: string; price: number }>;
+}
+
 export interface VersionRow {
   id: string;
   sku: string;
@@ -118,6 +153,11 @@ export interface VersionRow {
   /** Precio actual del catálogo por lista y unidad (lo que hoy se vende). */
   current_prices?: { price_list_id: string; product_uom_id: string; price: number }[];
   cost_change_pct: number | null;
+  /** Aviso de compras de la semana. */
+  note?: string | null;
+  rule?: ProductPriceRule | null;
+  /** Productos cuyo precio sale de este. */
+  dependents?: Array<{ id: string; name: string; code: string }>;
   purchase_1: PurchaseRef | null;
   purchase_2: PurchaseRef | null;
   prices: VersionPrice[];

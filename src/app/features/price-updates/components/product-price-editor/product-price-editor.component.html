@@ -20,18 +20,37 @@
     <!-- Izquierda: costo base y última compra -->
     <section class="ppe__cost">
       <label class="ppe__base">
-        <span>Costo base <small>por {{ row().baseLabel }}</small></span>
+        <span>Costo base <small>por {{ unitText().trim() || row().baseLabel }}</small></span>
         <input
           type="text"
           class="capture-control"
           inputmode="decimal"
           autocomplete="off"
           data-field="base"
+          [disabled]="!!source()"
           [placeholder]="automaticBase() == null ? '0.00' : money(automaticBase())"
           [value]="baseText()"
           (input)="setBase($any($event.target).value)"
           (keydown)="onBaseKey($event)" />
       </label>
+      @if (source(); as from) {
+        <label class="ppe__line" [title]="from.name + ' · ' + from.code">
+          <span>Sale de {{ from.code }} {{ from.operation === 'divide' ? '÷' : from.operation === 'multiply' ? '×' : '+ $' }}</span>
+          <input type="text" class="capture-control" inputmode="decimal" autocomplete="off" aria-label="Valor de la operación"
+            [value]="sourceText()" (input)="setSource($any($event.target).value)" />
+        </label>
+      } @else if (presentationOpen()) {
+        <div class="ppe__line">
+          <input type="text" class="capture-control is-text" autocomplete="off" maxlength="40" placeholder="caja" aria-label="Presentación del costo"
+            [value]="unitText()" (input)="unitText.set($any($event.target).value)" />
+          <span>de</span>
+          <input type="text" class="capture-control" inputmode="decimal" autocomplete="off" [attr.aria-label]="'Cuánto trae, en ' + row().baseLabel"
+            [value]="divisorText()" (input)="setDivisor($any($event.target).value)" />
+          <span>{{ row().baseLabel }}</span>
+        </div>
+      } @else if (!row().dependents.length) {
+        <button type="button" class="ppe__use" (click)="presentationOpen.set(true)">Capturar por caja o docena</button>
+      }
       @if (baseDelta(); as d) {
         <span class="ppe__before">Antes {{ money(row().previousAverage) }} <b [attr.data-tone]="d.tone">{{ d.text }}</b></span>
       }
@@ -52,12 +71,17 @@
         @if (row().trendText) {
           <span class="ppe__trend" [attr.data-tone]="row().trendTone">{{ row().trendLabel }}</span>
         }
-        @if (base() !== row().cost1) {
-          <button type="button" class="ppe__use" (click)="setBase('' + row().cost1)">Usar última compra</button>
+        @if (!source() && base() !== lastPurchase()) {
+          <button type="button" class="ppe__use" (click)="setBase('' + lastPurchase())">Usar última compra</button>
         }
       } @else {
         <span class="ppe__before">Aún no hay compras de este producto.</span>
       }
+      <label class="ppe__base ppe__memo">
+        <span>Nota de compras</span>
+        <input type="text" class="capture-control is-text" autocomplete="off" maxlength="160" placeholder="Posible incremento"
+          [value]="noteText()" (input)="noteText.set($any($event.target).value)" />
+      </label>
     </section>
 
     <!-- Derecha: una línea por lista -->
@@ -78,6 +102,7 @@
             <th scope="row" [title]="group.list.name">
               @if (!group.list.editable) { <i class="fi fi-rr-lock" aria-hidden="true"></i> }
               {{ group.list.name }}
+              @if (mirrorOf(group.list); as origin) { <small>= {{ origin.label }}</small> }
             </th>
             <td class="ppe__margin">
               <input
@@ -87,8 +112,8 @@
                 autocomplete="off"
                 placeholder="—"
                 [attr.aria-label]="'Margen de ' + group.list.name"
-                [title]="group.list.margin_percent == null ? 'La lista no tiene margen fijo' : 'Margen de la lista: ' + group.list.margin_percent + '%'"
-                [disabled]="!group.list.editable || base() == null || !group.slots.length"
+                [title]="marginTitle(group.list)"
+                [disabled]="!group.list.editable || !!source() || !!mirrorOf(group.list) || base() == null || !group.slots.length"
                 [value]="marginText(group)"
                 (input)="setMargin(group, $any($event.target).value)"
                 (blur)="marginEdit.set(null)" />
@@ -131,6 +156,8 @@
   <footer class="ppe__foot">
     @if (error()) {
       <span class="ppe__error" role="alert">{{ error() }}</span>
+    } @else if (row().dependents.length) {
+      <span class="ppe__note">También cambia {{ dependentsText() }}.</span>
     } @else if (baseChanged() && hiddenLists()) {
       <span class="ppe__note">También se {{ hiddenLists() === 1 ? 'recalcula 1 lista oculta' : 'recalculan ' + hiddenLists() + ' listas ocultas' }} con margen.</span>
     } @else {

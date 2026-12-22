@@ -1,5 +1,17 @@
 # UI — Actualización de precios
 
+## 2026-12-22 — Precio como en el Excel de Listas Generales
+
+- El costo se captura **por la presentación de compras** (caja, docena, saco) y se indica cuánto trae: «caja de 24 Mazo». En la hoja sale «por caja» bajo el costo base.
+- **Margen por producto y lista.** Escribir el margen en la ventana lo guarda para ese producto; el encabezado de la lista dice «Por producto».
+- El precio se redondea: de 5 en 5 desde $100, a peso desde $10 y a 50 centavos abajo de eso. Primero se redondea la caja y después se divide.
+- **Producto ligado a otro**: el kilo sale de la caja (÷ 9.4), el kilo de albahaca de la libra (× 2.2), la cebolla pelada de la cebolla (+ $6). Su costo no se captura; el número sí se puede cambiar.
+- **Lista que copia a otra**: sale «= L5» junto al nombre y toma ese precio.
+- **Nota de compras** por producto y versión («Posible incremento», «300/350»). Se ve en amarillo bajo el nombre.
+- En un precio se puede escribir una división: `485/24`.
+- **Al alza** y **A la baja** comparan el costo base con el anterior; si no cambió, la última compra contra la previa.
+- Las ligas entre productos y las listas que copian se cargan por datos; la pantalla aún no permite crearlas.
+
 ## 2026-12-22 — Ventana del producto más compacta
 
 - Costo base y compras a la izquierda; a la derecha una línea por lista, sin scroll. Inputs de 26px: llevan `capture-control` porque el estilo general de `styles.scss` los agrandaba.

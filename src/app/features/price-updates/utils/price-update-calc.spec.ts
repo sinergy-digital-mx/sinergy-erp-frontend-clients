@@ -1,4 +1,4 @@
-import { automaticBaseCost, costTrend } from './price-update-calc';
+import { automaticBaseCost, commercialRound, costTrend, parseAmount, priceFromCost } from './price-update-calc';
 
 describe('price update calc', () => {
   it('uses the published base cost, then the last purchase', () => {
@@ -12,5 +12,19 @@ describe('price update calc', () => {
     expect(costTrend(900, 500)).toMatchObject({ trendTone: 'up', trendText: '▲ +80.0%' });
     expect(costTrend(500, 500).trendTone).toBe('flat');
     expect(costTrend(500, null).trendTone).toBe('none');
+  });
+
+  it('prices like the Excel: box, dozen and pieces per box', () => {
+    expect(priceFromCost(280, 32, { cost_divisor: 1, rounding: 'cost_unit' })).toBe(370);
+    expect(priceFromCost(150, 40, { cost_divisor: 12, rounding: 'unit' })).toBe(18);
+    expect(priceFromCost(350, 35, { cost_divisor: 24, rounding: 'cost_unit' })).toBe(19.7917);
+    expect(priceFromCost(20, 15, null, 12, 1)).toBe(276);
+    expect(commercialRound(202.5)).toBe(205);
+  });
+
+  it('accepts a division as in Excel', () => {
+    expect(parseAmount('375/9.4')).toBe(39.8936);
+    expect(parseAmount('375/0')).toBe('invalid');
+    expect(parseAmount('$1,250.50')).toBe(1250.5);
   });
 });

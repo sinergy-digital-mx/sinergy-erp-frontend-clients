@@ -139,7 +139,7 @@
             <thead>
               <tr>
                 <th class="sticky product-head" rowspan="2">Producto</th>
-                <th class="cost-group" colspan="3">Costos <small>unidad base</small></th>
+                <th class="cost-group" colspan="3">Costos</th>
                 @for (list of visibleLists(); track list.id) {
                   <th class="pv-lh" rowspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable"
                     [class.is-tip-open]="openListTip() === list.id" [attr.aria-label]="listTip(list)">
@@ -151,7 +151,7 @@
                         }
                         {{ list.label }}
                       </span>
-                      <small>{{ list.margin_percent == null ? 'Sin margen' : '+' + list.margin_percent + '%' }}</small>
+                      <small>{{ list.margin_percent == null ? marginText(list) : '+' + list.margin_percent + '%' }}</small>
                     </button>
                     <span class="pv-lh__tip" role="tooltip">
                       <b>{{ list.name }}</b>
@@ -172,6 +172,7 @@
                   <th class="sticky product" scope="row" [title]="row.name + ' · ' + row.code + (row.isActive ? '' : ' · Inactivo')">
                     <button type="button" class="name name-btn" title="Opciones del producto" (click)="openProductMenu($event, row)">{{ row.name }}</button>
                     <span class="meta">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · <span class="inactive">Inactivo</span> }</span>
+                    @if (row.note) { <span class="note" [title]="'Nota de compras: ' + row.note">{{ row.note }}</span> }
                   </th>
                   @if (row.previousAverage != null) {
                     <td class="cost prev" title="Costo base de la versión vigente">{{ row.previousAverageText }}</td>
@@ -196,6 +197,7 @@
                         @if (row.averageManual) { <i class="fi fi-rr-lock pc-lock" aria-hidden="true"></i> }
                         {{ row.averageText }}
                       </span>
+                      @if (row.rule?.cost_unit) { <span class="pc-unit">por {{ row.costUnit }}</span> }
                       @if (row.changeTone !== 'none') {
                         <span class="pc-delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
                       }
@@ -240,6 +242,7 @@
                 <div>
                   <span class="pv-card__code">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · Inactivo }</span>
                   <b class="pv-card__name">{{ row.name }}</b>
+                  @if (row.note) { <span class="note">{{ row.note }}</span> }
                 </div>
                 <span class="pv-card__delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
               </header>
@@ -348,7 +351,7 @@
 @if (confirm() === 'margins') {
   <app-pu-confirm-dialog
     title="Aplicar márgenes a todo el borrador"
-    message="Se recalcula el precio de todos los productos con costo (todas las páginas): costo base × factor de la unidad × (1 + margen)."
+    message="Se recalcula el precio de todos los productos con costo (todas las páginas): costo base × (1 + margen del producto o de la lista)."
     [detail]="marginsDetail()"
     confirmLabel="Aplicar márgenes"
     [busy]="busy() === 'margins'"
@@ -374,6 +377,7 @@
         [lists]="visibleLists()"
         [focusKey]="edit.focus"
         [anchor]="editorAnchor()"
+        [allLists]="lists()"
         [hiddenLists]="hiddenMargin()"
         (save)="onEditorSave(row, $event)"
         (closed)="closeEditor()"></app-product-price-editor>

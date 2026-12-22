@@ -1,6 +1,6 @@
-/** Cálculos de la hoja de una versión. Misma fórmula de margen que el backend (price-update.util.ts). */
+/** Cálculos de la hoja de una versión. Mismas fórmulas que el backend (price-update.util.ts y price-rule.util.ts). */
 
-import { PurchaseRef, VersionList, VersionPrice, VersionRow, VersionUom } from '../models/price-list-version.model';
+import { ProductPriceRule, PurchaseRef, VersionList, VersionPrice, VersionRow, VersionUom } from '../models/price-list-version.model';
 
 export interface ViewSlot {
   key: string;
@@ -47,6 +47,11 @@ export interface ViewRow {
   cost2: number | null;
   average: number | null;
   averageManual: boolean;
+  note: string;
+  rule: ProductPriceRule | null;
+  dependents: Array<{ id: string; name: string; code: string }>;
+  /** Unidad en la que se captura el costo base: "caja" o la unidad base. */
+  costUnit: string;
   previousAverage: number | null;
   changePct: number | null;
   cost1Text: string;
@@ -95,15 +100,44 @@ export function costTrend(
   return { trendTone: up ? 'up' : 'down', trendText: text, trendLabel: `${text} · ${up ? 'Al alza' : 'A la baja'}` };
 }
 
-export function priceFromMargin(
-  averageCost: number,
+/** Redondeo de mostrador: de 5 en 5 desde $100, a peso desde $10 y a 50 centavos abajo de eso. */
+export function commercialRound(value: number): number {
+  const step = value >= 100 ? 5 : value >= 10 ? 1 : 0.5;
+  // Quita el ruido binario (202.49999999999997) antes de decidir hacia dónde redondear.
+  return round4(Math.round(Number((value / step).toFixed(6))) * step);
+}
+
+/** Presentación del costo y redondeo de un producto. */
+export type CostRule = Pick<ProductPriceRule, 'cost_divisor' | 'rounding'>;
+
+/** Precio de una unidad a partir del costo de la presentación (caja) y el margen. */
+export function priceFromCost(
+  cost: number,
   marginPercent: number,
-  uomFactor: number,
-  baseFactor: number,
+  rule: CostRule | null,
+  uomFactor = 1,
+  baseFactor = 1,
 ): number {
-  const base = baseFactor > 0 ? baseFactor : 1;
-  const factor = (uomFactor > 0 ? uomFactor : 1) / base;
-  return round4(averageCost * factor * (1 + marginPercent / 100));
+  const factor = (uomFactor > 0 ? uomFactor : 1) / (baseFactor > 0 ? baseFactor : 1);
+  const divisor = rule && rule.cost_divisor > 0 ? rule.cost_divisor : 1;
+  const presentation = cost * (1 + marginPercent / 100);
+  if (rule?.rounding === 'cost_unit') return round4((commercialRound(presentation) / divisor) * factor);
+  const price = (presentation / divisor) * factor;
+  return rule?.rounding === 'unit' ? commercialRound(price) : round4(price);
+}
+
+/** Margen de un producto en una lista: el propio (o el de la lista que copia) y, si no hay, el de la lista. */
+export function productMargin(rule: ProductPriceRule | null, list: VersionList): number | null {
+  const mirrored = rule?.mirrors[list.id];
+  if (mirrored) return rule?.margins[mirrored] ?? null;
+  return rule?.margins[list.id] ?? list.margin_percent;
+}
+
+/** Costo base automático en la presentación del costo (las compras vienen por unidad base). */
+export function rowAutomaticBase(row: ViewRow, lastCost: number | null = row.cost1): number | null {
+  const divisor = row.rule?.cost_divisor ?? 1;
+  const scale = (value: number | null) => (value == null ? null : round4(value * divisor));
+  return automaticBaseCost(row.previousAverage, scale(lastCost), scale(row.cost2));
 }
 
 export function formatMoney(value: number | null): string {
@@ -120,6 +154,9 @@ export function parseAmount(raw: string): number | null | 'invalid' {
   const text = raw.trim().replace(/\s/g, '').replace(/^\$/, '');
   if (!text) return null;
   const normalized = text.includes('.') ? text.replace(/,/g, '') : text.replace(',', '.');
+  // Como en Excel: "485/24" es el precio de la caja entre sus piezas.
+  const division = /^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/.exec(normalized);
+  if (division) return Number(division[2]) > 0 ? round4(Number(division[1]) / Number(division[2])) : 'invalid';
   if (!/^\d+(\.\d+)?$/.test(normalized)) return 'invalid';
   return round4(Number(normalized));
 }
@@ -154,6 +191,10 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     cost2: row.cost_2,
     average: row.average_cost,
     averageManual: row.average_is_manual,
+    note: row.note ?? '',
+    rule: row.rule ?? null,
+    dependents: row.dependents ?? [],
+    costUnit: row.rule?.cost_unit || (row.uoms[0]?.name ?? 'unidad'),
     previousAverage: row.previous_average_cost,
     changePct: row.cost_change_pct,
     cost1Text: '',
@@ -179,14 +220,16 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
   const baseFactor = row.uoms[0]?.factor ?? 1;
   const slots: ViewSlot[] = [];
   for (const list of lists) {
+    // El que sale de otro producto no se calcula por margen.
+    const margin = row.rule?.source ? null : productMargin(row.rule, list);
     for (let index = 0; index < 2; index += 1) {
       const uom = row.uoms[index] ?? null;
       const saved = uom
         ? row.prices.find((price) => price.price_list_id === list.id && price.product_uom_id === uom.id)
         : undefined;
       const calculated =
-        uom && row.average != null && list.margin_percent != null
-          ? priceFromMargin(row.average, list.margin_percent, uom.factor, baseFactor)
+        uom && row.average != null && margin != null
+          ? priceFromCost(row.average, margin, row.rule, uom.factor, baseFactor)
           : null;
       const price = saved ? saved.price : null;
       const previous = saved ? saved.previous_price : null;
@@ -255,13 +298,14 @@ export function refreshView(row: ViewRow, lists: VersionList[]): ViewRow {
 
 /** Recalcula en pantalla las listas editables con margen (optimista, igual que el backend). */
 export function applyMarginPrices(row: ViewRow, editableLists: VersionList[]): ViewRow {
-  if (row.average == null || row.uoms.length === 0) return row;
+  if (row.average == null || row.uoms.length === 0 || row.rule?.source) return row;
   const baseFactor = row.uoms[0]?.factor ?? 1;
   const prices = [...row.prices];
   for (const list of editableLists) {
-    if (list.margin_percent == null) continue;
+    const margin = productMargin(row.rule, list);
+    if (margin == null) continue;
     for (const uom of row.uoms) {
-      const price = priceFromMargin(row.average, list.margin_percent, uom.factor, baseFactor);
+      const price = priceFromCost(row.average, margin, row.rule, uom.factor, baseFactor);
       const index = prices.findIndex(
         (item) => item.price_list_id === list.id && item.product_uom_id === uom.id,
       );

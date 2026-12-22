@@ -123,7 +123,7 @@
 
 .ppe__body {
   display: grid;
-  grid-template-columns: 170px 1fr;
+  grid-template-columns: 190px 1fr;
   min-height: 0;
   // Solo con muchísimas listas o una pantalla muy baja.
   overflow-y: auto;
@@ -157,6 +157,37 @@
     height: 30px;
     border-color: #93c5fd;
     font-size: 14px;
+  }
+}
+
+// Presentación del costo: "caja de 9.4 Kilo".
+.ppe__line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #475569;
+  font-size: 11px;
+  white-space: nowrap;
+
+  input {
+    flex: 1 1 46px;
+    width: 46px;
+    min-width: 0;
+  }
+}
+
+.ppe .is-text {
+  font-weight: 500;
+  text-align: left;
+}
+
+.ppe__memo {
+  margin-top: auto;
+
+  input {
+    height: 26px;
+    border-color: #d1d5db;
+    font-size: 12px;
   }
 }
 
@@ -252,6 +283,12 @@
 
   tbody tr:hover {
     background: #f8fafc;
+  }
+
+  tbody th small {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 500;
   }
 
   .is-locked th {

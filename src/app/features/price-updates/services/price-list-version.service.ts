@@ -11,6 +11,7 @@ import {
   VersionListResponse,
   VersionRow,
   VersionSheet,
+  ProductPriceChanges,
 } from '../models/price-list-version.model';
 
 @Injectable({ providedIn: 'root' })
@@ -67,12 +68,7 @@ export class PriceListVersionService {
   updateRow(
     id: string,
     productId: string,
-    body: {
-      cost_1?: number | null;
-      cost_2?: number | null;
-      average_cost?: number | null;
-      prices?: Array<{ price_list_id: string; product_uom_id: string; price: number }>;
-    },
+    body: ProductPriceChanges,
   ): Observable<VersionRow> {
     return this.http.patch<VersionRow>(`${this.api}/${id}/products/${productId}`, body);
   }

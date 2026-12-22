@@ -28,22 +28,21 @@ import { ListPickerComponent } from '../../components/list-picker/list-picker.co
 import {
   EditorAnchor,
   EditorFocus,
-  ProductPriceChanges,
   ProductPriceEditorComponent,
 } from '../../components/product-price-editor/product-price-editor.component';
 import { PublishDialogComponent } from '../../components/publish-dialog/publish-dialog.component';
 import { VersionSendsPanelComponent } from '../../components/version-sends-panel/version-sends-panel.component';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
-import { SheetFilter, VersionDetail, VersionList } from '../../models/price-list-version.model';
+import { ProductPriceChanges, SheetFilter, VersionDetail, VersionList } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
 import {
   ViewRow,
   ViewSlot,
   applyMarginPrices,
-  automaticBaseCost,
   editorValue,
   parseAmount,
   refreshView,
+  rowAutomaticBase,
   toView,
   validityText,
 } from '../../utils/price-update-calc';
@@ -130,7 +129,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     return shown.length ? shown : this.lists();
   });
   readonly editableLists = computed(() => this.lists().filter((list) => list.editable));
-  readonly marginTargets = computed(() => this.editableLists().filter((list) => list.margin_percent != null));
+  readonly marginTargets = computed(() => this.editableLists().filter((list) => list.margin_percent != null || !!list.product_margins));
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit())));
   readonly hiddenEditable = computed(() => {
     const visible = new Set(this.visibleLists().map((list) => list.id));
@@ -152,14 +151,14 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
         key: 'cost_up',
         label: 'Al alza',
         count: stats.cost_up,
-        meta: 'Contra la compra anterior',
+        meta: 'Contra el costo anterior',
         tone: stats.cost_up ? 'late' : 'default',
       },
       {
         key: 'cost_down',
         label: 'A la baja',
         count: stats.cost_down,
-        meta: 'Contra la compra anterior',
+        meta: 'Contra el costo anterior',
         tone: stats.cost_down ? 'good' : 'default',
       },
       {
@@ -419,7 +418,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   marginsDetail(): string {
     const labels = this.marginTargets()
-      .map((list) => `${list.label} (${Number(list.margin_percent)}%)`)
+      .map((list) => `${list.label} (${this.marginText(list).toLowerCase()})`)
       .join(', ');
     return `Listas: ${labels}. Los precios capturados a mano en esas listas se reemplazan.`;
   }
@@ -511,11 +510,12 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.closeEditor();
     let next: ViewRow = row;
     if (changes.average_cost !== undefined) {
-      const average = changes.average_cost ?? automaticBaseCost(row.previousAverage, row.cost1, row.cost2);
+      const average = changes.average_cost ?? rowAutomaticBase(row);
       next = this.withBase(row, average, changes.average_cost != null);
     }
+    if (changes.note !== undefined) next = { ...next, note: changes.note ?? '' };
     const prices = [...next.prices];
-    for (const change of changes.prices) {
+    for (const change of changes.prices ?? []) {
       const index = prices.findIndex(
         (item) => item.price_list_id === change.price_list_id && item.product_uom_id === change.product_uom_id,
       );
@@ -523,14 +523,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       else prices.push({ ...change, previous_price: null });
     }
     this.replaceRow(refreshView({ ...next, prices }, this.visibleLists()));
-    this.saveRow(
-      row.id,
-      {
-        ...(changes.average_cost !== undefined ? { average_cost: changes.average_cost } : {}),
-        ...(changes.prices.length ? { prices: changes.prices } : {}),
-      },
-      row,
-    );
+    this.saveRow(row.id, changes, row);
   }
 
   /** Cambia el costo base; solo si es distinto se recalculan las listas con margen (igual que el backend). */
@@ -604,7 +597,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     }
     if (parsed === row.cost1) return;
 
-    const average = row.averageManual ? row.average : automaticBaseCost(row.previousAverage, parsed, row.cost2);
+    const average = row.averageManual ? row.average : rowAutomaticBase(row, parsed);
     const next = this.withBase({ ...row, cost1: parsed }, average, row.averageManual);
     this.replaceRow(refreshView(next, this.visibleLists()));
     this.saveRow(row.id, { cost_1: parsed }, row);
@@ -624,13 +617,14 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   }
 
   listTip(list: VersionList): string {
-    const margin = list.margin_percent == null ? 'Sin margen' : `Margen ${Number(list.margin_percent)}%`;
+    const margin = this.marginText(list) === 'Sin margen' ? 'Sin margen' : `Margen ${this.marginText(list).toLowerCase()}`;
     const state = this.isDraft() ? (list.editable ? 'Se modifica en este borrador' : 'Bloqueada en este borrador') : '';
     return [list.name, margin, state].filter(Boolean).join(' · ');
   }
 
   marginText(list: VersionList): string {
-    return list.margin_percent == null ? 'Sin margen' : `${Number(list.margin_percent)}%`;
+    if (list.margin_percent == null) return list.product_margins ? 'Por producto' : 'Sin margen';
+    return `${Number(list.margin_percent)}%`;
   }
 
   validity(): string {
@@ -728,6 +722,27 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Vuelve a leer la página sin cerrar la ventana abierta ni mostrar carga. */
+  private reloadRows(): void {
+    const page = this.page();
+    this.api
+      .sheet(this.versionId, { page, limit: this.limit(), search: this.search(), filter: this.filter() })
+      .subscribe({
+        next: (sheet) => {
+          if (!this.alive || this.page() !== page) return;
+          const fresh = new Map(sheet.data.map((row) => [row.id, row]));
+          const busy = this.savingIds();
+          const open = this.productEdit()?.productId;
+          this.rows.update((rows) =>
+            rows.map((row) => {
+              const next = fresh.get(row.id);
+              return next && !busy.has(row.id) && row.id !== open ? toView(next, this.visibleLists()) : row;
+            }),
+          );
+        },
+      });
+  }
+
   /** Recarga solo los conteos (después de guardar celdas). */
   private refreshStats(): void {
     this.api.detail(this.versionId).subscribe({
@@ -771,6 +786,8 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
         this.markSaving(productId, false);
         this.replaceRow(toView(saved, this.visibleLists()));
         this.refreshStats();
+        // El precio de otros productos sale de este: se vuelven a leer.
+        if (saved.dependents?.length) this.reloadRows();
       },
       error: (err) => {
         if (!this.alive) return;
