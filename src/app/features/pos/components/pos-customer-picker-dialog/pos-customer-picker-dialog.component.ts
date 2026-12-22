@@ -50,11 +50,15 @@ export class PosCustomerPickerDialogComponent implements OnInit, AfterViewInit {
   loadingCustomers = signal(false);
   selectedCustomerId = signal('');
   highlightIndex = signal(0);
+  /** Búsqueda a la que corresponde la lista cargada. */
+  private readonly loadedTerm = signal('');
+  private loadSequence = 0;
 
   readonly filteredCustomers = computed(() => {
     const term = this.customerSearch().trim().toLowerCase();
     const list = this.customers();
-    if (!term) {
+    // El servidor ya buscó por nombre, teléfono, correo, RFC y razón social: no se vuelve a filtrar.
+    if (!term || this.loadedTerm() === term) {
       return list;
     }
     return list.filter((c) => this.customerDisplayName(c).toLowerCase().includes(term));
@@ -94,6 +98,7 @@ export class PosCustomerPickerDialogComponent implements OnInit, AfterViewInit {
   }
 
   private loadCustomers(search = ''): void {
+    const sequence = ++this.loadSequence;
     this.loadingCustomers.set(true);
     const params: Record<string, string | number> = { limit: 100 };
     if (search.trim()) {
@@ -101,13 +106,17 @@ export class PosCustomerPickerDialogComponent implements OnInit, AfterViewInit {
     }
     this.customerService.getCustomers(params).subscribe({
       next: (customers) => {
+        // Una respuesta atrasada no reemplaza a la búsqueda más reciente.
+        if (sequence !== this.loadSequence) return;
         const list = Array.isArray(customers) ? customers : (customers as any)?.data || [];
         this.customers.set(list);
+        this.loadedTerm.set(search.trim().toLowerCase());
         this.highlightIndex.set(0);
         this.loadingCustomers.set(false);
         this.focusSearch();
       },
       error: () => {
+        if (sequence !== this.loadSequence) return;
         this.customers.set([]);
         this.loadingCustomers.set(false);
       },

@@ -1,5 +1,10 @@
 # UI — Listado de clientes
 
+## 2026-12-21 — Maderería Zona Norte sin filtro automático
+
+- El ajuste «Clientes» de la organización pasó a «Nadie» (`customer_list_settings.prefilter = off`): el listado abre sin razón ni sucursal. Solo cambió esa organización, sin tocar código.
+- Motivo: casi todos sus clientes son importados y no tienen sucursal de registro, así que el filtro por sucursal los ocultaba.
+
 ## 2026-12-02 — Sin doble carga
 
 - La búsqueda emitía su valor inicial vacío y se recargaba la lista: ahora se ignora si no cambió.

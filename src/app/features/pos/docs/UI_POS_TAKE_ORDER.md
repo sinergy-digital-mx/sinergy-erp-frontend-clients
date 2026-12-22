@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-21 — Buscar cliente por teléfono, correo o RFC
+- El selector de cliente muestra todo lo que encuentra el servidor (nombre, empresa, teléfono, correo, RFC, razón social). Antes la pantalla volvía a filtrar solo por nombre o empresa y ocultaba los demás.
+- Si una búsqueda anterior responde tarde, ya no reemplaza a la más reciente.
+
 ## 2026-12-21 — Venta directa según la sucursal
 - `AuthService.isPosDirectSale()` = submódulo prendido y la sucursal activa con `pos_direct_sale` (las sucursales sin dato siguen en venta directa). Lo usan el menú (POS Caja), el inicio POS, Folios y `PosStateService.isDirectSale()`.
 - Al cambiar de sucursal se recalcula el menú (`sessionTick`): en Otay aparece POS Caja; en Las Palmas no.

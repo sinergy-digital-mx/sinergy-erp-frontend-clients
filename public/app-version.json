@@ -1,17 +1,14 @@
 {
-  "version": "0.0.475",
-  "buildId": "0.0.475-1797841245311",
-  "builtAt": "2026-12-21T08:20:45.311Z",
+  "version": "0.0.476",
+  "buildId": "0.0.476-1797900478216",
+  "builtAt": "2026-12-22T00:47:58.216Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Venta directa por sucursal: cada sucursal elige vender sin caja o usar POS Ventas y POS Caja (Configuración → Sucursal → Punto de venta).",
+      "message": "Al buscar cliente en Punto de venta ya aparece también por teléfono, correo o RFC.",
       "module": "pos",
-      "moduleLabel": "POS Ventas",
-      "requires": [
-        "pos_direct_sale"
-      ]
+      "moduleLabel": "POS Ventas"
     }
   ]
 }
