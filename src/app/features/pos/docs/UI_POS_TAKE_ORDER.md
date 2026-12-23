@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-23 — Productos con flete aunque no haya lotes
+- El catálogo solo mostraba productos con algún lote en la sucursal; los Kober recién importados no salían ni con «Sin inventario». Con el submódulo `product_freight`, los que tienen una lista de flete activa salen siempre, con existencia 0. Lo decide el servidor (`pos/summary`); las demás organizaciones no cambian.
+- Para agregarlos sin existencia se sigue usando Filtros › «Sin inventario», y esos renglones solo se cotizan.
+- El botón «Sin inventario» encendido ya se lee al pasar el cursor.
+
 ## 2026-12-22 — Folios en renglones compactos
 - Petición: la ventana de Anticipos se veía enorme y desordenada (tarjetas y botones grandes, etiquetas repetidas).
 - Encabezado de 48px con las pestañas Anticipos / Copiar orden, buscador de 32px y un renglón por folio: cliente, folio con sus datos, importe y botones de 28px. La flecha abre los productos.

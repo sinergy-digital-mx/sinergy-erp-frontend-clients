@@ -125,7 +125,9 @@
     color: #4338ca;
   }
 
-  &--on {
+  /* También con el cursor encima: si no, el hover pone letra morada sobre morado. */
+  &--on,
+  &--on:hover {
     border-color: transparent;
     background: linear-gradient(135deg, var(--pos-accent), var(--pos-accent2));
     color: #fff;

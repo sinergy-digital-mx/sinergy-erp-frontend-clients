@@ -1,14 +1,17 @@
 {
-  "version": "0.0.494",
-  "buildId": "0.0.494-1798017127947",
-  "builtAt": "2026-12-23T09:12:07.947Z",
+  "version": "0.0.495",
+  "buildId": "0.0.495-1798046568778",
+  "builtAt": "2026-12-23T17:22:48.778Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "IPhone: la barra de arriba toma el color de tu marca y ya no muestra el velo claro sobre la hora (iOS 26 y 27).",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
+      "message": "Punto de venta: los productos con flete, como los Kober, ya salen al buscarlos aunque la sucursal no tenga existencia. Para agregarlos usa Filtros › Sin inventario; se pueden cotizar.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas",
+      "requires": [
+        "codes"
+      ]
     }
   ]
 }
