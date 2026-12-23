@@ -3,6 +3,10 @@ import {
   resolvePosCollectCustomerId,
   addMixedCardPayment,
   applyMixedRemainderToLast,
+  setMixedAmount,
+  setMixedCashApplied,
+  setMixedCashReceived,
+  mixedExactUsd,
   buildCollectPayload,
   canDocumentOrderInUsd,
   usdAmountCoveringMxn,
@@ -321,6 +325,95 @@ describe('pago mixto — resto automático', () => {
     expect(payload.transfer_reference).toBe('SPEI-1');
     expect(payload.transfer_payments).toEqual([{ amount_mxn: 600, reference: 'SPEI-1' }]);
     expect(payload.transfer_payer_name).toBe('Ana');
+  });
+
+  describe('mixto: tarjeta + efectivo en dólares y pesos', () => {
+    const total = 3439.19;
+    const start = () => {
+      let form = defaultCollectForm(total, 19.1);
+      form.paymentMethod = 'mixed';
+      form.mixedUsesCash = true;
+      form = addMixedCardPayment({ ...form, mixedUsesCard: true, mixedCardPayments: [] });
+      return applyMixedRemainderToLast(form, total, null);
+    };
+    const card = (form: ReturnType<typeof start>, amount: number) =>
+      applyMixedRemainderToLast(setMixedAmount(form, 'card:0', amount), total, 'card:0');
+    const usd = (form: ReturnType<typeof start>, amount: number) => setMixedCashReceived(form, total, 'USD', amount);
+    const mxn = (form: ReturnType<typeof start>, amount: number) => setMixedCashReceived(form, total, 'MXN', amount);
+
+    it('tarjeta 500, luego dólares y al final pesos: da cambio', () => {
+      let form = card(start(), 500);
+      expect(form.mixedCashMxn).toBe(2939.19);
+      form = usd(form, 100);
+      expect(collectCashShortfallMxn(form, total)).toBe(1029.19);
+      form = mxn(form, 1100);
+      expect(collectCashShortfallMxn(form, total)).toBe(0);
+      expect(form.mixedCardPayments[0].amountMxn).toBe(500);
+      expect(collectChangeDisplay(form, total)).toEqual({ mxn: 70.86, usd: 3.71 });
+    });
+
+    it('da lo mismo si primero van los pesos', () => {
+      const form = usd(mxn(card(start(), 500), 1100), 100);
+      expect(form.mixedCashMxn).toBe(1100);
+      expect(form.mixedCashUsd).toBe(96.29);
+    });
+
+    it('200 dólares solos cubren el efectivo y el cambio no son los 200', () => {
+      const form = usd(card(start(), 500), 200);
+      expect(form.mixedCashMxn).toBe(0);
+      expect(form.mixedCashUsd).toBe(153.88);
+      expect(collectChangeUsd(form, total)).toBe(46.12);
+    });
+
+    it('con «Aplica» escrito a mano los dólares también lo cubren', () => {
+      let form = applyMixedRemainderToLast(setMixedCashApplied(start(), 'MXN', 2939.19), total, 'cash');
+      expect(form.mixedReceivedMxn).toBe(2939.19);
+      form = usd(form, 200);
+      expect(form.mixedReceivedMxn).toBe(0);
+      expect(collectChangeUsd(form, total)).toBe(46.12);
+      expect(form.mixedCardPayments[0].amountMxn).toBe(500);
+    });
+
+    it('efectivo primero y la tarjeta al final', () => {
+      let form = mxn(usd(start(), 100), 1100);
+      expect(form.mixedCardPayments[0].amountMxn).toBe(429.19);
+      form = card(form, 500);
+      expect(collectChangeDisplay(form, total)).toEqual({ mxn: 70.86, usd: 3.71 });
+    });
+
+    it('50 dólares cubren 898.42 y no pide pesos', () => {
+      const small = 1398.42;
+      let form = applyMixedRemainderToLast(setMixedAmount(start(), 'card:0', 500), small, 'card:0');
+      form = setMixedCashReceived(form, small, 'USD', 50);
+      expect(form.mixedCashMxn).toBe(0);
+      expect(collectCashShortfallMxn(form, small)).toBe(0);
+      expect(collectChangeUsd(form, small)).toBe(2.96);
+    });
+
+    it('teclear la tarjeta dígito por dígito no inventa cambio', () => {
+      const form = card(card(card(start(), 5), 50), 500);
+      expect(form.mixedReceivedMxn).toBe(2939.19);
+      expect(collectChangeMxn(form, total)).toBe(0);
+    });
+
+    it('dólares aplicados a mano con la tarjeta fija bajan los pesos', () => {
+      const form = applyMixedRemainderToLast(setMixedCashApplied(card(start(), 500), 'USD', 100), total, 'cash');
+      expect(form.mixedCashMxn).toBe(1029.19);
+      expect(form.mixedCardPayments[0].amountMxn).toBe(500);
+    });
+
+    it('«Exacto» en dólares cubre lo que falta después de los pesos', () => {
+      const form = mxn(card(start(), 500), 1029.19);
+      expect(mixedExactUsd(form)).toBe(100);
+    });
+
+    it('si los pesos ya cubren todo, los dólares recibidos se registran como cambio', () => {
+      const form = usd(mxn(card(start(), 500), 3000), 20);
+      form.mixedCardPayments = [{ ...form.mixedCardPayments[0], cardKind: 'debit' }];
+      const payload = buildCollectPayload(form, total);
+      expect(payload.amount_cash_usd).toBe(0);
+      expect(payload.received_cash_usd).toBe(20);
+    });
   });
 
   it('dos transferencias cubren el mixto y el ordenante se envía una sola vez', () => {
