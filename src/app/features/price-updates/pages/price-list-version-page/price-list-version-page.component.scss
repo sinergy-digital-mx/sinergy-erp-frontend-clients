@@ -137,6 +137,55 @@ $head-1: 1.6rem;
 }
 
 // ---------- Filtros ----------------------------------------------------------
+.pv-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+
+  button {
+    height: 28px;
+    padding: 0 0.55rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: #fff;
+    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    b {
+      margin-left: 0.15rem;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &.is-on {
+      border-color: #93c5fd;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+  }
+
+  [data-tone='up'] b {
+    color: #be123c;
+  }
+
+  [data-tone='down'] b {
+    color: #047857;
+  }
+}
+
 .pv-tools {
   display: flex;
   gap: 0.4rem;
@@ -327,6 +376,10 @@ thead .product-head {
   width: 5.4rem;
 }
 
+.col-buy {
+  width: 6.9rem;
+}
+
 .product-head,
 .product {
   width: 12.5rem;
@@ -488,6 +541,11 @@ tbody tr:hover .cost {
   white-space: nowrap;
 }
 
+.note.is-own {
+  background: #e0f2fe;
+  color: #075985;
+}
+
 .trend-value.is-purchase {
   color: #0f172a;
 }
@@ -501,6 +559,7 @@ tbody tr:hover .cost {
 .pc-unit {
   color: #64748b;
   font-size: 0.6rem;
+  white-space: nowrap;
 }
 
 .pc-value {
@@ -1129,7 +1188,8 @@ tbody tr:hover td.price:not(.is-locked) {
     }
   }
 
-  .pv-tools .lp-btn {
+  .pv-tools .lp-btn,
+  .pv-filters button {
     height: 34px;
   }
 }
@@ -1144,8 +1204,21 @@ tbody tr:hover td.price:not(.is-locked) {
     max-width: 100%;
   }
 
-  .list-filters {
+  .list-filters,
+  .list-filters__fields {
     flex-wrap: wrap;
+  }
+
+  // En celular los filtros se deslizan en una sola línea.
+  .pv-filters {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    button {
+      flex: none;
+    }
   }
 
   .pv-tools {

@@ -123,7 +123,7 @@
 
 .ppe__body {
   display: grid;
-  grid-template-columns: 212px 1fr;
+  grid-template-columns: 236px 1fr;
   min-height: 0;
   // Solo con muchísimas listas o una pantalla muy baja.
   overflow-y: auto;
@@ -190,35 +190,144 @@
   color: #334155;
 }
 
-.ppe__facts {
+// De dónde sale el costo que se está usando.
+.ppe__origin {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   margin: 4px 0 6px;
-  color: #64748b;
+  padding: 7px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
   font-size: 11px;
+}
 
-  div {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+.ppe__origin-top,
+.ppe__new {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+
+  > b {
+    color: #0f172a;
   }
 
-  dd {
+  > b[data-tone='up'] {
+    color: #be123c;
+  }
+
+  > b[data-tone='down'] {
+    color: #047857;
+  }
+}
+
+.ppe__new {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.ppe__by {
+  color: #64748b;
+}
+
+.ppe__quote {
+  margin: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ppe__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 0;
+  color: #64748b;
+
+  .is-changed {
+    color: #b45309;
+  }
+}
+
+.ppe__prices {
+  min-width: 0;
+}
+
+.ppe__history {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 20px;
+  padding: 10px 12px;
+  border-top: 1px solid #eef2f6;
+  color: #475569;
+
+  h4 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  ol {
+    max-height: 190px;
     margin: 0;
-    padding-right: 8px;
-    color: #334155;
-    white-space: nowrap;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
   }
 
-  small {
-    color: #64748b;
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 7px;
+    padding: 5px 4px;
+    border-top: 1px solid #f1f5f9;
     font-size: 11px;
+
+    > b:not([data-tone]) {
+      color: #0f172a;
+    }
+
+    em,
+    .ppe__use {
+      margin-left: auto;
+      font-style: normal;
+      font-weight: 600;
+    }
+
+    em {
+      color: #047857;
+    }
+
+    p {
+      flex: 1 1 100%;
+    }
   }
 
-  .ppe__use {
-    margin-left: 4px;
+  .is-used {
+    background: #f0fdf4;
   }
+}
+
+.ppe__v {
+  min-width: 20px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ppe__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
 }
 
 .ppe__use {
@@ -381,7 +490,8 @@
     }
   }
 
-  .ppe__body {
+  .ppe__body,
+  .ppe__history {
     grid-template-columns: 1fr;
   }
 

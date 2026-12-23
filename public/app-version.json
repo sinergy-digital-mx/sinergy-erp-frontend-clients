@@ -1,24 +1,30 @@
 {
-  "version": "0.0.482",
-  "buildId": "0.0.482-1797988880172",
-  "builtAt": "2026-12-23T01:21:20.172Z",
+  "version": "0.0.483",
+  "buildId": "0.0.483-1797991953111",
+  "builtAt": "2026-12-23T02:12:33.111Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "En Editar producto las pestañas ya no se cortan: siempre se ven todas, incluida Fotos",
+      "message": "Actualización de precio: cada cambio de costo queda como versión (v1, v2…) y la ventana del producto dice qué costo usas, de qué fecha, quién lo puso y la nota de Compras.",
       "module": "products",
-      "moduleLabel": "Productos"
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
     },
     {
       "scope": "frontend",
-      "message": "Corte de caja: una sola diferencia en pesos sin contar el fondo, y botones para imprimir el corte parcial y el del día",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja"
+      "message": "Actualización de precio: la ventana muestra cuántos precios cambiaron, el precio anterior y el historial. Al cambiar el margen cambia el precio, y al revés.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
     },
     {
       "scope": "frontend",
-      "message": "Actualización de precio: Costos de compra es una sola lista viva y ya no mueve el borrador; la hoja avisa qué costos cambiaron para traer uno o todos, y cada lista publicada conserva los costos con los que se hizo",
+      "message": "Actualización de precio: las tarjetas de arriba ahora son filtros junto a «Listas».",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [

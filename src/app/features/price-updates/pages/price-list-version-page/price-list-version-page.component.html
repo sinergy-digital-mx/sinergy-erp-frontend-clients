@@ -73,8 +73,6 @@
       <app-version-sends-panel [detail]="d" [canSend]="canSend"></app-version-sends-panel>
     }
   } @else {
-    <app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="loading()" (select)="applyFilter($event)"></app-stat-strip>
-
     <div class="list-body pv-body">
       <div class="list-filters">
         <div class="list-filters__fields">
@@ -92,6 +90,14 @@
             (editableChange)="onEditableChange($event)"
             (listSave)="onListSave($event)"
             (listAdd)="onListAdd($event)"></app-list-picker>
+          <div class="pv-filters" role="group" aria-label="Filtrar productos">
+            @for (option of sheetFilters(); track option.key) {
+              <button type="button" [class.is-on]="filter() === option.key" [attr.aria-pressed]="filter() === option.key"
+                [disabled]="!option.count && filter() !== option.key" [attr.data-tone]="option.count ? option.tone : null" [title]="option.title" (click)="applyFilter(option.key)">
+                {{ option.label }} <b>{{ option.count }}</b>
+              </button>
+            }
+          </div>
           @if (chips().length) {
             <button type="button" class="list-filters__clear" (click)="clearAll()" aria-label="Limpiar filtros" data-tip="Limpiar filtros">
               <i class="fi fi-rr-filter-slash" aria-hidden="true"></i>
@@ -143,10 +149,10 @@
         <!-- Escritorio: hoja -->
         <div class="pv-grid lp-desktop-only" [class.is-loading]="sheetLoading()">
           <!-- Anchos fijos para producto y costos; las listas se reparten el resto. -->
-          <table [style.min-width.rem]="28.5 + visibleLists().length * 5.8">
+          <table [style.min-width.rem]="30 + visibleLists().length * 5.8">
             <colgroup>
               <col class="col-product">
-              <col class="col-cost"><col class="col-pc"><col class="col-pc">
+              <col class="col-cost"><col class="col-buy"><col class="col-pc">
               @for (list of visibleLists(); track list.id) { <col> }
             </colgroup>
             <thead>
@@ -185,7 +191,8 @@
                   <th class="sticky product" scope="row" [title]="row.name + ' · ' + row.code + (row.isActive ? '' : ' · Inactivo')">
                     <button type="button" class="name name-btn" title="Opciones del producto" (click)="openProductMenu($event, row)">{{ row.name }}</button>
                     <span class="meta">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · <span class="inactive">Inactivo</span> }</span>
-                    @if (row.note) { <span class="note" [title]="'Nota de compras: ' + row.note">{{ row.note }}</span> }
+                    @if (row.purchaseNote) { <span class="note" [title]="'Nota de Compras · ' + row.purchaseCostAt + ': ' + row.purchaseNote">{{ row.purchaseNote }}</span> }
+                    @if (row.note && row.note !== row.purchaseNote) { <span class="note is-own" [title]="'Nota de precios: ' + row.note">{{ row.note }}</span> }
                   </th>
                   @if (row.previousAverage != null) {
                     <td class="cost prev" title="Costo base de la versión vigente">{{ row.previousAverageText }}</td>
@@ -194,9 +201,9 @@
                   }
                   <td class="cost trend" [attr.data-tone]="row.purchaseCost == null ? row.trendTone : 'none'">
                     @if (row.purchaseCost != null) {
-                      <span class="cell-btn cell-btn--pc" [title]="'Costo de Compras' + (row.purchaseCostAt ? ' · ' + row.purchaseCostAt : '')">
+                      <span class="cell-btn cell-btn--pc" [title]="'Costo de Compras' + (row.purchaseEntry ? ' · v' + row.purchaseEntry.version : '') + (row.purchaseCostAt ? ' · ' + row.purchaseCostAt : '')">
                         <span class="trend-value is-purchase">{{ row.purchaseText }}</span>
-                        <span class="pc-unit">por {{ row.purchaseUnit }}</span>
+                        <span class="pc-unit">{{ row.purchaseUnit }}@if (row.purchaseCostAt) { · {{ row.purchaseCostAt }} }</span>
                       </span>
                     } @else if (isEditingCost(row.id)) {
                       <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, $any($event.target).value)" (keydown)="onEditorKey($event)">
@@ -265,7 +272,8 @@
                 <div>
                   <span class="pv-card__code">{{ row.code }} · {{ row.baseLabel }}@if (!row.isActive) { · Inactivo }</span>
                   <b class="pv-card__name">{{ row.name }}</b>
-                  @if (row.note) { <span class="note">{{ row.note }}</span> }
+                  @if (row.purchaseNote) { <span class="note">{{ row.purchaseNote }}</span> }
+                  @if (row.note && row.note !== row.purchaseNote) { <span class="note is-own">{{ row.note }}</span> }
                 </div>
                 <span class="pv-card__delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
               </header>
@@ -275,7 +283,7 @@
                 <div class="trend" [attr.data-tone]="row.purchaseCost == null ? row.trendTone : 'none'">
                   <span>Compras</span>
                   @if (row.purchaseCost != null) {
-                    <b>{{ row.purchaseText }}</b> <small>por {{ row.purchaseUnit }}</small>
+                    <b>{{ row.purchaseText }}</b> <small>por {{ row.purchaseUnit }}@if (row.purchaseCostAt) { · {{ row.purchaseCostAt }} }</small>
                   } @else if (isEditingCost(row.id)) {
                     <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, $any($event.target).value)" (keydown)="onEditorKey($event)">
                   } @else {
@@ -353,7 +361,7 @@
         @if (total() > limit()) {
           <footer class="lp-cards__pager pv-pager lp-mobile-only">
             <button type="button" class="lp-btn" (click)="prev()" [disabled]="page() <= 1 || sheetLoading()">‹ Anterior</button>
-            <span>{{ page() }} / {{ pageCount() }} · {{ total() }} productos</span>
+            <span>{{ page() }} / {{ pageCount() }}<span class="pv-hide-sm"> · {{ total() }} productos</span></span>
             <button type="button" class="lp-btn" (click)="next()" [disabled]="page() >= pageCount() || sheetLoading()">Siguiente ›</button>
           </footer>
         }
@@ -409,6 +417,8 @@
         [anchor]="editorAnchor()"
         [allLists]="lists()"
         [hiddenLists]="hiddenMargin()"
+        [versionId]="version()?.id ?? ''"
+        (pull)="onEditorPull(row)"
         (save)="onEditorSave(row, $event)"
         (closed)="closeEditor()"></app-product-price-editor>
     }

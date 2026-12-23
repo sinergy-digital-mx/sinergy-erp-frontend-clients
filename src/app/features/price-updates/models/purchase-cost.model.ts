@@ -31,8 +31,11 @@ export interface PurchaseCostSheet {
   stats: { products: number; recent: number; up: number; down: number; missing: number };
 }
 
+/** Versión del costo de un producto (v1 = el primero que se capturó). */
 export interface PurchaseCostLog {
+  version: number;
   cost: number;
+  previous_cost: number | null;
   note: string | null;
   created_at: string;
   created_by_name: string | null;

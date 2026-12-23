@@ -1,5 +1,16 @@
 # UI — Actualización de precios
 
+## 2026-12-22 — Versiones del costo, nota de Compras y ventana del producto
+
+Motivo: no se sabía qué costo se estaba usando ni de qué fecha, la nota de Compras no llegaba a la hoja y las tarjetas ocupaban mucha pantalla.
+
+- **Versiones del costo.** Cada cambio de costo o de nota en Costos de compra es una versión (v1, v2…) con costo, cambio, fecha, quién y nota. El historial guarda todas; guardar lo mismo no crea otra.
+- **Costo en uso.** La hoja muestra la fecha del costo de Compras y la ventana dice «Compras · v3 · Dec 22 26», quién y su nota. El kilo muestra lo de su caja. Si hay uno más nuevo, sale «Nuevo 320 · Traer».
+- **Nota de Compras** en amarillo bajo el nombre. No salía si se guardaba sin cambiar el costo. Ya no se copia al borrador: se lee de la versión en uso. La nota de la ventana es ahora **Nota de precios** (azul).
+- **Precios.** La ventana dice cuántos cambiaron y siempre muestra el precio anterior. «Ver historial» abre las versiones del costo y los precios de las últimas 12 listas publicadas.
+- **Margen y precio van ligados** en ambos sentidos y en la unidad de la columna, también en listas sin precio, en el kilo que sale de su caja y en las que copian a otra. En estas dos últimas solo cambia ese precio. Escribir el margen lo guarda para el producto; escribir el precio solo muestra el margen que resulta.
+- Las tarjetas de la hoja ahora son **filtros** a la derecha de «Listas»; en celular se deslizan.
+
 ## 2026-12-23 — Costos de compra: una lista viva; el borrador decide cuándo traerlos
 
 Motivo: Compras actualiza su lista todos los días, como en Drive. Lo que se versiona es el precio, y una lista guardada debe conservar el costo con el que se hizo.

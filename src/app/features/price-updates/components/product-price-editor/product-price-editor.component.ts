@@ -6,17 +6,21 @@ import {
   OnInit,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { ProductPriceChanges, ProductPriceRule, VersionList } from '../../models/price-list-version.model';
+import { ProductHistory, ProductPriceChanges, ProductPriceRule, VersionList } from '../../models/price-list-version.model';
+import { PriceListVersionService } from '../../services/price-list-version.service';
 import {
   ViewRow,
   ViewSlot,
   costFromSource,
   editorValue,
   formatMoney,
+  localShortDate,
+  marginFromPrice,
   parseAmount,
   priceFromCost,
   productMargin,
@@ -67,7 +71,11 @@ export class ProductPriceEditorComponent implements OnInit {
   /** Listas editables que no se ven y también se recalculan con el base. */
   readonly hiddenLists = input(0);
 
+  readonly versionId = input('');
+
   readonly save = output<ProductPriceChanges>();
+  /** Traer el costo nuevo de Compras. */
+  readonly pull = output<void>();
   readonly closed = output<void>();
 
   readonly baseText = signal('');
@@ -83,7 +91,48 @@ export class ProductPriceEditorComponent implements OnInit {
   readonly priceTexts = signal<Record<string, string>>({});
   /** Margen que se está escribiendo (los demás se calculan del precio). */
   readonly marginEdit = signal<{ listId: string; text: string } | null>(null);
+  /** Última unidad editada por lista: de ella sale el margen que se muestra. */
+  private readonly lastSlot = signal<Record<string, string>>({});
   readonly error = signal<string | null>(null);
+
+  readonly historyOpen = signal(false);
+  readonly history = signal<ProductHistory | null>(null);
+  readonly historyError = signal(false);
+
+  /** Cuántos precios de las listas visibles son distintos a los vigentes, con lo que se está escribiendo. */
+  readonly changedPrices = computed(() => {
+    const slots = this.groups().flatMap((group) => group.slots).filter((slot) => this.priceOf(slot) != null);
+    const changed = slots.filter((slot) => !same(this.priceOf(slot), this.previousOf(slot))).length;
+    return { changed, total: slots.length };
+  });
+
+  /** Costos del historial listos para leer; se marca el que usa este borrador. */
+  readonly costLog = computed(() =>
+    (this.history()?.costs ?? []).map((log) => ({
+      ...log,
+      date: localShortDate(log.created_at),
+      by: log.created_by_name || 'Carga del Excel',
+      delta: delta(log.cost, log.previous_cost),
+      inUse: log.version === this.row().purchaseEntry?.version,
+    })),
+  );
+
+  /** Precios de cada lista publicada, en el orden de las listas visibles. */
+  readonly priceLog = computed(() => {
+    const uoms = this.row().uoms;
+    return (this.history()?.prices ?? []).map((entry) => ({
+      id: entry.id,
+      name: entry.name,
+      date: localShortDate(entry.published_at),
+      prices: this.lists().flatMap((list) =>
+        uoms.flatMap((uom) => {
+          const found = entry.prices.find((item) => item.price_list_id === list.id && item.product_uom_id === uom.id);
+          if (!found) return [];
+          return [{ key: `${list.id}:${uom.id}`, label: uoms.length > 1 ? `${list.label} ${uom.name}` : list.label, text: this.money2(found.price) }];
+        }),
+      ),
+    }));
+  });
 
   readonly groups = computed<EditorList[]>(() => {
     const slots = this.row().slots;
@@ -171,6 +220,8 @@ export class ProductPriceEditorComponent implements OnInit {
   );
   readonly baseDelta = computed(() => delta(this.base(), this.row().previousAverage));
 
+  private readonly api = inject(PriceListVersionService);
+
   constructor(private readonly host: ElementRef<HTMLElement>) {
     // Al abrir, o al tocar otra columna del mismo producto, el foco va a ese campo.
     effect(() => {
@@ -210,6 +261,33 @@ export class ProductPriceEditorComponent implements OnInit {
     this.recalculate();
   }
 
+  toggleHistory(): void {
+    this.historyOpen.update((open) => !open);
+    if (!this.historyOpen()) return;
+    this.revealHistory();
+    if (this.history()) return;
+    this.historyError.set(false);
+    this.api.productHistory(this.versionId(), this.row().id).subscribe({
+      next: (history) => {
+        this.history.set(history);
+        this.revealHistory();
+      },
+      error: () => this.historyError.set(true),
+    });
+  }
+
+  /** El historial va debajo de los precios: se baja hasta él. */
+  private revealHistory(): void {
+    setTimeout(() => {
+      const body = this.host.nativeElement.querySelector('.ppe__body');
+      body?.scrollTo({ top: body.scrollHeight });
+    });
+  }
+
+  entryDate(): string {
+    return localShortDate(this.row().purchaseEntry?.updated_at);
+  }
+
   setDivisor(raw: string): void {
     this.error.set(null);
     this.divisorText.set(raw);
@@ -238,7 +316,14 @@ export class ProductPriceEditorComponent implements OnInit {
 
   setPrice(slot: ViewSlot, raw: string): void {
     this.error.set(null);
+    this.marginEdit.set(null);
+    this.lastSlot.update((last) => ({ ...last, [slot.listId]: slot.key }));
     this.priceTexts.update((texts) => this.mirrored({ ...texts, [slot.key]: raw }, slot.listId));
+    // Un precio puesto a mano descarta el margen que se acababa de escribir: manda lo último.
+    const list = this.lists().find((item) => item.id === slot.listId);
+    if (list && this.marginChanges()[list.id] != null && this.suggested(list, slot) != null) {
+      this.marginChanges.update(({ [list.id]: _, ...rest }) => rest);
+    }
   }
 
   /** Lista de la que copia el precio, si copia de alguna. */
@@ -260,34 +345,49 @@ export class ProductPriceEditorComponent implements OnInit {
     return texts;
   }
 
-  /** El margen escrito fija el precio de todas las unidades de la lista. */
+  /**
+   * El margen escrito fija el precio de todas las unidades de la lista. En el kilo que sale de su caja y en la lista
+   * que copia a otra solo cambia este precio: su margen propio sigue saliendo del origen.
+   */
   setMargin(group: EditorList, raw: string): void {
     this.error.set(null);
     this.marginEdit.set({ listId: group.list.id, text: raw });
-    const base = this.base();
+    const cost = this.marginCost();
     const margin = Number(raw.trim().replace(',', '.'));
-    if (!raw.trim() || !Number.isFinite(margin) || margin < -100 || margin > 999.99 || base == null) return;
-    this.marginChanges.update((changes) => ({ ...changes, [group.list.id]: Math.round(margin * 100) / 100 }));
+    if (!raw.trim() || !Number.isFinite(margin) || margin < -100 || margin > 999.99 || cost == null) return;
+    const linked = !!this.source();
+    if (!linked && !this.mirrorOf(group.list)) {
+      this.marginChanges.update((changes) => ({ ...changes, [group.list.id]: Math.round(margin * 100) / 100 }));
+    }
     const next = { ...this.priceTexts() };
     for (const slot of group.slots) {
-      next[slot.key] = editorValue(priceFromCost(base, margin, this.rule(), slot.factor, this.baseFactor()));
+      const price = priceFromCost(cost, margin, linked ? null : this.rule(), slot.factor, this.baseFactor());
+      next[slot.key] = editorValue(linked ? Math.round(price * 100) / 100 : price);
     }
     this.priceTexts.set(this.mirrored(next, group.list.id));
   }
 
-  /** Margen real del precio escrito sobre el costo base. */
+  /** Costo sobre el que se lee y se aplica el margen: el de la presentación, o el de la unidad si sale de otro producto. */
+  readonly marginCost = computed(() => (this.source() ? this.unitCost() : this.base()));
+
+  /** Margen del precio escrito. Si el precio es el que da el margen guardado se muestra ese, sin el efecto del redondeo. */
   marginText(group: EditorList): string {
     const edit = this.marginEdit();
     if (edit?.listId === group.list.id) return edit.text;
-    const base = this.base();
-    const exact = { cost_divisor: this.source() ? 1 : (this.rule()?.cost_divisor ?? 1), rounding: 'none' as const };
-    for (const slot of group.slots) {
-      const price = this.priceOf(slot);
-      if (price == null || base == null || base <= 0) continue;
-      const cost = priceFromCost(base, 0, exact, slot.factor, this.baseFactor());
-      if (cost > 0) return String(Number((((price - cost) / cost) * 100).toFixed(1)));
-    }
-    return '';
+    const last = this.lastSlot()[group.list.id];
+    const slot =
+      group.slots.find((item) => item.key === last && this.priceOf(item) != null) ??
+      group.slots.find((item) => this.priceOf(item) != null);
+    if (!slot) return '';
+    if (same(this.marginPrice(group.list, slot), this.priceOf(slot))) return String(productMargin(this.rule(), group.list));
+    const real = this.realMargin(slot);
+    return real == null ? '' : String(real);
+  }
+
+  private realMargin(slot: ViewSlot): number | null {
+    const [price, cost] = [this.priceOf(slot), this.marginCost()];
+    if (price == null || cost == null || cost <= 0) return null;
+    return marginFromPrice(price, cost, this.source() ? 1 : (this.rule()?.cost_divisor ?? 1), slot.factor, this.baseFactor());
   }
 
   dependentsText(): string {
@@ -298,9 +398,9 @@ export class ProductPriceEditorComponent implements OnInit {
 
   marginTitle(list: VersionList): string {
     const source = this.source();
-    if (source) return `El precio sale de ${source.name}`;
+    if (source) return `El precio sale de ${source.name}; aquí puedes ajustar solo el de este producto`;
     const mirror = this.mirrorOf(list);
-    if (mirror) return `Copia el precio de ${mirror.name}`;
+    if (mirror) return `Copia el precio de ${mirror.name}; aquí puedes ajustar solo esta lista`;
     const margin = productMargin(this.rule(), list);
     return margin == null ? 'Sin margen: escríbelo aquí para este producto' : `Margen de este producto: ${margin}%. Al cambiarlo se guarda para las siguientes semanas`;
   }
@@ -312,7 +412,12 @@ export class ProductPriceEditorComponent implements OnInit {
   }
 
   priceDelta(slot: ViewSlot): { text: string; tone: string } | null {
-    return delta(this.priceOf(slot), slot.previous ?? slot.current);
+    return delta(this.priceOf(slot), this.previousOf(slot));
+  }
+
+  /** Último precio en uso: el vigente al crear el borrador o el del catálogo. */
+  previousOf(slot: ViewSlot): number | null {
+    return slot.previous ?? slot.current;
   }
 
   placeholder(slot: ViewSlot): string {

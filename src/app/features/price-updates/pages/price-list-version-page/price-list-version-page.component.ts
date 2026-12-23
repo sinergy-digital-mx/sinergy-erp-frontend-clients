@@ -17,8 +17,6 @@ import {
   FilterChip,
   FilterChipsComponent,
   PageHeaderComponent,
-  StatStripComponent,
-  StatStripItem,
 } from '../../../../core/components/list-page';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ListAddEvent, ListSaveEvent } from '../../components/list-picker/list-picker.component';
@@ -80,7 +78,6 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   imports: [
     ProductPriceEditorComponent,
     PageHeaderComponent,
-    StatStripComponent,
     FilterChipsComponent,
     ListPickerComponent,
     PublishDialogComponent,
@@ -148,39 +145,25 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     return this.marginTargets().filter((list) => !visible.has(list.id)).length;
   });
 
-  readonly stats = computed<StatStripItem[]>(() => {
+  /** Filtros de la hoja con su conteo; los que quedan en cero no estorban. */
+  readonly sheetFilters = computed(() => {
     const stats = this.detail()?.stats;
     if (!stats) return [];
-    return [
-      { key: 'all', label: 'Productos', count: stats.products, meta: `${this.lists().length} listas en la versión` },
-      {
-        key: 'cost_up',
-        label: 'Al alza',
-        count: stats.cost_up,
-        meta: 'Contra el costo anterior',
-        tone: stats.cost_up ? 'late' : 'default',
-      },
-      {
-        key: 'cost_down',
-        label: 'A la baja',
-        count: stats.cost_down,
-        meta: 'Contra el costo anterior',
-        tone: stats.cost_down ? 'good' : 'default',
-      },
-      {
-        key: 'price_changed',
-        label: 'Precio cambió',
-        count: stats.price_changed,
-        meta: `${this.version()?.changed_prices ?? 0} precios en total`,
-      },
-      { key: 'no_purchase', label: 'Sin costo', count: stats.no_purchase, meta: 'Compras no ha dado costo' },
-      { key: 'no_price', label: 'Sin precio', count: stats.no_price, meta: 'Sin precio en ninguna lista' },
+    const options: Array<{ key: SheetFilter; count: number; title: string; tone?: 'up' | 'down' }> = [
+      { key: 'all', count: stats.products, title: 'Todos los productos' },
+      { key: 'price_changed', count: stats.price_changed, title: 'Productos con algún precio distinto al vigente' },
+      { key: 'cost_up', count: stats.cost_up, title: 'El costo subió contra el anterior', tone: 'up' },
+      { key: 'cost_down', count: stats.cost_down, title: 'El costo bajó contra el anterior', tone: 'down' },
+      { key: 'no_purchase', count: stats.no_purchase, title: 'Compras no ha dado costo' },
+      { key: 'no_price', count: stats.no_price, title: 'Sin precio en ninguna lista' },
     ];
+    return options.map((option) => ({ ...option, label: FILTER_LABELS[option.key] }));
   });
 
   readonly chips = computed<FilterChip[]>(() => {
     const chips: FilterChip[] = [];
-    if (this.filter() !== 'all') chips.push({ key: 'filter', label: FILTER_LABELS[this.filter()] });
+    // Los demás filtros ya se ven marcados junto a «Listas».
+    if (this.filter() === 'cost_pending') chips.push({ key: 'filter', label: FILTER_LABELS.cost_pending });
     if (this.search().trim()) chips.push({ key: 'search', label: `"${this.search().trim()}"` });
     return chips;
   });
@@ -534,6 +517,12 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.placeEditor();
   }
 
+  /** Trae el costo nuevo de Compras desde la ventana del producto. */
+  onEditorPull(row: ViewRow): void {
+    this.closeEditor();
+    this.pullCost(row);
+  }
+
   closeEditor(): void {
     this.productEdit.set(null);
     this.editorAnchor.set(null);
@@ -590,7 +579,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     const rect = (cell.closest('td') ?? cell).getBoundingClientRect();
     // Una unidad o dos: cada una lleva precio y cambio.
     const uoms = this.editorRow()?.uoms.length ?? 1;
-    const width = Math.min(uoms > 1 ? 800 : 602, window.innerWidth - 16);
+    const width = Math.min(uoms > 1 ? 860 : 640, window.innerWidth - 16);
     const center = rect.left + rect.width / 2;
     const left = Math.min(Math.max(center - width / 2, 8), window.innerWidth - width - 8);
     const spaceBelow = window.innerHeight - rect.bottom - 18;

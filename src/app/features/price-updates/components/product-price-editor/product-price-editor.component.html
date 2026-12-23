@@ -68,44 +68,67 @@
         </div>
       }
 
-      <dl class="ppe__facts">
-        @if (baseDelta(); as d) {
-          <div>
-            <dt>Antes</dt>
-            <dd>{{ money2(row().previousAverage) }} <b [attr.data-tone]="d.tone">{{ d.text }}</b></dd>
+      <!-- De dónde sale el costo: qué versión de Compras se usa, de cuándo, de quién y su nota -->
+      <div class="ppe__origin">
+        @if (row().purchaseEntry; as entry) {
+          <div class="ppe__origin-top">
+            <span>Compras · <b>v{{ entry.version }}</b> · {{ entryDate() }}</span>
+            <b>{{ money2(entry.cost) }}</b>
           </div>
-        }
-        @if (!source() && row().purchaseCost != null) {
-          <div>
-            <dt>Compras @if (row().purchaseCostAt) { <small>{{ row().purchaseCostAt }}</small> }</dt>
-            <dd>
-              {{ money2(row().purchaseCost) }}
-              @if (purchaseDiffers()) {
-                <button type="button" class="ppe__use" (click)="setBase('' + row().purchaseCost)">Usar</button>
-              }
-            </dd>
-          </div>
+          <span class="ppe__by">{{ entry.updated_by_name || 'Carga del Excel' }}@if (source(); as from) { · en {{ from.code }} }</span>
+          @if (entry.note) { <p class="ppe__quote">{{ entry.note }}</p> }
+          @if (!source() && purchaseDiffers()) {
+            <div class="ppe__origin-top">
+              <span>Costo ajustado aquí</span>
+              <button type="button" class="ppe__use" (click)="setBase('' + entry.cost)">Usar el de Compras</button>
+            </div>
+          }
         } @else if (!source() && lastPurchase() != null) {
-          <div [title]="row().trendLabel">
-            <dt>Última orden</dt>
-            <dd>
-              {{ money2(lastPurchase()) }}
-              @if (base() !== lastPurchase()) {
-                <button type="button" class="ppe__use" (click)="setBase('' + lastPurchase())">Usar</button>
-              }
-            </dd>
+          <div class="ppe__origin-top" [title]="row().trendLabel">
+            <span>Última orden de compra</span>
+            <b>{{ money2(lastPurchase()) }}</b>
+          </div>
+          @if (base() !== lastPurchase()) {
+            <button type="button" class="ppe__use" (click)="setBase('' + lastPurchase())">Usar</button>
+          }
+        } @else {
+          <span>Compras no ha dado costo</span>
+        }
+        @if (row().pending; as p) {
+          <div class="ppe__new">
+            <span>Nuevo {{ p.text }} · {{ p.at }}</span>
+            <button type="button" class="ppe__use" (click)="pull.emit()">Traer</button>
           </div>
         }
-      </dl>
+        @if (baseDelta(); as d) {
+          <div class="ppe__origin-top">
+            <span>Antes {{ money2(row().previousAverage) }}</span>
+            <b [attr.data-tone]="d.tone">{{ d.text }}</b>
+          </div>
+        }
+      </div>
 
       <label class="ppe__memo">
-        <span>Nota de compras</span>
-        <input type="text" class="capture-control is-text" autocomplete="off" maxlength="160" placeholder="Posible incremento"
+        <span>Nota de precios</span>
+        <input type="text" class="capture-control is-text" autocomplete="off" maxlength="160" placeholder="Opcional"
           [value]="noteText()" (input)="noteText.set($any($event.target).value)" />
       </label>
     </section>
 
     <!-- Derecha: una línea por lista -->
+    <section class="ppe__prices">
+    <div class="ppe__status" role="status">
+      @if (changedPrices(); as p) {
+        @if (p.changed) {
+          <b class="is-changed">{{ p.changed }} de {{ p.total }} {{ p.total === 1 ? 'precio cambió' : 'precios cambiaron' }}</b>
+        } @else {
+          <b>Sin cambios de precio</b>
+        }
+      }
+      <button type="button" class="ppe__use" [attr.aria-expanded]="historyOpen()" (click)="toggleHistory()">
+        {{ historyOpen() ? 'Ocultar historial' : 'Ver historial' }}
+      </button>
+    </div>
     <table class="ppe__lists">
       <thead>
         <tr>
@@ -113,7 +136,7 @@
           <th scope="col" class="is-num">Margen %</th>
           @for (uom of row().uoms; track uom.id) {
             <th scope="col" class="is-num">{{ uom.name }}</th>
-            <th scope="col"><span class="ppe__sr">Cambio en {{ uom.name }}</span></th>
+            <th scope="col">Precio anterior</th>
           }
         </tr>
       </thead>
@@ -134,7 +157,7 @@
                 placeholder="—"
                 [attr.aria-label]="'Margen de ' + group.list.name"
                 [title]="marginTitle(group.list)"
-                [disabled]="!group.list.editable || !!source() || !!mirrorOf(group.list) || base() == null || !group.slots.length"
+                [disabled]="!group.list.editable || marginCost() == null || !group.slots.length"
                 [value]="marginText(group)"
                 (input)="setMargin(group, $any($event.target).value)"
                 (blur)="marginEdit.set(null)" />
@@ -156,11 +179,12 @@
                   (keydown)="onPriceKey($event, slot)" />
               </td>
               <td class="ppe__change">
-                @if (priceDelta(slot); as d) {
-                  <span [title]="'Precio anterior: ' + money(slot.previous ?? slot.current)">
-                    <s>{{ money(slot.previous ?? slot.current) }}</s> <b [attr.data-tone]="d.tone">{{ d.text }}</b>
+                @if (previousOf(slot) != null) {
+                  <span [title]="'Precio en uso antes de este borrador: ' + money(previousOf(slot))">
+                    {{ money2(previousOf(slot)) }}
+                    @if (priceDelta(slot); as d) { <b [attr.data-tone]="d.tone">{{ d.text }}</b> }
                   </span>
-                }
+                } @else if (priceTexts()[slot.key]) { <span>Nuevo</span> }
                 @if (group.list.editable && suggested(group.list, slot); as price) {
                   <button type="button" [title]="'Usar el precio del margen: ' + money(price)" [attr.aria-label]="'Usar el precio del margen: ' + money(price)" (click)="usePrice(slot, price)">
                     <i class="fi fi-rr-undo" aria-hidden="true"></i>
@@ -172,6 +196,47 @@
         }
       </tbody>
     </table>
+    </section>
+
+    @if (historyOpen()) {
+      <section class="ppe__history" aria-label="Historial">
+        @if (historyError()) {
+          <span class="ppe__error">No se pudo cargar el historial.</span>
+        } @else if (!history()) {
+          <span>Cargando…</span>
+        } @else {
+          <div>
+            <h4>Costo de compras por {{ costUnit() }}</h4>
+            <ol>
+              @for (log of costLog(); track log.version) {
+                <li [class.is-used]="log.inUse">
+                  <span class="ppe__v">v{{ log.version }}</span>
+                  <b>{{ money2(log.cost) }}</b>
+                  @if (log.delta; as d) { <b [attr.data-tone]="d.tone">{{ d.text }}</b> }
+                  <span>{{ log.date }} · {{ log.by }}</span>
+                  @if (log.inUse) { <em>En uso</em> }
+                  @else if (!source() && log.cost !== base()) {
+                    <button type="button" class="ppe__use" (click)="setBase('' + log.cost)">Usar</button>
+                  }
+                  @if (log.note) { <p class="ppe__quote">{{ log.note }}</p> }
+                </li>
+              } @empty { <li>Compras no ha capturado costos.</li> }
+            </ol>
+          </div>
+          <div>
+            <h4>Precios publicados</h4>
+            <ol>
+              @for (entry of priceLog(); track entry.id) {
+                <li>
+                  <b>{{ entry.name }}</b><span>{{ entry.date }}</span>
+                  <p class="ppe__tags">@for (item of entry.prices; track item.key) { <span>{{ item.label }} <b>{{ item.text }}</b></span> }</p>
+                </li>
+              } @empty { <li>Aún no hay otra lista publicada. El precio en uso está en «Precio anterior».</li> }
+            </ol>
+          </div>
+        }
+      </section>
+    }
   </div>
 
   <footer class="ppe__foot">

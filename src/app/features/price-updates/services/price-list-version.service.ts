@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  ProductHistory,
   Recipient,
   SendLog,
   SendResult,
@@ -102,6 +103,11 @@ export class PriceListVersionService {
   /** Trae al borrador el último costo de compra de un producto. */
   pullCost(id: string, productId: string): Observable<VersionRow> {
     return this.http.post<VersionRow>(`${this.api}/${id}/products/${productId}/pull-cost`, {});
+  }
+
+  /** Versiones del costo de compra de un producto y sus precios en las listas publicadas. */
+  productHistory(id: string, productId: string): Observable<ProductHistory> {
+    return this.http.get<ProductHistory>(`${this.api}/${id}/products/${productId}/history`);
   }
 
   publish(id: string, body: { valid_from: string; valid_to: string | null }): Observable<VersionDetail> {

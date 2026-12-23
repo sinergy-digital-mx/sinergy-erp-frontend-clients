@@ -1,5 +1,7 @@
 /** Contratos del API de versiones de listas de precio (`/tenant/price-updates/versions`). */
 
+import { PurchaseCostLog } from './purchase-cost.model';
+
 export type VersionStatus = 'draft' | 'published' | 'superseded';
 export type VersionDisplayStatus = 'draft' | 'active' | 'expired' | 'superseded';
 export type SheetFilter = 'all' | 'cost_changed' | 'cost_up' | 'cost_down' | 'price_changed' | 'no_purchase' | 'no_price' | 'cost_pending';
@@ -155,11 +157,13 @@ export interface VersionRow {
   /** Precio actual del catálogo por lista y unidad (lo que hoy se vende). */
   current_prices?: { price_list_id: string; product_uom_id: string; price: number }[];
   cost_change_pct: number | null;
-  /** Aviso de compras de la semana. */
+  /** Nota de quien pone los precios. */
   note?: string | null;
   rule?: ProductPriceRule | null;
   /** Último costo de Compras en esta versión. */
   purchase_cost?: { cost: number; updated_at: string | null } | null;
+  /** Versión del costo de Compras que usa esta lista; en el kilo, la de su caja. */
+  purchase_entry?: PurchaseEntry | null;
   /** Compras cambió el costo después de traerlo al borrador; `product_id` es donde se captura (la caja del kilo). */
   pending_cost?: { product_id: string; cost: number; updated_at: string } | null;
   /** Costo del producto del que sale este (280 por caja). */
@@ -169,6 +173,28 @@ export interface VersionRow {
   purchase_1: PurchaseRef | null;
   purchase_2: PurchaseRef | null;
   prices: VersionPrice[];
+}
+
+export interface PurchaseEntry {
+  product_id: string;
+  version: number;
+  versions: number;
+  cost: number;
+  note: string | null;
+  updated_at: string;
+  updated_by_name: string | null;
+}
+
+/** Versiones del costo de compra y precios en las listas ya publicadas. */
+export interface ProductHistory {
+  cost_product_id: string;
+  costs: PurchaseCostLog[];
+  prices: Array<{
+    id: string;
+    name: string;
+    published_at: string | null;
+    prices: Array<{ price_list_id: string; product_uom_id: string; price: number }>;
+  }>;
 }
 
 export interface VersionSheet {

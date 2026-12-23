@@ -93,6 +93,8 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
     return editorValue(value);
   }
 
+  readonly change = costDelta;
+
   date(value: string): string {
     return localShortDate(value);
   }
@@ -253,6 +255,12 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
   }
 }
 
+function costDelta(cost: number | null, previous: number | null): CostView['delta'] {
+  const change = cost != null && previous ? (cost / previous - 1) * 100 : 0;
+  if (Math.abs(change) < 0.05) return null;
+  return { text: `${change > 0 ? '+' : ''}${change.toFixed(1)}%`, tone: change > 0 ? 'up' : 'down' };
+}
+
 function toCostView(row: PurchaseCostRow): CostView {
   const unit = row.unit.toLowerCase();
   const name = row.cost_unit || row.unit;
@@ -260,16 +268,12 @@ function toCostView(row: PurchaseCostRow): CostView {
     .filter((item) => item.operation !== 'add')
     .map((item) => `${item.unit} ${item.operation === 'divide' ? '÷' : '×'} ${item.value}`)
     .join(' · ');
-  const change = row.cost != null && row.previous_cost ? (row.cost / row.previous_cost - 1) * 100 : 0;
   return {
     ...row,
     presentation:
       name.charAt(0).toUpperCase() + name.slice(1) + (row.cost_divisor !== 1 && !linked ? ` de ${row.cost_divisor} ${unit}` : ''),
     linked,
-    delta:
-      Math.abs(change) < 0.05
-        ? null
-        : { text: `${change > 0 ? '+' : ''}${change.toFixed(1)}%`, tone: change > 0 ? 'up' : 'down' },
+    delta: costDelta(row.cost, row.previous_cost),
     updated: localShortDate(row.updated_at),
   };
 }

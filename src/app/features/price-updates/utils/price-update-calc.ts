@@ -1,6 +1,6 @@
 /** Cálculos de la hoja de una versión. Mismas fórmulas que el backend (price-update.util.ts y price-rule.util.ts). */
 
-import { ProductPriceRule, PurchaseRef, VersionList, VersionPrice, VersionRow, VersionUom } from '../models/price-list-version.model';
+import { ProductPriceRule, PurchaseEntry, PurchaseRef, VersionList, VersionPrice, VersionRow, VersionUom } from '../models/price-list-version.model';
 
 export interface ViewSlot {
   key: string;
@@ -51,6 +51,9 @@ export interface ViewRow {
   /** Costo de Compras en esta versión y cuándo lo capturó. */
   purchaseCost: number | null;
   purchaseCostAt: string;
+  /** Versión del costo de Compras en uso: v3, de cuándo, de quién y su nota. */
+  purchaseEntry: PurchaseEntry | null;
+  purchaseNote: string;
   /** Costo más nuevo de Compras que el borrador aún no trae. */
   pending: { productId: string; text: string; at: string } | null;
   /** Costo del producto del que sale este: 280 por caja. */
@@ -138,6 +141,18 @@ export function priceFromCost(
   return rule?.rounding === 'unit' ? commercialRound(price) : round4(price);
 }
 
+/** Margen real de un precio sobre el costo de la presentación: la inversa de `priceFromCost`, sin redondeo. */
+export function marginFromPrice(
+  price: number,
+  cost: number,
+  divisor = 1,
+  uomFactor = 1,
+  baseFactor = 1,
+): number | null {
+  const unit = priceFromCost(cost, 0, { cost_divisor: divisor, rounding: 'none' }, uomFactor, baseFactor);
+  return unit > 0 ? Number((((price - unit) / unit) * 100).toFixed(1)) : null;
+}
+
 /** Margen de un producto en una lista: el propio (o el de la lista que copia) y, si no hay, el de la lista. */
 export function productMargin(rule: ProductPriceRule | null, list: VersionList): number | null {
   const mirrored = rule?.mirrors[list.id];
@@ -219,7 +234,9 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     averageManual: row.average_is_manual,
     note: row.note ?? '',
     purchaseCost: row.purchase_cost?.cost ?? null,
-    purchaseCostAt: localShortDate(row.purchase_cost?.updated_at),
+    purchaseCostAt: localShortDate(row.purchase_entry?.updated_at ?? row.purchase_cost?.updated_at),
+    purchaseEntry: row.purchase_entry ?? null,
+    purchaseNote: row.purchase_entry?.note ?? '',
     pending: row.pending_cost
       ? {
           productId: row.pending_cost.product_id,

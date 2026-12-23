@@ -169,15 +169,19 @@
     <header>
       <div>
         <b>{{ h.row.name }}</b>
-        <span>{{ h.row.code }} · {{ h.row.presentation }}</span>
+        <span>{{ h.row.code }} · {{ h.row.presentation }}@if (h.logs?.length) { · {{ h.logs!.length }} {{ h.logs!.length === 1 ? 'versión' : 'versiones' }} }</span>
       </div>
       <button type="button" aria-label="Cerrar" (click)="closeHistory()">×</button>
     </header>
     <ol>
-      @for (log of h.logs ?? []; track $index) {
+      @for (log of h.logs ?? []; track log.version; let first = $first) {
         <li>
           <b>{{ money(log.cost) }}</b>
-          <span>{{ date(log.created_at) }} · {{ log.created_by_name || 'Carga del Excel' }}</span>
+          <span>
+            <strong>v{{ log.version }}</strong>@if (first) { <strong class="pc-ok">Actual</strong> }
+            @if (change(log.cost, log.previous_cost); as d) { <strong class="pc-delta" [attr.data-tone]="d.tone">{{ d.text }}</strong> }
+          </span>
+          <span class="pc-history__who">{{ date(log.created_at) }} · {{ log.created_by_name || 'Carga del Excel' }}</span>
           @if (log.note) { <em>{{ log.note }}</em> }
         </li>
       }
