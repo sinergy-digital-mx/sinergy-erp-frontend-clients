@@ -3,7 +3,7 @@
   <app-page-header title="Cobranza y pagos">
     <!-- Secciones como pestañas del header (la explicación de cada una va en el tooltip). -->
     <nav pageTabs class="list-tabs acc-tabs" aria-label="Secciones de caja y cuentas">
-      @for (tab of menuTabs; track tab.id) {
+      @for (tab of visibleTabs(); track tab.id) {
         <button
           type="button"
           [class.is-on]="activeTab() === tab.id"
@@ -157,6 +157,10 @@
         <app-global-invoices-tab
           [billingBranchId]="billingBranchId()"
           (billingBranchChange)="onGlobalBranch($event)" />
+      }
+
+      @if (activeTab() === 'remissions' && remissionsEnabled()) {
+        <app-remissions-tab />
       }
     </div>
   </div>

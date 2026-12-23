@@ -1,5 +1,12 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-23 — Colores por usuario, marca IA y remisiones
+
+- **Colores** (`row_colors`): botón de paleta en el encabezado y en el detalle. Cada usuario elige color por valor (celda o fila) o por columna; se guarda en su cuenta (`GET/PUT tenant/user-view-settings/:viewKey`).
+- **IA** (`list_ai`): marca «IA» bajo el folio y filtro «Con IA / A mano».
+- **Factura**: se agregan «Remisiones sin factura» y «Remisiones facturadas» (`remissions`). Una factura de varias remisiones cuenta para todas sus órdenes.
+- Corregido: «Sin factura» devolvía las que sí tenían.
+
 ## 2026-12-23 — Lista según las reglas de la organización
 
 - Las columnas salen de `rules` (`GET creation-settings`): sin `list_branch` se quita Sucursal (queda como filtro), sin `list_scope` se quita Inventario/Servicios, `list_notes` agrega Notas y `list_created_time` pone «Dec 3 4:32 PM» bajo el folio.

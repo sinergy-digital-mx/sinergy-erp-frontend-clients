@@ -79,6 +79,13 @@ export interface CustomerListStats {
 
 type UserStatusCatalogItem = { id: number; code: string };
 
+export interface CustomerProductLink {
+  product_id: string;
+  name: string;
+  sku: string | null;
+  is_active: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -188,6 +195,19 @@ export class CustomerService {
     return this.http
       .put<unknown>(`${this.api}/tenant/customers/${id}/credits`, { credits })
       .pipe(map((raw) => this.unwrapCredits(raw)));
+  }
+
+  /** Productos de interés: salen primero al capturar sus órdenes. */
+  getCustomerProducts(id: string | number): Observable<CustomerProductLink[]> {
+    return this.http
+      .get<{ products: CustomerProductLink[] }>(`${this.api}/tenant/customers/${id}/products`)
+      .pipe(map((res) => res.products));
+  }
+
+  saveCustomerProducts(id: string | number, productIds: string[]): Observable<CustomerProductLink[]> {
+    return this.http
+      .put<{ products: CustomerProductLink[] }>(`${this.api}/tenant/customers/${id}/products`, { product_ids: productIds })
+      .pipe(map((res) => res.products));
   }
 
   getCustomerPriceLists(id: string): Observable<CustomerPriceListAssignment[]> {

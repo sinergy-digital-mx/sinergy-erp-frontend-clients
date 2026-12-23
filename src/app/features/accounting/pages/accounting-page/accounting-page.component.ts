@@ -18,6 +18,8 @@ import { AccountsPayableTabComponent } from '../../components/accounts-payable-t
 import { AccountsReceivableTabComponent } from '../../components/accounts-receivable-tab/accounts-receivable-tab.component';
 import { CustomerDebtFlowComponent } from '../../components/customer-debt-flow/customer-debt-flow.component';
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
+import { RemissionsTabComponent } from '../../components/remissions-tab/remissions-tab.component';
+import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
 import { branchQueryFromId, isAllBranchesQuery, sharedBranchIdFromParams } from '../../utils/branch-query.util';
 import {
@@ -33,7 +35,8 @@ export type AccountingTab =
   | 'receivable'
   | 'debt-flow'
   | 'average-cost'
-  | 'global-invoices';
+  | 'global-invoices'
+  | 'remissions';
 
 @Component({
   selector: 'app-accounting-page',
@@ -51,6 +54,7 @@ export type AccountingTab =
     CustomerDebtFlowComponent,
     AverageCostReportTabComponent,
     GlobalInvoicesTabComponent,
+    RemissionsTabComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -160,10 +164,25 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     },
   ];
 
+  private readonly remissionsTab: TabItem = {
+    id: 'remissions',
+    title: 'Remisiones',
+    hint: {
+      summary: 'Varias remisiones de un cliente en una factura y un pago.',
+      points: ['Clientes marcados «Trabaja con remisión».', 'Se elige qué órdenes facturar o cobrar.'],
+    },
+  };
+  /** Solo en organizaciones que trabajan con remisión. */
+  readonly remissionsEnabled = signal(false);
+  readonly visibleTabs = computed(() =>
+    this.remissionsEnabled() ? [...this.menuTabs, this.remissionsTab] : this.menuTabs,
+  );
+
   constructor(
     private branchService: BranchService,
     private inventoryService: InventoryService,
     private authService: AuthService,
+    private salesOrders: SalesOrderService,
     private route: ActivatedRoute,
     private router: Router,
     private destroyRef: DestroyRef,
@@ -184,6 +203,10 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
     this.loadBranches();
     this.loadFiscalOptions();
+    this.salesOrders.getCreationSettings().subscribe((settings) => {
+      this.remissionsEnabled.set(settings.rules.remissions);
+      if (!settings.rules.remissions && this.activeTab() === 'remissions') this.onTabChange('pos');
+    });
   }
 
   ngOnDestroy(): void {
@@ -205,7 +228,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return tab !== 'debt-flow' && tab !== 'global-invoices';
+    return tab !== 'debt-flow' && tab !== 'global-invoices' && tab !== 'remissions';
   }
 
   posDayOnlyFilters(): boolean {
@@ -595,7 +618,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
-    return this.menuTabs.some((tab) => tab.id === tabId);
+    return tabId === this.remissionsTab.id || this.menuTabs.some((tab) => tab.id === tabId);
   }
 
   private emptyPosSummary(): PosDaySummary {

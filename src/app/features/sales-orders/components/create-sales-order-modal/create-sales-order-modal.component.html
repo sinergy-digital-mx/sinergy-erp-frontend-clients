@@ -266,6 +266,17 @@
               <span class="oc-search__status">Buscando…</span>
             }
           </label>
+          @if (customerProducts.length) {
+            <button
+              type="button"
+              class="oc-own"
+              [class.is-on]="onlyCustomerProducts"
+              [attr.aria-pressed]="onlyCustomerProducts"
+              title="Mostrar solo los productos relacionados con este cliente"
+              (click)="toggleOnlyCustomerProducts()">
+              Solo del cliente ({{ customerProducts.length }})
+            </button>
+          }
           @if (canCreateServiceInline) {
             <button type="button" class="btn btn--sm btn--secondary" (click)="openCreateServiceModal()" [disabled]="!hasBillingBranch">
               + Nuevo servicio
@@ -283,6 +294,7 @@
               <span class="product-option">
                 <span class="product-option__name">{{ product.product_name || product.name }}</span>
                 <span class="product-option__badges">
+                  @if (isCustomerProduct(product)) { <span class="own-badge">Del cliente</span> }
                   <span class="sku-badge">{{ product.product_sku || product.sku || 'Sin código' }}</span>
                   <span
                     class="stock-badge"

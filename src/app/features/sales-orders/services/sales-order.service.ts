@@ -8,6 +8,7 @@ import {
   SalesOrderFilters,
   SalesOrderTrend, 
   SalesOrderExportFilters,
+  SalesOrderOperationStats,
   SalesOrderExportType,
   PaginationParams, 
   PaginatedResponse,
@@ -50,6 +51,12 @@ export interface SalesOrderSellerPatchResult {
   assigned_seller_user?: SalesOrder['assigned_seller_user'];
 }
 
+import {
+  OrderConfirmationCompose,
+  OrderConfirmationPayload,
+  OrderConfirmationResult,
+} from '../models/order-confirmation.model';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -79,6 +86,13 @@ export class SalesOrderService {
       .pipe(
         catchError(error => this.handleError(error))
       );
+  }
+
+  /** Órdenes por atender, con los filtros del listado (permiso ViewOperationStats). */
+  getOperationStats(filters: SalesOrderFilters): Observable<SalesOrderOperationStats> {
+    return this.http
+      .get<SalesOrderOperationStats>(`${this.baseUrl}/operation-stats`, { params: this.listFilterParams(filters) })
+      .pipe(catchError((error) => this.handleError(error)));
   }
 
   /** Últimos 12 meses. Usa los mismos filtros del listado, sin paginar. */
@@ -147,6 +161,15 @@ export class SalesOrderService {
     }
     if (filters.invoiced != null) {
       params = params.set('invoiced', String(filters.invoiced));
+    }
+    if (filters.remission) {
+      params = params.set('remission', 'true');
+    }
+    if (filters.with_ai != null) {
+      params = params.set('with_ai', String(filters.with_ai));
+    }
+    if (filters.focus) {
+      params = params.set('focus', filters.focus);
     }
 
     return params;
@@ -441,6 +464,24 @@ export class SalesOrderService {
 
   /** Últimos movimientos de un producto: con este cliente, ventas y compras (si tiene permiso). */
   /** Grupos de WhatsApp para avisar que cambió una orden. */
+  getConfirmation(orderId: string): Observable<OrderConfirmationCompose> {
+    return this.http
+      .get<OrderConfirmationCompose>(`${this.baseUrl}/${orderId}/confirmation`)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  sendConfirmation(orderId: string, payload: OrderConfirmationPayload): Observable<OrderConfirmationResult> {
+    return this.http
+      .post<OrderConfirmationResult>(`${this.baseUrl}/${orderId}/confirmation`, payload)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  getConfirmationGroups(): Observable<{ data: { id: string; name: string }[] }> {
+    return this.http
+      .get<{ data: { id: string; name: string }[] }>(`${this.baseUrl}/confirmation-groups`)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
   getNoticeGroups(): Observable<{ data: { id: string; name: string }[] }> {
     return this.http
       .get<{ data: { id: string; name: string }[] }>(`${this.baseUrl}/notice-groups`)
@@ -537,6 +578,10 @@ export class SalesOrderService {
     }
     if (params.sale_scope) {
       httpParams = httpParams.set('sale_scope', params.sale_scope);
+    }
+
+    if (params.only_customer_id != null) {
+      httpParams = httpParams.set('only_customer_id', String(params.only_customer_id));
     }
 
     return this.http.get<any>(`${this.baseUrl}/products-summary`, { params: httpParams })
@@ -638,6 +683,8 @@ export class SalesOrderService {
       ['created_to', filters.created_to],
       ['is_credit', filters.is_credit === true ? 'true' : undefined],
       ['invoiced', filters.invoiced == null ? undefined : String(filters.invoiced)],
+      ['with_ai', filters.with_ai == null ? undefined : String(filters.with_ai)],
+      ['remission', filters.remission ? 'true' : undefined],
     ];
 
     for (const [key, value] of entries) {

@@ -498,6 +498,10 @@
             </app-customer-price-lists>
           }
 
+          @if (infoTab === 'products' && customerId) {
+            <app-customer-products [customerId]="customerId" [canEdit]="canEditStatus" />
+          }
+
           @if (infoTab === 'fiscal') {
             @if (canEditStatus) {
               <div class="flex items-center justify-end gap-1.5 mb-3">
@@ -580,6 +584,17 @@
                   (checkedChange)="onAutoGenerateInvoiceChange($event)">
                 </app-slim-switch>
                 <p class="text-xs text-gray-400 mt-2">Preferencia al cobrar en POS. No timbra al guardar el cliente.</p>
+                @if (orderRules().remissions) {
+                  <div class="mt-3">
+                    <app-slim-switch
+                      label="Trabaja con remisión"
+                      [checked]="!!customer()!.uses_remissions"
+                      [disabled]="!canEditStatus || invoicePrefSaving()"
+                      (checkedChange)="onUsesRemissionsChange($event)">
+                    </app-slim-switch>
+                    <p class="text-xs text-gray-400 mt-2">Se le entrega con remisión; varias se facturan y se pagan juntas en Cobranza y pagos › Remisiones.</p>
+                  </div>
+                }
               </div>
             </div>
           }

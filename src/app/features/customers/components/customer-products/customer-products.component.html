@@ -1,0 +1,50 @@
+<p class="cpr-hint">Lo que este cliente suele pedir. Sale primero al capturar sus órdenes.</p>
+
+@if (state() === 'loading') {
+  <p class="cpr-empty" role="status">Cargando productos…</p>
+} @else if (state() === 'error') {
+  <p class="cpr-empty">
+    No se pudieron cargar los productos.
+    <button type="button" class="cpr-link" (click)="load(customerId())">Reintentar</button>
+  </p>
+} @else {
+  @if (canEdit()) {
+    <input
+      type="search"
+      class="cpr-search"
+      placeholder="Agregar producto por nombre o código"
+      aria-label="Buscar producto para agregar"
+      autocomplete="off"
+      [value]="term()"
+      (input)="onSearch($any($event.target).value)" />
+    @if (term().trim().length >= 2) {
+      <ul class="cpr-results">
+        @for (row of results(); track row.id) {
+          <li>
+            <button type="button" [disabled]="saving() || has(row.id)" (click)="add(row.id)">
+              <span class="cpr-name">{{ row.name }}</span>
+              <span class="cpr-sku">{{ row.sku }}</span>
+              <span class="cpr-add">{{ has(row.id) ? 'Agregado' : 'Agregar' }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="cpr-empty">Sin resultados</li>
+        }
+      </ul>
+    }
+  }
+  <ul class="cpr-list">
+    @for (row of products(); track row.product_id) {
+      <li>
+        <span class="cpr-name">{{ row.name }}</span>
+        <span class="cpr-sku">{{ row.sku }}</span>
+        @if (!row.is_active) { <span class="cpr-off">Inactivo</span> }
+        @if (canEdit()) {
+          <button type="button" class="cpr-remove" [disabled]="saving()" [attr.aria-label]="'Quitar ' + row.name" (click)="remove(row.product_id)">×</button>
+        }
+      </li>
+    } @empty {
+      <li class="cpr-empty">Todavía no tiene productos.</li>
+    }
+  </ul>
+}

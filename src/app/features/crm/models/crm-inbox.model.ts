@@ -27,7 +27,8 @@ export interface CrmActivityCustomer {
 
 export interface CrmActivity {
   id: string;
-  customer_id: number;
+  /** null = nota sin cliente. */
+  customer_id: number | null;
   customer: CrmActivityCustomer | null;
   user_id: string | null;
   user: CrmActivityUser | null;

@@ -1,0 +1,67 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ data.title }}</h2>
+      <p class="so-modal__subtitle">Solo tú los ves así; se guardan en tu cuenta.</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" (click)="close()">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
+
+  <div class="so-modal__body">
+    <div class="vcd-tabs" role="tablist">
+      <button type="button" role="tab" [class.is-on]="tab() === 'values'" [attr.aria-selected]="tab() === 'values'" (click)="tab.set('values')">Por valor</button>
+      <button type="button" role="tab" [class.is-on]="tab() === 'columns'" [attr.aria-selected]="tab() === 'columns'" (click)="tab.set('columns')">Por columna</button>
+    </div>
+
+    @if (tab() === 'values') {
+      @for (group of data.groups; track group.column) {
+        <h3 class="vcd-group">{{ group.label }}</h3>
+        @for (value of group.values; track value) {
+          @let key = valueKey(group.column, value);
+          @let rule = draft().values[key];
+          <div class="vcd-row">
+            <span class="vcd-row__label">{{ value }}</span>
+            @if (rule) {
+              <label class="vcd-row__all">
+                <input type="checkbox" [checked]="!!rule.row" (change)="setRow(key, $any($event.target).checked)" />
+                Toda la fila
+              </label>
+            }
+            <ng-container *ngTemplateOutlet="swatches; context: { $implicit: rule?.color, label: value, pick: pickValue(key) }"></ng-container>
+          </div>
+        }
+      }
+    } @else {
+      @for (column of data.columns; track column.key) {
+        <div class="vcd-row">
+          <span class="vcd-row__label">{{ column.label }}</span>
+          <ng-container *ngTemplateOutlet="swatches; context: { $implicit: draft().columns[column.key], label: column.label, pick: pickColumn(column.key) }"></ng-container>
+        </div>
+      }
+    }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="saving()" (click)="clear()">Quitar todos</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+  </div>
+</div>
+
+<ng-template #swatches let-current let-label="label" let-pick="pick">
+  <span class="vcd-swatches" role="group" [attr.aria-label]="'Color de ' + label">
+    <button type="button" class="vcd-swatch vcd-swatch--none" [class.is-on]="!current" title="Sin color" aria-label="Sin color" (click)="pick(null)"></button>
+    @for (color of colors; track color.key) {
+      <button
+        type="button"
+        class="vcd-swatch"
+        [class.is-on]="current === color.key"
+        [style.background-color]="color.solid"
+        [title]="color.label"
+        [attr.aria-label]="color.label"
+        [attr.aria-pressed]="current === color.key"
+        (click)="pick(color.key)"></button>
+    }
+  </span>
+</ng-template>

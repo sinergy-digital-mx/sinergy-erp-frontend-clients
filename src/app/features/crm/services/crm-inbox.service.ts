@@ -4,7 +4,9 @@ import { Router } from '@angular/router';
 import { Observable, from, throwError } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
+import { resolveHttpErrorMessage } from '../../../core/utils/http-error-message.util';
 import {
+  CrmActivity,
   CrmActivityAuthorsResponse,
   CrmActivityListResponse,
   CrmActivityStatsResponse,
@@ -28,6 +30,20 @@ export class CrmInboxService {
         params: this.toParams(query),
       })
       .pipe(map((res) => this.unwrap(res)));
+  }
+
+  /** Con `activityId` actualiza; sin él crea. El cliente es opcional. */
+  saveActivity(payload: object, activityId?: string): Observable<CrmActivity> {
+    const url = `${this.api}/tenant/crm/activities`;
+    const request = activityId
+      ? this.http.patch<CrmActivity>(`${url}/${activityId}`, payload)
+      : this.http.post<CrmActivity>(url, payload);
+    return request.pipe(
+      map((res) => this.unwrap(res)),
+      catchError((error) =>
+        throwError(() => new Error(resolveHttpErrorMessage(error, 'No se pudo guardar la nota'))),
+      ),
+    );
   }
 
   getStats(query: CrmInboxQuery): Observable<CrmActivityStatsResponse> {

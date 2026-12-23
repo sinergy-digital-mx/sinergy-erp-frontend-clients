@@ -1,6 +1,6 @@
 <div class="sx-modal">
   <div class="sx-modal__header">
-    <h2>{{ isEdit ? 'Editar actividad' : 'Nueva actividad' }}</h2>
+    <h2>{{ data.crm ? (isEdit ? 'Editar nota' : 'Nueva nota') : isEdit ? 'Editar actividad' : 'Nueva actividad' }}</h2>
     <button type="button" class="sx-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">
       <lucide-icon [img]="X" [size]="18"></lucide-icon>
     </button>
@@ -8,6 +8,43 @@
 
   <div class="sx-modal__body">
     <form [formGroup]="form" class="sx-modal__grid" novalidate>
+      @if (data.crm) {
+        <div class="sx-modal__field sx-modal__full activity-customer">
+          <label class="sx-modal__label" for="activity-customer">Cliente (opcional)</label>
+          @if (customer(); as picked) {
+            <div class="activity-customer__picked">
+              <span>{{ picked.name }}</span>
+              <button type="button" title="Quitar cliente" aria-label="Quitar cliente" (click)="pickCustomer(null)">
+                <lucide-icon [img]="X" [size]="15"></lucide-icon>
+              </button>
+            </div>
+          } @else {
+            <input
+              id="activity-customer"
+              type="search"
+              class="sx-modal__control"
+              autocomplete="off"
+              placeholder="Busca un cliente o déjala sin cliente"
+              [value]="customerTerm()"
+              (input)="searchCustomer($any($event.target).value)" />
+            @if (customerOptions().length) {
+              <ul class="activity-customer__list">
+                @for (option of customerOptions(); track option.id) {
+                  <li>
+                    <button type="button" (click)="pickCustomer(option)">
+                      {{ option.name }}
+                      @if (option.detail) { <small>{{ option.detail }}</small> }
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else if (customerSearched()) {
+              <p class="sx-modal__hint">Sin resultados.</p>
+            }
+          }
+        </div>
+      }
+
       <div class="sx-modal__field">
         <label class="sx-modal__label" for="activity-type">Tipo *</label>
         <select id="activity-type" class="sx-modal__control" formControlName="type">
@@ -108,7 +145,7 @@
         <span class="sx-modal__spinner" aria-hidden="true"></span>
         Guardando…
       } @else {
-        {{ isEdit ? 'Guardar cambios' : 'Guardar actividad' }}
+        {{ isEdit ? 'Guardar cambios' : data.crm ? 'Guardar nota' : 'Guardar actividad' }}
       }
     </button>
   </div>

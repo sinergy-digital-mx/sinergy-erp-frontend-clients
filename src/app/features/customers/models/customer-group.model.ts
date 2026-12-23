@@ -104,6 +104,8 @@ export interface Customer {
   credit_usage_percent?: number | null;
   credits?: CustomerFiscalCredit[];
   auto_generate_invoice?: boolean;
+  /** Se le entrega con remisión y después se facturan varias órdenes juntas. */
+  uses_remissions?: boolean | number;
   fiscal_ready_for_invoice?: boolean;
   fiscal_missing_fields?: string[];
   is_walk_in?: boolean;
@@ -288,6 +290,7 @@ export interface UpdateCustomerDto {
   credit_days?: number | null;
   credit_amount?: number | null;
   auto_generate_invoice?: boolean;
+  uses_remissions?: boolean;
   fiscal_rfc?: string;
   /** Vacío o null borra la razón social en edición. */
   fiscal_razon_social?: string | null;

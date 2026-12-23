@@ -11,6 +11,9 @@ import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-messa
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { formatApiDate, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { SalesOrderService } from '../../services/sales-order.service';
+import { openOrderConfirmation } from '../order-confirmation-dialog/order-confirmation-dialog.component';
+import { ViewColorsService } from '../../services/view-colors.service';
+import { ViewColorsDialogComponent, ViewColorsDialogData } from '../view-colors-dialog/view-colors-dialog.component';
 import { BackorderNoticeService } from '../../services/backorder-notice.service';
 import { SalesOrderControlDeskTabComponent } from '../sales-order-control-desk-tab/sales-order-control-desk-tab.component';
 import {
@@ -245,6 +248,57 @@ export class SalesOrderDetailDialogComponent {
   /** < 768px: productos como tarjetas en lugar de tabla. */
   isPhone = signal(false);
   private readonly destroyRef = inject(DestroyRef);
+
+  // ---------- Colores de la tabla de productos (a gusto de cada usuario) ----------
+  private readonly viewColors = inject(ViewColorsService);
+  readonly orderRules = inject(SalesOrderService).rules;
+  private readonly loadColors = effect(() => {
+    if (this.orderRules().row_colors) untracked(() => this.viewColors.load('sales-order-detail').subscribe());
+  });
+
+  openConfirmation(): void {
+    const order = this.order();
+    if (order) openOrderConfirmation(this.dialog, { orderId: order.id, folio: order.folio });
+  }
+
+  openColors(): void {
+    const data: ViewColorsDialogData = {
+      view: 'sales-order-detail',
+      title: 'Colores de los productos',
+      columns: [
+        { key: 'product', label: 'Producto' },
+        { key: 'price', label: 'Precio' },
+        { key: 'amount', label: 'Importe' },
+        { key: 'quantity', label: 'Solicitadas' },
+        { key: 'delivered', label: 'Entregadas' },
+      ],
+      groups: [
+        { column: 'delivered', label: 'Entrega', values: ['Completo', 'Parcial', 'Sin entregar'] },
+        { column: 'quantity', label: 'Cantidad', values: ['Por pesar'] },
+        { column: 'price', label: 'Precio', values: ['En $0'] },
+        { column: 'product', label: 'Nota', values: ['Con nota'] },
+      ],
+    };
+    this.dialog.open(ViewColorsDialogComponent, { width: '520px', maxWidth: '95vw', autoFocus: false, data });
+  }
+
+  lineColor(item: SalesOrderLineItem, column: string): string | null {
+    return this.orderRules().row_colors ? this.viewColors.cell('sales-order-detail', column, this.lineColorValues(item)) : null;
+  }
+
+  lineRowColor(item: SalesOrderLineItem): string | null {
+    return this.orderRules().row_colors ? this.viewColors.row('sales-order-detail', this.lineColorValues(item)) : null;
+  }
+
+  private lineColorValues(item: SalesOrderLineItem): Record<string, string> {
+    const delivered = this.getDeliveredQuantity(item);
+    return {
+      delivered: delivered <= 0 ? 'Sin entregar' : this.getPendingQuantity(item) > 0 ? 'Parcial' : 'Completo',
+      quantity: this.isToWeigh(item) ? 'Por pesar' : '',
+      price: this.getLineUnitPrice(item) > 0 ? '' : 'En $0',
+      product: item.notes?.trim() ? 'Con nota' : '',
+    };
+  }
   private readonly contentScroll = viewChild<ElementRef<HTMLElement>>('contentScroll');
   /** Total de la orden (solicitado) para el header compacto. */
   headerTotalLabel = computed(() => {

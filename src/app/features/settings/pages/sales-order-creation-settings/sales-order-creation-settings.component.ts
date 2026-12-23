@@ -122,6 +122,8 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
         { key: 'list_scope', label: 'Tipo (Inventario / Servicios)' },
         { key: 'list_notes', label: 'Notas completas de la orden' },
         { key: 'list_created_time', label: 'Fecha y hora de creación bajo el folio' },
+        { key: 'list_ai', label: 'Marca y filtro de órdenes con IA' },
+        { key: 'row_colors', label: 'Colores a gusto de cada usuario' },
       ],
     },
     {
@@ -132,6 +134,15 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
         { key: 'allow_zero_quantity', label: 'Permitir cantidad en 0 (por pesar)' },
         { key: 'confirm_zero_price', label: 'Confirmar cuando un precio va en $0' },
         { key: 'product_history', label: 'Historial de cada producto' },
+        { key: 'customer_products', label: 'Productos de interés de cada cliente' },
+      ],
+    },
+    {
+      title: 'Clientes',
+      hint: 'La confirmación se propone al crear la orden y se puede reenviar desde ella. Con remisión, varias órdenes se facturan juntas.',
+      rows: [
+        { key: 'confirm_to_customer', label: 'Ofrecer confirmación al cliente' },
+        { key: 'remissions', label: 'Clientes que trabajan con remisión' },
       ],
     },
     {

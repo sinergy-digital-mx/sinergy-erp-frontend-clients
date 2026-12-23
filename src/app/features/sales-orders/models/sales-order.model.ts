@@ -250,6 +250,8 @@ export interface SalesOrder {
   converted_from_quotation_id?: string | null;
   /** Sobre pedido: OV con productos marcados Sobre pedido (Compras los consigue). */
   is_special_order?: boolean | number;
+  /** Se capturó con el asistente de IA. */
+  created_with_ai?: boolean | number;
   special_order_parent_id?: string | null;
   can_edit_lines?: boolean;
   payment_status: SalesPaymentStatus;
@@ -434,6 +436,9 @@ export interface SalesOrderTrend {
   months: SalesOrderTrendMonth[];
 }
 
+export type SalesOrderFocus = 'today' | 'late' | 'missing' | 'to_supply' | 'in_desk' | 'ready';
+export type SalesOrderOperationStats = Record<SalesOrderFocus, number>;
+
 export interface SalesOrderFilters {
   with_downloads?: boolean;
   search?: string;
@@ -457,6 +462,12 @@ export interface SalesOrderFilters {
   has_advance?: boolean;
   /** true: con factura vigente; false: sin factura. */
   invoiced?: boolean;
+  /** true: capturadas con IA; false: a mano. */
+  with_ai?: boolean;
+  /** Clientes que trabajan con remisión. */
+  remission?: boolean;
+  /** Órdenes por atender (tarjetas de operación). */
+  focus?: SalesOrderFocus;
   assigned_seller_user_id?: string;
 }
 
@@ -475,6 +486,8 @@ export interface SalesOrderExportFilters {
   created_from?: string;
   created_to?: string;
   invoiced?: boolean;
+  with_ai?: boolean;
+  remission?: boolean;
   is_credit?: boolean;
 }
 
@@ -658,6 +671,8 @@ export interface SalesOrderProductsSummaryParams {
   page?: number;
   limit?: number;
   sale_scope?: SalesOrderSaleScope;
+  /** Solo los productos de interés de este cliente. */
+  only_customer_id?: number;
 }
 
 export interface SalesOrderDetailPayload {

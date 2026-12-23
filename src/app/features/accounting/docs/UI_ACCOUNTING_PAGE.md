@@ -2,6 +2,12 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-23 — Pestaña Remisiones
+
+- Visible con la regla `remissions`. Clientes marcados «Trabaja con remisión», sus órdenes y el saldo de cada una.
+- **Facturar juntas**: una sola factura con todos los productos. «Se paga ahora» registra el pago completo (PUE); «Se paga después» la deja a crédito (PPD).
+- **Registrar pago**: total o abono; cubre de la más vieja a la más nueva. Si la factura es a crédito timbra el complemento.
+
 ## 2026-12-23 — Se llama Cobranza y pagos
 - Antes «Caja y cuentas». Pólizas y estado de resultados viven en Contabilidad (`features/general-ledger`), así que el nombre ahora dice lo que hace esta página.
 

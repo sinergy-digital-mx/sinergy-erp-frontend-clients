@@ -1,5 +1,10 @@
 # UI — Resumen del listado de órdenes de venta
 
+## 2026-12-23 — Tarjetas de operación
+
+- Para hoy, Atrasadas, Faltantes, Por surtir, En mesa, Listas y en camino. Al tocar una se filtra la lista.
+- Se ven con el permiso `sales_orders:ViewOperationStats` (Roles). Quien también ve las de ventas cambia entre ambas con el botón «Ventas / Operación».
+
 ## 2026-12-02 — Cuatro cards que no se enciman
 
 Antes Entregadas y Pagadas parecían partes del mismo total (244 vs 245) y confundían. Ahora cada card responde una pregunta:

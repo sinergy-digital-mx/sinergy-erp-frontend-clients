@@ -32,7 +32,7 @@ import { ArrowLeft, Building2, Mail, MessageCircle, Phone, Receipt, Pencil, MapP
 import { TabItem } from '../../../../core/components/tab/tab.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
-import { LogisticsRouteOption } from '../../../sales-orders/models/sales-order-creation-settings.model';
+import { defaultSalesOrderRules, LogisticsRouteOption, SalesOrderRules } from '../../../sales-orders/models/sales-order-creation-settings.model';
 import { AssignClientRouteModalComponent } from '../../components/assign-client-route-modal/assign-client-route-modal.component';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
 import {
@@ -50,6 +50,7 @@ import { formatAssignedSellerLabel, formatRegisteredByUserLabel } from '../../ut
 import { CustomerAddressDialogComponent } from '../../components/customer-address-dialog/customer-address-dialog.component';
 import { SlimSwitchComponent } from '../../../../core/components/slim-switch/slim-switch.component';
 import { CustomerFiscalCreditsComponent } from '../../components/customer-fiscal-credits/customer-fiscal-credits.component';
+import { CustomerProductsComponent } from '../../components/customer-products/customer-products.component';
 import { CustomerPriceListsComponent } from '../../components/customer-price-lists/customer-price-lists.component';
 import { CustomerAssignmentHistoryComponent } from '../../components/customer-assignment-history/customer-assignment-history.component';
 import { unwrapCustomerPayload } from '../../utils/customer-credit.util';
@@ -85,6 +86,7 @@ import { CustomerSubscriptionsComponent } from '../../components/customer-subscr
     SlimSwitchComponent,
     CustomerFiscalCreditsComponent,
     CustomerPriceListsComponent,
+    CustomerProductsComponent,
     SpinnerComponent,
     PolluxErrorStateComponent,
     CustomerAssignmentHistoryComponent,
@@ -100,18 +102,21 @@ export class CustomerDetail implements OnInit, OnDestroy {
   error = signal<any>(null);
   /** Persona adicional en detalle: colapsable (mismo criterio que el modal). */
   additionalPersonExpanded = signal(false);
-  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration'>('customer');
+  activeInfoTab = signal<'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration'>('customer');
   statuses = signal<CustomerStatus[]>([]);
   statusUpdating = signal(false);
   private readonly infoTabs: TabItem[] = [
     { id: 'customer', title: 'Información del Cliente' },
     { id: 'credit', title: 'Crédito' },
     { id: 'price-lists', title: 'Listas de precio' },
+    { id: 'products', title: 'Productos' },
     { id: 'fiscal', title: 'Información Fiscal' },
     { id: 'route', title: 'Ruta' },
     { id: 'registration', title: 'Registro' }
   ];
   invoicePrefSaving = signal(false);
+  /** Reglas de la organización: productos de interés y remisiones. */
+  readonly orderRules = signal<SalesOrderRules>(defaultSalesOrderRules());
   routeSaving = signal(false);
   satConstanciaUploading = signal(false);
   customerId: number | null = null;
@@ -255,6 +260,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
 
   visibleInfoTabs(): TabItem[] {
     return this.infoTabs.filter((tab) => {
+      if (tab.id === 'products') return this.orderRules().customer_products;
       if (tab.id === 'credit') return this.authService.hasPermission(this.permissions.viewCredit);
       if (tab.id === 'route') return this.authService.hasPermission(this.permissions.viewRoute);
       // Listas de precio solo aplican si la organización vende productos.
@@ -266,8 +272,9 @@ export class CustomerDetail implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    if (this.authService.hasPermission(this.permissions.viewRoute)) {
+    if (['sales_orders', 'pos'].some((entity) => this.authService.hasEntityAccess(entity)) || this.authService.hasPermission(this.permissions.viewRoute)) {
       this.salesOrderService.getCreationSettings().subscribe((settings) => {
+        this.orderRules.set(settings.rules);
         this.routesEnabled.set(settings.routes_enabled);
         this.routeOptions.set(settings.routes || []);
       });
@@ -282,7 +289,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((query) => {
       const tab = query.get('tab');
       if (tab && this.visibleInfoTabs().some((item) => item.id === tab)) {
-        this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
+        this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
       }
     });
   }
@@ -507,7 +514,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
 
   setActiveInfoTab(tab: string): void {
     if (this.visibleInfoTabs().some((item) => item.id === tab)) {
-      this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
+      this.activeInfoTab.set(tab as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
     }
   }
 
@@ -551,7 +558,7 @@ export class CustomerDetail implements OnInit, OnDestroy {
     const tab = this.visibleInfoTabs()[index];
     if (tab) {
       // Mantiene la misma tab si la pantalla vuelve a tablet/escritorio.
-      this.activeInfoTab.set(tab.id as 'customer' | 'credit' | 'price-lists' | 'fiscal' | 'route' | 'registration');
+      this.activeInfoTab.set(tab.id as 'customer' | 'credit' | 'price-lists' | 'products' | 'fiscal' | 'route' | 'registration');
     }
     if (this.infoSlideTarget !== null) {
       if (index !== this.infoSlideTarget) return;
@@ -713,6 +720,29 @@ export class CustomerDetail implements OnInit, OnDestroy {
             type: 'error',
             title: 'Error',
             message: 'No se pudo guardar la preferencia de factura',
+          });
+        },
+      });
+  }
+
+  onUsesRemissionsChange(enabled: boolean): void {
+    const customer = this.customer();
+    if (!customer || !this.canEditStatus || this.invoicePrefSaving()) return;
+    this.invoicePrefSaving.set(true);
+    this.customerService
+      .updateCustomer(String(customer.id), { uses_remissions: enabled })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.invoicePrefSaving.set(false);
+          this.customer.set({ ...customer, uses_remissions: enabled });
+        },
+        error: (error) => {
+          this.invoicePrefSaving.set(false);
+          this.interceptorService.openSnackbar({
+            type: 'error',
+            title: 'Error',
+            message: resolveHttpErrorMessage(error, 'No se pudo guardar el cambio'),
           });
         },
       });

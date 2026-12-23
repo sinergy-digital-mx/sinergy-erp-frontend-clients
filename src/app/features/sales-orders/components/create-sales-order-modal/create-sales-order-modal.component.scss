@@ -157,6 +157,27 @@ input.oc-note-input {
   @include stock-badge;
 }
 
+// ---------- Filtro: solo productos del cliente ----------
+.oc-own {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &.is-on {
+    border-color: #a5b4fc;
+    background: #eef2ff;
+    color: #4338ca;
+  }
+}
+
 // ---------- Panel de resultados de producto (fuera del componente) ----------
 ::ng-deep .capture-product-panel {
   .product-option {
@@ -188,6 +209,16 @@ input.oc-note-input {
 
   .stock-badge {
     @include stock-badge;
+  }
+
+  .own-badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #4338ca;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
   }
 }
 
