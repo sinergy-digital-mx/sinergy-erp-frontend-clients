@@ -1,0 +1,55 @@
+<section class="start">
+  @if (context.canConfigure) {
+    <header>
+      <h3>Iniciar la contabilidad de {{ context.fiscal()?.razon_social }}</h3>
+      <p>Se crea un catálogo de cuentas con códigos del SAT y las reglas para armar las pólizas. Después puedes cambiar todo en Configuración, menos la numeración, que se fija al contabilizar la primera póliza.</p>
+    </header>
+
+    <fieldset>
+      <legend>¿Cómo se registra el costo?</legend>
+      <label class="option" [class.is-on]="costMethod() === 'purchases'">
+        <input type="radio" name="cost" [checked]="costMethod() === 'purchases'" (change)="costMethod.set('purchases')" />
+        <span><strong>Las compras van directo al costo</strong><small>El costo del mes es lo que se compró en el mes. Común en producto que rota rápido.</small></span>
+      </label>
+      <label class="option" [class.is-on]="costMethod() === 'inventory'">
+        <input type="radio" name="cost" [checked]="costMethod() === 'inventory'" (change)="costMethod.set('inventory')" />
+        <span><strong>Las compras van al inventario</strong><small>El costo sale del inventario al vender. La utilidad del mes compara cada venta con su costo.</small></span>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>¿Cómo se llevan clientes y proveedores?</legend>
+      <label class="option" [class.is-on]="partyAccounts() === 'individual'">
+        <input type="radio" name="party" [checked]="partyAccounts() === 'individual'" (change)="partyAccounts.set('individual')" />
+        <span><strong>Una subcuenta por cada uno</strong><small>Se crean solas al generar pólizas.</small></span>
+      </label>
+      <label class="option" [class.is-on]="partyAccounts() === 'single'">
+        <input type="radio" name="party" [checked]="partyAccounts() === 'single'" (change)="partyAccounts.set('single')" />
+        <span><strong>Una sola cuenta para todos</strong><small>Catálogo más corto; el nombre queda en cada movimiento.</small></span>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>¿Cuándo vuelve a empezar la numeración?</legend>
+      <label class="option" [class.is-on]="numbering() === 'month'">
+        <input type="radio" name="numbering" [checked]="numbering() === 'month'" (change)="numbering.set('month')" />
+        <span><strong>Cada mes</strong><small>Ingresos 1, 2, 3… en cada mes.</small></span>
+      </label>
+      <label class="option" [class.is-on]="numbering() === 'year'">
+        <input type="radio" name="numbering" [checked]="numbering() === 'year'" (change)="numbering.set('year')" />
+        <span><strong>Cada año</strong><small>El consecutivo sigue de enero a diciembre.</small></span>
+      </label>
+    </fieldset>
+
+    <footer>
+      <button type="button" class="lp-btn lp-btn--primary" [disabled]="saving()" (click)="start()">
+        {{ saving() ? 'Creando catálogo…' : 'Iniciar contabilidad' }}
+      </button>
+    </footer>
+  } @else {
+    <header>
+      <h3>La contabilidad de {{ context.fiscal()?.razon_social }} no se ha iniciado</h3>
+      <p>Pide a quien administra la contabilidad que la inicie.</p>
+    </header>
+  }
+</section>

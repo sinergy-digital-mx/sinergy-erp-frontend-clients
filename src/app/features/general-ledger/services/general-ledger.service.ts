@@ -1,0 +1,140 @@
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import {
+  AccountMovements,
+  EntriesPage,
+  EntriesQuery,
+  EntryInput,
+  IncomeStatement,
+  LedgerAccount,
+  LedgerAccountInput,
+  LedgerEntryDetail,
+  LedgerFiscal,
+  LedgerSettings,
+  LedgerSettingsResponse,
+  PendingSummary,
+  RuleKey,
+} from '../models/general-ledger.model';
+
+type Params = Record<string, string | number>;
+
+@Injectable({ providedIn: 'root' })
+export class GeneralLedgerService {
+  private readonly http = inject(HttpClient);
+  private readonly api = `${environment.api}/tenant/general-ledger`;
+
+  fiscals(): Observable<LedgerFiscal[]> {
+    return this.http.get<LedgerFiscal[]>(`${this.api}/fiscals`);
+  }
+
+  settings(fiscalId: string): Observable<LedgerSettingsResponse> {
+    return this.http.get<LedgerSettingsResponse>(`${this.api}/settings`, { params: scope(fiscalId) });
+  }
+
+  start(fiscalId: string, input: Partial<LedgerSettings>): Observable<LedgerSettings> {
+    return this.http.post<LedgerSettings>(`${this.api}/settings`, { ...input, ...scope(fiscalId) });
+  }
+
+  saveSettings(fiscalId: string, input: Partial<LedgerSettings>): Observable<LedgerSettings> {
+    return this.http.put<LedgerSettings>(`${this.api}/settings`, { ...input, ...scope(fiscalId) });
+  }
+
+  accounts(fiscalId: string): Observable<LedgerAccount[]> {
+    return this.http.get<LedgerAccount[]>(`${this.api}/accounts`, { params: scope(fiscalId) });
+  }
+
+  saveAccount(fiscalId: string, input: LedgerAccountInput, id?: string): Observable<LedgerAccount> {
+    const body = { ...input, ...scope(fiscalId) };
+    return id
+      ? this.http.put<LedgerAccount>(`${this.api}/accounts/${id}`, body)
+      : this.http.post<LedgerAccount>(`${this.api}/accounts`, body);
+  }
+
+  movements(fiscalId: string, accountId: string, query: Params): Observable<AccountMovements> {
+    return this.http.get<AccountMovements>(`${this.api}/accounts/${accountId}/movements`, {
+      params: { ...query, ...scope(fiscalId) },
+    });
+  }
+
+  pending(fiscalId: string, period: string): Observable<PendingSummary> {
+    return this.http.get<PendingSummary>(`${this.api}/pending`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  entries(fiscalId: string, query: EntriesQuery): Observable<EntriesPage> {
+    const params = Object.fromEntries(Object.entries(query).filter(([, value]) => !!value)) as Params;
+    return this.http.get<EntriesPage>(`${this.api}/entries`, { params: { ...params, ...scope(fiscalId) } });
+  }
+
+  entry(id: string): Observable<LedgerEntryDetail> {
+    return this.http.get<LedgerEntryDetail>(`${this.api}/entries/${id}`);
+  }
+
+  saveEntry(fiscalId: string, input: EntryInput, id?: string): Observable<LedgerEntryDetail> {
+    const body = { ...input, ...scope(fiscalId) };
+    return id
+      ? this.http.put<LedgerEntryDetail>(`${this.api}/entries/${id}`, body)
+      : this.http.post<LedgerEntryDetail>(`${this.api}/entries`, body);
+  }
+
+  generate(fiscalId: string, period: string, rules: RuleKey[]): Observable<{ entries: number; documents: number }> {
+    return this.http.post<{ entries: number; documents: number }>(`${this.api}/entries/generate`, {
+      period,
+      rules,
+      ...scope(fiscalId),
+    });
+  }
+
+  post(fiscalId: string, ids: string[]): Observable<{ posted: number }> {
+    return this.http.post<{ posted: number }>(`${this.api}/entries/post`, { ids, ...scope(fiscalId) });
+  }
+
+  postPeriod(fiscalId: string, period: string): Observable<{ posted: number }> {
+    return this.http.post<{ posted: number }>(`${this.api}/entries/post-period`, { period, ...scope(fiscalId) });
+  }
+
+  cancel(id: string, reason: string): Observable<LedgerEntryDetail> {
+    return this.http.post<LedgerEntryDetail>(`${this.api}/entries/${id}/cancel`, { reason });
+  }
+
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/entries/${id}`);
+  }
+
+  setClosed(fiscalId: string, period: string, closed: boolean): Observable<void> {
+    return this.http.post<void>(`${this.api}/periods/${closed ? 'close' : 'reopen'}`, { period, ...scope(fiscalId) });
+  }
+
+  incomeStatement(fiscalId: string, year: number, drafts: boolean): Observable<IncomeStatement> {
+    return this.http.get<IncomeStatement>(`${this.api}/income-statement`, {
+      params: { year, drafts: drafts ? '1' : '0', ...scope(fiscalId) },
+    });
+  }
+
+  entriesExcel(fiscalId: string, period: string, entryId?: string): Observable<void> {
+    return this.download(entryId ? `entries/${entryId}/excel` : 'entries/export/excel', { period, ...scope(fiscalId) });
+  }
+
+  statementExcel(fiscalId: string, year: number, drafts: boolean): Observable<void> {
+    return this.download('income-statement/export/excel', { year, drafts: drafts ? '1' : '0', ...scope(fiscalId) });
+  }
+
+  private download(path: string, params: Params): Observable<void> {
+    return this.http
+      .get(`${this.api}/${path}`, { params, responseType: 'blob', observe: 'response' })
+      .pipe(map((response) => saveFile(response)));
+  }
+}
+
+const scope = (fiscalId: string) => ({ fiscal_configuration_id: fiscalId });
+
+function saveFile(response: HttpResponse<Blob>): void {
+  const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
+  const url = URL.createObjectURL(response.body as Blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name ?? 'contabilidad.xlsx';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

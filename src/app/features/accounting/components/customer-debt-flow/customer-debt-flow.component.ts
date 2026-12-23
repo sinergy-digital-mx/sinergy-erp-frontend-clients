@@ -102,7 +102,7 @@ const DEBT_HELP =
   styleUrl: './customer-debt-flow.component.scss',
 })
 export class CustomerDebtFlowComponent implements OnInit {
-  /** Dentro de Caja y cuentas: sin título ni botón de volver. */
+  /** Dentro de Cobranza y pagos: sin título ni botón de volver. */
   @Input() embedded = false;
   view: DebtFlowView = 'aging';
   datePreset: DebtFlowPeriod = 'month';

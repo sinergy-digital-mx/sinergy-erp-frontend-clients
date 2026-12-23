@@ -1,6 +1,9 @@
-# UI — Caja y cuentas
+# UI — Cobranza y pagos
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Flujo de deuda, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
+
+## 2026-12-23 — Se llama Cobranza y pagos
+- Antes «Caja y cuentas». Pólizas y estado de resultados viven en Contabilidad (`features/general-ledger`), así que el nombre ahora dice lo que hace esta página.
 
 ## 2026-12-12 — Caja del día: hora de cobro
 - «Órdenes que entraron» mostraba la hora de captura en POS Ventas y «Movimientos de caja» la del cobro, por eso no cuadraban (ej. venta 3:45, cobro 4:40 al abrir el corte).

@@ -1,0 +1,118 @@
+@if (draft(); as d) {
+  <div class="settings">
+    <div class="settings__bar">
+      <div class="segments" role="tablist">
+        @for (item of sections; track item[0]) {
+          <button type="button" role="tab" [class.is-on]="section() === item[0]" [attr.aria-selected]="section() === item[0]" (click)="section.set(item[0])">{{ item[1] }}</button>
+        }
+      </div>
+      @if (dirty()) {
+        <div class="settings__save">
+          <button type="button" class="lp-btn" (click)="reset()">Descartar</button>
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </div>
+      }
+    </div>
+
+    @switch (section()) {
+      @case ('rules') {
+        <p class="intro">Cada regla junta documentos de la operación en pólizas. Elige cada cuánto sale una y con cuánto detalle.</p>
+        <div class="card">
+          @for (rule of d.rules; track rule.key) {
+            @let locked = rule.key === 'cost_of_sales' && d.cost_method === 'purchases';
+            <div class="rule" [class.is-off]="!rule.enabled || locked">
+              <label class="rule__head">
+                <input type="checkbox" [checked]="rule.enabled && !locked" [disabled]="locked" (change)="setRule(rule.key, 'enabled', $any($event.target).checked)" />
+                <span>
+                  <strong>{{ rules[rule.key].label }}</strong>
+                  <small>{{ locked ? 'No aplica: las compras van directo al costo. Se cambia en General.' : rules[rule.key].help }}</small>
+                </span>
+              </label>
+              @if (rule.enabled && !locked) {
+                <div class="rule__fields">
+                  <label>
+                    <span>Tipo</span>
+                    <select (change)="setRule(rule.key, 'entry_type', $any($event.target).value)">
+                      @for (type of types; track type[0]) { <option [value]="type[0]" [selected]="type[0] === rule.entry_type">{{ type[1] }}</option> }
+                    </select>
+                  </label>
+                  <label>
+                    <span>Pólizas</span>
+                    <select (change)="setRule(rule.key, 'grouping', $any($event.target).value)">
+                      @for (option of context.groupings()[rule.key]; track option) { <option [value]="option" [selected]="option === rule.grouping">{{ groupings[option] }}</option> }
+                    </select>
+                  </label>
+                  <label>
+                    <span>Movimientos</span>
+                    <select (change)="setRule(rule.key, 'detail', $any($event.target).value)">
+                      <option value="document" [selected]="rule.detail === 'document'">Por documento</option>
+                      <option value="summary" [selected]="rule.detail === 'summary'">Sumados por cuenta</option>
+                    </select>
+                  </label>
+                  <label class="rule__concept">
+                    <span>Concepto</span>
+                    <input type="text" maxlength="120" [value]="rule.concept" (input)="setRule(rule.key, 'concept', $any($event.target).value)" />
+                    <small>Se verá así: {{ preview(rule.concept) }}</small>
+                  </label>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <p class="intro">En el concepto puedes usar <code>&#123;fecha&#125;</code>, <code>&#123;vencimiento&#125;</code>, <code>&#123;nombre&#125;</code> y <code>&#123;folio&#125;</code>.</p>
+      }
+      @case ('accounts') {
+        <p class="intro">Qué cuenta usa cada parte de las pólizas. Las cuentas se crean y renombran en Catálogo de cuentas.</p>
+        <div class="groups">
+          @for (group of conceptGroups; track group.title) {
+            <section class="card">
+              <h3>{{ group.title }}</h3>
+              @for (concept of group.concepts; track concept[0]) {
+                <label class="map">
+                  <span>{{ concept[1] }}</span>
+                  <select (change)="setAccount(concept[0], $any($event.target).value)">
+                    @for (account of accounts(); track account.id) {
+                      <option [value]="account.id" [selected]="account.id === d.accounts[concept[0]]">{{ account.code }} · {{ account.name }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            </section>
+          }
+        </div>
+      }
+      @case ('general') {
+        <div class="card">
+          <label class="general">
+            <span><strong>Costo</strong><small>Directo: el costo del mes es lo comprado. Inventario: el costo sale al vender.</small></span>
+            <select (change)="set('cost_method', $any($event.target).value)">
+              <option value="purchases" [selected]="d.cost_method === 'purchases'">Compras directo al costo</option>
+              <option value="inventory" [selected]="d.cost_method === 'inventory'">Compras al inventario</option>
+            </select>
+          </label>
+          <label class="general">
+            <span><strong>Clientes</strong><small>Cómo se registran en el catálogo.</small></span>
+            <select (change)="set('customer_accounts', $any($event.target).value)">
+              <option value="individual" [selected]="d.customer_accounts === 'individual'">Una subcuenta por cliente</option>
+              <option value="single" [selected]="d.customer_accounts === 'single'">Una sola cuenta</option>
+            </select>
+          </label>
+          <label class="general">
+            <span><strong>Proveedores</strong><small>Cómo se registran en el catálogo.</small></span>
+            <select (change)="set('vendor_accounts', $any($event.target).value)">
+              <option value="individual" [selected]="d.vendor_accounts === 'individual'">Una subcuenta por proveedor</option>
+              <option value="single" [selected]="d.vendor_accounts === 'single'">Una sola cuenta</option>
+            </select>
+          </label>
+          <label class="general">
+            <span><strong>Numeración</strong><small>Se fija al contabilizar la primera póliza.</small></span>
+            <select (change)="set('numbering', $any($event.target).value)">
+              <option value="month" [selected]="d.numbering === 'month'">Empieza cada mes</option>
+              <option value="year" [selected]="d.numbering === 'year'">Empieza cada año</option>
+            </select>
+          </label>
+        </div>
+      }
+    }
+  </div>
+}

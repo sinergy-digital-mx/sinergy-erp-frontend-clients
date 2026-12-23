@@ -1,0 +1,134 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      @if (entry(); as e) {
+        <h2 class="acc-modal__title">{{ types[e.type] }} {{ e.number ?? '' }} · {{ e.concept }}</h2>
+        <p class="acc-modal__sub">
+          {{ formatDay(e.date) }} · {{ e.rule_key ? rules[e.rule_key].label : 'Captura manual' }}
+          @if (e.is_edited && e.rule_key) { · editada }
+        </p>
+      } @else {
+        <h2 class="acc-modal__title">Póliza</h2>
+      }
+    </div>
+    <div class="acc-modal__head-actions">
+      @if (entry(); as e) {
+        <span class="lp-status" [attr.data-tone]="statuses[e.status].tone">{{ statuses[e.status].label }}</span>
+      }
+      <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="close()"><lucide-icon [img]="X" [size]="18" /></button>
+    </div>
+  </div>
+
+  @if (entry(); as e) {
+    <div class="acc-modal__tabs" role="tablist">
+      <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'lines'" [attr.aria-selected]="tab() === 'lines'" (click)="tab.set('lines')">
+        Movimientos <span class="acc-modal__count">{{ e.lines.length }}</span>
+      </button>
+      <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'documents'" [attr.aria-selected]="tab() === 'documents'" (click)="tab.set('documents')">
+        Documentos y CFDI <span class="acc-modal__count">{{ e.documents.length }}</span>
+      </button>
+    </div>
+
+    <div class="acc-modal__body">
+      @if (e.status === 'cancelled') {
+        <p class="cancelled">Cancelada: {{ e.cancel_reason }}</p>
+      }
+      @if (tab() === 'lines') {
+        <table class="acc-table">
+          <thead>
+            <tr><th>Mov.</th><th>Cuenta</th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargos</th><th class="is-num">Abonos</th></tr>
+          </thead>
+          <tbody>
+            @for (line of e.lines; track line.line_number) {
+              <tr>
+                <td class="muted lp-num hide-phone">{{ line.line_number }}</td>
+                <td class="acc-table__lead" [class.is-credit]="line.credit">
+                  <span class="code">{{ line.account_code }}</span>
+                  <span class="account">{{ line.account_name }}</span>
+                </td>
+                <td data-label="Referencia">{{ line.reference || '—' }}</td>
+                <td data-label="Descripción" class="muted">{{ line.description || '—' }}</td>
+                <td data-label="Cargo" class="is-num" [class.hide-phone]="!line.debit">{{ line.debit ? formatMoney(line.debit) : '' }}</td>
+                <td data-label="Abono" class="is-num" [class.hide-phone]="!line.credit">{{ line.credit ? formatMoney(line.credit) : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else if (!e.documents.length) {
+        <p class="acc-modal__state">Se capturó a mano, sin documentos ligados.</p>
+      } @else {
+        <table class="acc-table">
+          <thead>
+            <tr><th>Fecha</th><th>Folio</th><th>Factura</th><th>RFC</th><th>Razón social</th><th class="is-num">Total</th></tr>
+          </thead>
+          <tbody>
+            @for (document of e.documents; track document.id) {
+              <tr>
+                <td data-label="Fecha" class="lp-num">{{ formatDay(document.date) }}</td>
+                <td class="acc-table__lead"><strong>{{ document.folio }}</strong></td>
+                <td data-label="Factura">
+                  @if (document.invoice_folio || document.uuid) {
+                    <span class="invoice">
+                      {{ document.invoice_folio }}
+                      @if (document.uuid) {
+                        <small [title]="document.uuid">{{ document.uuid }}</small>
+                      }
+                    </span>
+                  } @else {
+                    <span class="muted">Sin factura</span>
+                  }
+                </td>
+                <td data-label="RFC">{{ document.rfc || '—' }}</td>
+                <td data-label="Razón social">{{ document.name }}</td>
+                <td data-label="Total" class="is-num">{{ formatMoney(document.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <div class="totals">
+      <span class="who">
+        @if (e.posted_by_name) { Contabilizó {{ e.posted_by_name }} } @else if (e.created_by_name) { Creó {{ e.created_by_name }} }
+      </span>
+      <span>Cargos <strong>{{ formatMoney(e.total_debit) }}</strong></span>
+      <span>Abonos <strong>{{ formatMoney(e.total_credit) }}</strong></span>
+      @if (e.total_debit !== e.total_credit) {
+        <span class="off">No cuadra por {{ formatMoney(e.total_debit - e.total_credit) }}</span>
+      }
+    </div>
+
+    <div class="acc-modal__foot">
+      @if (asking() === 'cancel') {
+        <input class="reason" type="text" maxlength="200" placeholder="Motivo de la cancelación" aria-label="Motivo de la cancelación" [value]="reason()" (input)="reason.set($any($event.target).value)" (keydown.enter)="cancel(e)" />
+        <button type="button" class="acc-btn acc-btn--ghost" (click)="asking.set(null)">Volver</button>
+        <button type="button" class="acc-btn acc-btn--danger" [disabled]="busy() || reason().trim().length < 3" (click)="cancel(e)">Cancelar póliza</button>
+      } @else if (asking() === 'remove') {
+        <span class="ask">¿Eliminar este borrador? Sus documentos vuelven a quedar por contabilizar.</span>
+        <button type="button" class="acc-btn acc-btn--ghost" (click)="asking.set(null)">Volver</button>
+        <button type="button" class="acc-btn acc-btn--danger" [disabled]="busy()" (click)="remove(e)">Eliminar</button>
+      } @else {
+        <span class="left">
+          <button type="button" class="acc-btn acc-btn--ghost" (click)="print(e)">Imprimir</button>
+          <button type="button" class="acc-btn acc-btn--ghost" [disabled]="busy()" (click)="excel(e)">Excel</button>
+        </span>
+        @if (!data.closed) {
+          @if (e.status === 'draft') {
+            @if (data.context.canCreate) {
+              <button type="button" class="acc-btn acc-btn--ghost danger-text" (click)="asking.set('remove')">Eliminar</button>
+              <button type="button" class="acc-btn acc-btn--soft" (click)="edit(e)">Editar</button>
+            }
+            @if (data.context.canPost) {
+              <button type="button" class="acc-btn acc-btn--primary" [disabled]="busy() || e.total_debit !== e.total_credit" (click)="post(e)">Contabilizar</button>
+            }
+          } @else if (e.status === 'posted' && data.context.canPost) {
+            <button type="button" class="acc-btn acc-btn--ghost danger-text" (click)="asking.set('cancel')">Cancelar póliza</button>
+          }
+        }
+      }
+    </div>
+  } @else {
+    <div class="acc-modal__body acc-modal__state"><app-spinner /></div>
+  }
+</div>

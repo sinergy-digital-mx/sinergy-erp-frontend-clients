@@ -1,0 +1,83 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Generar pólizas</h2>
+      <p class="acc-modal__sub">{{ period }}</p>
+    </div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="close()"><lucide-icon [img]="X" [size]="18" /></button>
+  </div>
+
+  <div class="acc-modal__tabs" role="tablist">
+    <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'rules'" [attr.aria-selected]="tab() === 'rules'" (click)="tab.set('rules')">Por contabilizar</button>
+    <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'issues'" [attr.aria-selected]="tab() === 'issues'" (click)="tab.set('issues')">
+      Necesitan atención
+      @if (data.pending.issues.length) {
+        <span class="acc-modal__count">{{ data.pending.issues.length }}</span>
+      }
+    </button>
+  </div>
+
+  <div class="acc-modal__body">
+    @if (tab() === 'rules') {
+      <ul class="rules">
+        @for (rule of data.pending.rules; track rule.key) {
+          <li>
+            <label [class.is-empty]="!rule.documents">
+              <input type="checkbox" [checked]="selected().has(rule.key)" [disabled]="!data.canGenerate" (change)="toggle(rule.key)" />
+              <span class="rules__name">
+                <strong>{{ rules[rule.key].label }}</strong>
+                <small>
+                  @if (rule.documents) {
+                    {{ rule.documents }} {{ rule.documents === 1 ? 'documento' : 'documentos' }} → {{ rule.entries }} {{ rule.entries === 1 ? 'póliza' : 'pólizas' }}
+                  } @else {
+                    Todo tiene póliza
+                  }
+                </small>
+              </span>
+              <span class="rules__total">{{ rule.documents ? formatMoney(rule.total) : '—' }}</span>
+            </label>
+          </li>
+        }
+      </ul>
+      @if (data.canGenerate) {
+        <p class="note">
+          Salen como borrador para revisarlas.
+          @if (data.drafts) {
+            Los borradores generados antes se rehacen con los datos de hoy; los que editaste no se tocan.
+          }
+        </p>
+      }
+    } @else if (!data.pending.issues.length) {
+      <p class="acc-modal__state">Todo en orden.</p>
+    } @else {
+      <table class="acc-table">
+        <thead><tr><th>Documento</th><th>Fecha</th><th>Regla</th><th>Qué pasa</th></tr></thead>
+        <tbody>
+          @for (issue of data.pending.issues; track $index) {
+            <tr>
+              <td class="acc-table__lead"><strong>{{ issue.folio }}</strong></td>
+              <td data-label="Fecha">{{ formatDay(issue.date) }}</td>
+              <td data-label="Regla">{{ rules[issue.rule].label }}</td>
+              <td data-label="Qué pasa">{{ issue.reason }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="close()">{{ data.canGenerate ? 'Cancelar' : 'Cerrar' }}</button>
+    @if (data.canGenerate) {
+      <button type="button" class="acc-btn acc-btn--primary" [disabled]="saving() || !selected().size" (click)="generate()">
+        @if (saving()) {
+          <span class="acc-spinner" aria-hidden="true"></span> Generando…
+        } @else if (entries()) {
+          Generar {{ entries() }} {{ entries() === 1 ? 'póliza' : 'pólizas' }}
+        } @else {
+          Actualizar borradores
+        }
+      </button>
+    }
+  </div>
+</div>

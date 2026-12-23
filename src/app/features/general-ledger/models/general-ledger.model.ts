@@ -1,0 +1,227 @@
+export type EntryType = 'journal' | 'income' | 'expense';
+export type EntryStatus = 'draft' | 'posted' | 'cancelled';
+export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'cost' | 'expense';
+export type StatementSection =
+  | 'revenue'
+  | 'returns'
+  | 'cost'
+  | 'operating_expenses'
+  | 'financial_income'
+  | 'financial_expenses'
+  | 'other_income'
+  | 'other_expenses'
+  | 'income_tax';
+export type RuleKey =
+  | 'sales'
+  | 'credit_notes'
+  | 'cost_of_sales'
+  | 'purchases'
+  | 'collections'
+  | 'vendor_payments'
+  | 'cash_outflows';
+export type Grouping = 'document' | 'day' | 'week' | 'month' | 'due_date' | 'payment';
+export type CostMethod = 'purchases' | 'inventory';
+export type PartyAccounts = 'individual' | 'single';
+
+export interface LedgerFiscal {
+  id: string;
+  razon_social: string;
+  rfc: string;
+}
+
+export interface LedgerRule {
+  key: RuleKey;
+  enabled: boolean;
+  entry_type: EntryType;
+  grouping: Grouping;
+  detail: 'document' | 'summary';
+  concept: string;
+}
+
+export interface LedgerSettings {
+  fiscal_configuration_id: string;
+  cost_method: CostMethod;
+  numbering: 'month' | 'year';
+  customer_accounts: PartyAccounts;
+  vendor_accounts: PartyAccounts;
+  /** Concepto → id de la cuenta. */
+  accounts: Record<string, string>;
+  rules: LedgerRule[];
+}
+
+export interface LedgerSettingsResponse {
+  settings: LedgerSettings | null;
+  groupings: Record<RuleKey, Grouping[]>;
+}
+
+export interface LedgerAccount {
+  id: string;
+  parent_id: string | null;
+  code: string;
+  name: string;
+  type: AccountType;
+  nature: 'debit' | 'credit';
+  statement_section: StatementSection | null;
+  sat_code: string | null;
+  is_postable: boolean;
+  is_active: boolean;
+  party_type: 'customer' | 'vendor' | null;
+}
+
+export type LedgerAccountInput = Omit<LedgerAccount, 'id' | 'party_type'>;
+
+export interface LedgerEntry {
+  id: string;
+  fiscal_configuration_id: string;
+  type: EntryType;
+  number: number | null;
+  date: string;
+  period: string;
+  concept: string;
+  status: EntryStatus;
+  rule_key: RuleKey | null;
+  is_edited: boolean;
+  total_debit: number;
+  total_credit: number;
+  document_count: number;
+}
+
+export interface LedgerEntryLine {
+  line_number: number;
+  account_id: string;
+  account_code: string;
+  account_name: string;
+  reference: string | null;
+  description: string | null;
+  debit: number;
+  credit: number;
+  billing_branch_id: string | null;
+  branch: string | null;
+}
+
+export interface LedgerEntryDocument {
+  id: string;
+  source_type: string;
+  source_id: string;
+  date: string;
+  folio: string | null;
+  invoice_folio: string | null;
+  uuid: string | null;
+  rfc: string | null;
+  name: string | null;
+  total: number;
+}
+
+export interface LedgerEntryDetail extends LedgerEntry {
+  cancel_reason: string | null;
+  created_by_name: string | null;
+  posted_by_name: string | null;
+  posted_at: string | null;
+  lines: LedgerEntryLine[];
+  documents: LedgerEntryDocument[];
+}
+
+export interface EntryStat {
+  type: EntryType;
+  status: EntryStatus;
+  count: number;
+  amount: number;
+}
+
+export interface EntriesPage {
+  data: LedgerEntry[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  period_closed: boolean;
+  stats: EntryStat[];
+}
+
+export interface EntriesQuery {
+  period: string;
+  type?: EntryType | '';
+  status?: EntryStatus | '';
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface EntryInput {
+  type: EntryType;
+  date: string;
+  concept: string;
+  lines: Array<{
+    account_id: string;
+    reference: string | null;
+    description: string | null;
+    debit: number;
+    credit: number;
+    billing_branch_id: string | null;
+  }>;
+}
+
+export interface PendingRule {
+  key: RuleKey;
+  documents: number;
+  total: number;
+  entries: number;
+}
+
+export interface PendingIssue {
+  rule: RuleKey;
+  folio: string;
+  date: string;
+  reason: string;
+}
+
+export interface PendingSummary {
+  rules: PendingRule[];
+  issues: PendingIssue[];
+}
+
+export interface StatementLine {
+  key: string;
+  kind: 'section' | 'account' | 'subtotal';
+  label: string;
+  code?: string;
+  account_id?: string;
+  months: number[];
+}
+
+export interface StatementMonth {
+  period: string;
+  drafts: number;
+  posted: number;
+  closed: boolean;
+}
+
+export interface IncomeStatement {
+  year: number;
+  lines: StatementLine[];
+  previous_year: StatementLine[];
+  months: StatementMonth[];
+}
+
+export interface AccountMovement {
+  entry_id: string;
+  date: string;
+  type: EntryType;
+  number: number | null;
+  status: EntryStatus;
+  concept: string;
+  account_code: string;
+  account_name: string;
+  reference: string | null;
+  description: string | null;
+  debit: number;
+  credit: number;
+}
+
+export interface AccountMovements {
+  account: { id: string; code: string; name: string; nature: 'debit' | 'credit' };
+  total: number;
+  debit: number;
+  credit: number;
+  data: AccountMovement[];
+}

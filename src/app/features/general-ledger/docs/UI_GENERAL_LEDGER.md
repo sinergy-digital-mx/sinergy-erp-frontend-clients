@@ -1,0 +1,20 @@
+# UI — Contabilidad
+
+Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
+
+## 2026-12-23 — Primera versión
+
+### Vistas
+- **Inicio** (`ledger-start`): solo la primera vez. Tres decisiones (costo, clientes y proveedores, numeración) y se crea el catálogo.
+- **Pólizas** (`pages/entries`): un mes a la vez. Las cartas filtran por tipo o borradores; «Sin póliza» abre lo que falta por contabilizar.
+  - Generar pólizas: por regla, cuántos documentos hay y cuántas pólizas saldrían. «Necesitan atención» lista lo que no se puede contabilizar bien, por ejemplo ventas sin costo.
+  - Detalle: movimientos, documentos con su CFDI, imprimir, Excel, editar, contabilizar, cancelar con motivo.
+  - Editor: solo borradores. Se puede guardar sin cuadrar, pero no contabilizar.
+- **Estado de resultados** (`pages/income-statement`): meses con datos, total y porcentaje de ventas. Un clic en el importe de una cuenta abre sus movimientos, y de ahí la póliza. En celular y tablet se ve un periodo a la vez. Avisa si un mes tiene ventas sin costo.
+- **Catálogo de cuentas** (`pages/accounts`): árbol; las subcuentas de clientes y proveedores empiezan cerradas.
+- **Configuración** (`pages/ledger-settings`): reglas de pólizas, cuenta de cada concepto y opciones generales. Se guarda todo junto.
+
+### Estructura
+- `LedgerContextService` lo provee `ledger-page`: razón social, mes, reglas y catálogo que comparten las pestañas.
+- Estilos comunes en `styles/_ledger.scss`; los modales usan `accounting/styles/acc-modal`.
+- Botones según permisos: `Create` genera y edita, `Post` contabiliza, cancela y cierra el mes, `Configure` cambia reglas y cuentas.

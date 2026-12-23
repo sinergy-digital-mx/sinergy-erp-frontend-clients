@@ -1,0 +1,220 @@
+// Piezas comunes de Contabilidad: cadena flex con un solo scroll, tabla densa y barra de filtros.
+// Guía: src/app/core/docs/UI_LIST_PAGE_STANDARD.md
+
+$border: #e5e7eb;
+$soft: #f1f5f9;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$accent: #2563eb;
+
+@mixin tab {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .list-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lg-side {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .lg-select {
+    width: auto;
+    min-width: 130px;
+  }
+
+  .lg-select select {
+    width: 100%;
+    padding: 0 1.6rem 0 0.55rem !important;
+    border: 1px solid $border !important;
+    background-color: #fff;
+    color: $body;
+  }
+
+  // Mes o año con flechas.
+  .lg-step {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    border: 1px solid $border;
+    border-radius: 6px;
+    background: #fff;
+
+    > span {
+      min-width: 112px;
+      padding: 0 0.2rem;
+      color: $ink;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: $muted;
+      cursor: pointer;
+
+      &:hover {
+        background: $soft;
+        color: $ink;
+      }
+    }
+  }
+
+  .lg-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 3rem 1rem;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $muted;
+    font-size: 0.82rem;
+    text-align: center;
+
+    strong {
+      color: $ink;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .lp-btn {
+      margin-top: 0.5rem;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .lg-step {
+      height: 34px;
+
+      button {
+        width: 34px;
+        height: 32px;
+      }
+    }
+
+    .lg-side .lp-btn {
+      height: 34px;
+    }
+  }
+
+  // Celular: periodo arriba a todo el ancho y las acciones debajo.
+  @media (max-width: 720px) {
+    .list-filters {
+      flex-wrap: wrap;
+    }
+
+    .lg-step {
+      flex: 1 1 100%;
+      justify-content: space-between;
+    }
+
+    .list-filters__fields .lp-search {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+
+    .lg-select {
+      flex: 1 1 40%;
+    }
+
+    .lg-side {
+      width: 100%;
+
+      .lp-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+  }
+}
+
+@mixin table {
+  .lg-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .lg-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8rem;
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 7px 12px;
+      border-bottom: 1px solid $border;
+      background: #f8fafc;
+      color: $muted;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 6px 12px;
+      border-bottom: 1px solid $soft;
+      color: $body;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .is-num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    tr.is-link {
+      cursor: pointer;
+
+      &:hover td {
+        background: #f8fafc;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #a5b4fc;
+        outline-offset: -2px;
+      }
+    }
+  }
+}

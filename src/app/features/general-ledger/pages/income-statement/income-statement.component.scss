@@ -1,0 +1,175 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.hint {
+  color: #b45309;
+  font-size: 0.75rem;
+}
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.lg-table.statement {
+  // La columna del concepto se queda fija al desplazarse a los lados.
+  .name {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 280px;
+    background: #fff;
+    text-align: left;
+  }
+
+  thead .name {
+    z-index: 3;
+    background: #f8fafc;
+  }
+
+  tbody th {
+    top: auto;
+    padding: 6px 12px;
+    border-bottom: 1px solid ledger.$soft;
+    color: ledger.$body;
+    font-size: 0.8rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .total {
+    border-left: 1px solid ledger.$soft;
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  .share {
+    color: ledger.$muted;
+  }
+
+  td button {
+    margin: -3px -6px;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: #eff6ff;
+      color: ledger.$accent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a5b4fc;
+    }
+  }
+
+  .is-account th {
+    padding-left: 28px;
+    color: ledger.$muted;
+    font-weight: 400;
+  }
+
+  .is-section :is(th, td) {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  .is-subtotal :is(th, td) {
+    border-bottom-color: ledger.$border;
+    background: #f1f5f9;
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  .is-final :is(th, td) {
+    padding-block: 10px;
+    background: #e0e7ff;
+    font-size: 0.86rem;
+  }
+
+  .is-negative {
+    color: #e11d48;
+  }
+}
+
+.code {
+  display: inline-block;
+  min-width: 62px;
+  color: ledger.$faint;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+// Celular y tablet: un periodo a la vez, en una hoja.
+.sheet {
+  overflow: hidden;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.sheet__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 52px;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-bottom: 1px solid ledger.$soft;
+  background: #fff;
+  color: ledger.$body;
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &.is-account {
+    padding-left: 1.5rem;
+    color: ledger.$muted;
+  }
+
+  &.is-section {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  &.is-subtotal {
+    background: #f1f5f9;
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  &.is-final {
+    background: #e0e7ff;
+  }
+}
+
+.sheet__amount,
+.sheet__share {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sheet__share {
+  color: ledger.$muted;
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
+.sheet .is-negative {
+  color: #e11d48;
+}

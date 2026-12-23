@@ -24,6 +24,7 @@ export { SALES_ORDER_PERMISSIONS } from '../../features/sales-orders/config/perm
 export { QUOTATION_PERMISSIONS } from '../../features/quotations/config/permissions.config';
 export { DIVINO_DASHBOARD_PERMISSIONS } from '../../features/divino-dashboard/config/permissions.config';
 export { DIVINO_RESERVATION_FORMAT_PERMISSIONS } from '../../features/divino-reservation-formats/config/permissions.config';
+export { GENERAL_LEDGER_PERMISSIONS } from '../../features/general-ledger/config/permissions.config';
 export { ACCOUNTING_PERMISSIONS } from '../../features/accounting/config/permissions.config';
 export { GOAL_PERMISSIONS } from '../../features/goals/config/permissions.config';
 export { GLOBAL_DISCOUNT_PERMISSIONS } from '../../features/global-discounts/config/permissions.config';
@@ -60,6 +61,7 @@ import { SALES_ORDER_PERMISSIONS } from '../../features/sales-orders/config/perm
 import { QUOTATION_PERMISSIONS } from '../../features/quotations/config/permissions.config';
 import { DIVINO_DASHBOARD_PERMISSIONS } from '../../features/divino-dashboard/config/permissions.config';
 import { DIVINO_RESERVATION_FORMAT_PERMISSIONS } from '../../features/divino-reservation-formats/config/permissions.config';
+import { GENERAL_LEDGER_PERMISSIONS } from '../../features/general-ledger/config/permissions.config';
 import { ACCOUNTING_PERMISSIONS } from '../../features/accounting/config/permissions.config';
 import { GOAL_PERMISSIONS } from '../../features/goals/config/permissions.config';
 import { GLOBAL_DISCOUNT_PERMISSIONS } from '../../features/global-discounts/config/permissions.config';
@@ -95,6 +97,7 @@ export const PERMISSIONS = {
   divinoDashboard: DIVINO_DASHBOARD_PERMISSIONS,
   divinoReservationFormats: DIVINO_RESERVATION_FORMAT_PERMISSIONS,
   accounting: ACCOUNTING_PERMISSIONS,
+  generalLedger: GENERAL_LEDGER_PERMISSIONS,
   goals: GOAL_PERMISSIONS,
   globalDiscounts: GLOBAL_DISCOUNT_PERMISSIONS,
   employees: EMPLOYEE_PERMISSIONS,

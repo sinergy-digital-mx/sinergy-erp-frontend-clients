@@ -1,0 +1,25 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.entry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.more {
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}

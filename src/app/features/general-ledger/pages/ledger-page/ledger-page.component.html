@@ -1,0 +1,41 @@
+<div class="list-page">
+  <app-page-header title="Contabilidad">
+    <nav pageTabs class="list-tabs" aria-label="Secciones de Contabilidad">
+      @for (tab of tabs; track tab.path) {
+        <a [routerLink]="tab.path" routerLinkActive="is-on">{{ tab.label }}</a>
+      }
+    </nav>
+    @if (context.fiscals().length > 1) {
+      <div pageActions class="lp-field fiscal">
+        <select
+          aria-label="Razón social"
+          [value]="context.fiscalId()"
+          (change)="context.selectFiscal($any($event.target).value)">
+          @for (fiscal of context.fiscals(); track fiscal.id) {
+            <option [value]="fiscal.id" [selected]="fiscal.id === context.fiscalId()">{{ fiscal.razon_social }}</option>
+          }
+        </select>
+      </div>
+    } @else if (context.fiscal(); as fiscal) {
+      <span pageActions class="fiscal-name">{{ fiscal.razon_social }}</span>
+    }
+  </app-page-header>
+
+  @switch (context.state()) {
+    @case ('loading') {
+      <div class="page-state"><app-spinner /></div>
+    }
+    @case ('error') {
+      <div class="page-state">
+        <p>No se pudo abrir la contabilidad.</p>
+        <button type="button" class="lp-btn" (click)="context.load()">Reintentar</button>
+      </div>
+    }
+    @case ('not_started') {
+      <app-ledger-start />
+    }
+    @default {
+      <router-outlet />
+    }
+  }
+</div>

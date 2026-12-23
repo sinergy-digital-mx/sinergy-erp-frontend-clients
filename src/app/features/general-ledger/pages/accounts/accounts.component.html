@@ -1,0 +1,79 @@
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Código o nombre" (searchChange)="search.set($event ?? '')" />
+      <div class="lp-field lg-select">
+        <select aria-label="Tipo de cuenta" (change)="type.set($any($event.target).value)">
+          <option value="" [selected]="!type()">Todos los tipos</option>
+          @for (option of typeOptions; track option[0]) {
+            <option [value]="option[0]" [selected]="type() === option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    @if (context.canConfigure) {
+      <div class="lg-side"><button type="button" class="lp-btn lp-btn--primary" (click)="edit()">Nueva cuenta</button></div>
+    }
+  </div>
+
+  @if (!rows().length) {
+    <div class="lg-empty"><strong>{{ context.accounts().length ? 'Ninguna cuenta coincide' : 'Cargando catálogo…' }}</strong></div>
+  } @else {
+    <div class="lg-table-wrap lp-desktop-only">
+      <table class="lg-table">
+        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Naturaleza</th><th>Estado de resultados</th><th>Código SAT</th><th></th></tr></thead>
+        <tbody>
+          @for (row of rows(); track row.account.id) {
+            <tr class="is-link" tabindex="0" [class.is-group]="!row.account.is_postable" [class.is-inactive]="!row.account.is_active" (click)="edit(row.account)" (keydown.enter)="edit(row.account)">
+              <td>
+                <span class="account" [style.padding-left.px]="row.depth * 22">
+                  @if (row.children) {
+                    <button type="button" class="fold" [attr.aria-label]="row.expanded ? 'Cerrar' : 'Abrir'" [attr.aria-expanded]="row.expanded" (click)="toggle(row.account.id, $event)" (keydown.enter)="$event.stopPropagation()">
+                      <lucide-icon [img]="row.expanded ? icons.ChevronDown : icons.ChevronRight" [size]="14" />
+                    </button>
+                  } @else {
+                    <span class="fold"></span>
+                  }
+                  <span class="code">{{ row.account.code }}</span>
+                  <span class="name">{{ row.account.name }}</span>
+                  @if (row.children && row.account.is_postable) { <span class="lp-tag">{{ row.children }} subcuentas</span> }
+                  @if (!row.account.is_active) { <span class="lp-tag">Inactiva</span> }
+                </span>
+              </td>
+              <td>{{ types[row.account.type] }}</td>
+              <td>{{ row.account.nature === 'debit' ? 'Deudora' : 'Acreedora' }}</td>
+              <td>{{ row.account.statement_section ? sections[row.account.statement_section] : '—' }}</td>
+              <td class="lp-num">{{ row.account.sat_code || '—' }}</td>
+              <td class="is-num">
+                @if (row.account.is_postable) {
+                  <button type="button" class="link" (click)="movements(row.account, $event)" (keydown.enter)="$event.stopPropagation()">Movimientos</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="tree lp-mobile-only">
+      @for (row of rows(); track row.account.id) {
+        <li [class.is-group]="!row.account.is_postable" [class.is-inactive]="!row.account.is_active" [style.padding-left.px]="8 + row.depth * 14">
+          @if (row.children) {
+            <button type="button" class="fold" [attr.aria-label]="row.expanded ? 'Cerrar' : 'Abrir'" [attr.aria-expanded]="row.expanded" (click)="toggle(row.account.id, $event)">
+              <lucide-icon [img]="row.expanded ? icons.ChevronDown : icons.ChevronRight" [size]="16" />
+            </button>
+          } @else {
+            <span class="fold"></span>
+          }
+          <button type="button" class="tree__main" (click)="edit(row.account)">
+            <span class="name">{{ row.account.name }}</span>
+            <small>{{ row.account.code }} · {{ types[row.account.type] }}@if (row.children && row.account.is_postable) { · {{ row.children }} subcuentas}</small>
+          </button>
+          @if (row.account.is_postable) {
+            <button type="button" class="link" (click)="movements(row.account)">Ver</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

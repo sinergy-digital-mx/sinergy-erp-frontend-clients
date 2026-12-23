@@ -1,0 +1,75 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">{{ data.entry ? 'Editar póliza' : 'Nueva póliza' }}</h2>
+      <p class="acc-modal__sub">Se guarda como borrador</p>
+    </div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="close()"><lucide-icon [img]="icons.X" [size]="18" /></button>
+  </div>
+
+  <div class="acc-modal__body">
+    <div class="head">
+      <label class="acc-field">
+        <span class="acc-field__label">Tipo</span>
+        <select (change)="type.set($any($event.target).value)">
+          @for (option of types; track option[0]) {
+            <option [value]="option[0]" [selected]="option[0] === type()">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label class="acc-field">
+        <span class="acc-field__label">Fecha</span>
+        <input type="date" [value]="date()" (change)="date.set($any($event.target).value)" />
+      </label>
+      <label class="acc-field concept">
+        <span class="acc-field__label">Concepto</span>
+        <input type="text" maxlength="200" [value]="concept()" (input)="concept.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    <datalist id="ledger-accounts">
+      @for (account of accounts(); track account.id) {
+        <option [value]="account.label"></option>
+      }
+    </datalist>
+
+    <div class="lines">
+      <div class="line line--head" aria-hidden="true">
+        <span>Cuenta</span><span>Referencia</span><span>Descripción</span><span class="num">Cargo</span><span class="num">Abono</span><span></span>
+      </div>
+      @for (line of lines(); track line.key) {
+        <div class="line">
+          <input
+            type="text"
+            list="ledger-accounts"
+            class="account"
+            placeholder="Código o nombre de la cuenta"
+            aria-label="Cuenta"
+            [class.is-bad]="(tried() || !!line.account) && !accountId(line)"
+            [value]="line.account"
+            (change)="setText(line.key, 'account', $any($event.target).value)" />
+          <input type="text" maxlength="60" placeholder="Referencia" aria-label="Referencia" [value]="line.reference" (input)="setText(line.key, 'reference', $any($event.target).value)" />
+          <input type="text" maxlength="200" placeholder="Descripción" aria-label="Descripción" [value]="line.description" (input)="setText(line.key, 'description', $any($event.target).value)" />
+          <input type="number" class="num" min="0" step="0.01" inputmode="decimal" placeholder="Cargo" aria-label="Cargo" [value]="line.debit ? line.debit.toFixed(2) : ''" (change)="setAmount(line.key, 'debit', $any($event.target).value)" />
+          <input type="number" class="num" min="0" step="0.01" inputmode="decimal" placeholder="Abono" aria-label="Abono" [value]="line.credit ? line.credit.toFixed(2) : ''" (change)="setAmount(line.key, 'credit', $any($event.target).value)" />
+          <button type="button" class="acc-modal__close" aria-label="Quitar movimiento" (click)="removeLine(line.key)"><lucide-icon [img]="icons.Trash2" [size]="15" /></button>
+        </div>
+      }
+    </div>
+    <button type="button" class="acc-btn acc-btn--soft acc-btn--sm" (click)="add()"><lucide-icon [img]="icons.Plus" [size]="14" /> Agregar movimiento</button>
+  </div>
+
+  <div class="totals">
+    <span class="problem">{{ tried() ? problem() : '' }}</span>
+    <span>Cargos <strong>{{ formatMoney(debit()) }}</strong></span>
+    <span>Abonos <strong>{{ formatMoney(credit()) }}</strong></span>
+    <span [class.off]="difference()" [class.ok]="!difference() && debit()">
+      {{ difference() ? 'Diferencia ' + formatMoney(difference()) : debit() ? 'Cuadra' : '' }}
+    </span>
+  </div>
+
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="acc-btn acc-btn--primary" [disabled]="saving()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar borrador' }}</button>
+  </div>
+</div>

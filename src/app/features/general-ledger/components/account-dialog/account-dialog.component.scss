@@ -1,0 +1,19 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    accent-color: #4f46e5;
+  }
+}

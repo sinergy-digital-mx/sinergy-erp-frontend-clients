@@ -50,6 +50,10 @@ import {
   Warehouse,
   ChartColumn,
   Sparkles,
+  BookOpenText,
+  NotebookText,
+  ListTree,
+  SlidersHorizontal,
 } from 'lucide-angular';
 import {
   DIVINO_SUITE_ORGANIZATION_IDS,
@@ -166,8 +170,16 @@ const MENU_SECTIONS: MenuSection[] = [
   },
   {
     id: 'accounting',
-    title: 'Contabilidad',
-    entries: ['menu-accounting'],
+    title: 'Finanzas',
+    entries: [
+      'menu-accounting',
+      {
+        group: 'general-ledger',
+        label: 'Contabilidad',
+        icon: BookOpenText,
+        itemIds: ['menu-ledger-entries', 'menu-ledger-statement', 'menu-ledger-accounts', 'menu-ledger-settings'],
+      },
+    ],
   },
   {
     id: 'reports',
@@ -495,12 +507,41 @@ export class Sidebar implements OnInit, OnDestroy {
       hiddenForOrganizationIds: DIVINO_SUITE_ORGANIZATION_IDS,
     },
     {
-      label: 'Caja y cuentas',
+      label: 'Cobranza y pagos',
       route: '/accounting',
       icon: Landmark,
       id: 'menu-accounting',
       permission: PERMISSIONS.accounting.viewMenu,
       exact: false,
+    },
+    {
+      label: 'Pólizas',
+      route: '/general-ledger/polizas',
+      icon: NotebookText,
+      id: 'menu-ledger-entries',
+      permission: PERMISSIONS.generalLedger.viewMenu,
+    },
+    {
+      label: 'Estado de resultados',
+      route: '/general-ledger/estado-de-resultados',
+      icon: ChartColumn,
+      id: 'menu-ledger-statement',
+      permission: PERMISSIONS.generalLedger.viewMenu,
+    },
+    {
+      label: 'Catálogo de cuentas',
+      route: '/general-ledger/cuentas',
+      icon: ListTree,
+      id: 'menu-ledger-accounts',
+      permission: PERMISSIONS.generalLedger.viewMenu,
+    },
+    {
+      label: 'Configuración contable',
+      subLabel: 'Configuración',
+      route: '/general-ledger/configuracion',
+      icon: SlidersHorizontal,
+      id: 'menu-ledger-settings',
+      permission: PERMISSIONS.generalLedger.configure,
     },
     {
       label: 'Marketing',

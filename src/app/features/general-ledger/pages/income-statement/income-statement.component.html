@@ -1,0 +1,100 @@
+<app-stat-strip [items]="stats()" [loading]="!statement()" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <div class="lg-step" role="group" aria-label="Año">
+        <button type="button" aria-label="Año anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+        <span>{{ year() }}</span>
+        <button type="button" aria-label="Año siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+      </div>
+      @if (hasData()) {
+        <div class="lp-field lg-select lp-mobile-only">
+          <select aria-label="Mes" (change)="month.set($any($event.target).value === '' ? null : +$any($event.target).value)">
+            <option value="" [selected]="month() === null">Todo el año</option>
+            @for (index of months(); track index) {
+              <option [value]="index" [selected]="month() === index">{{ monthName(index) }}</option>
+            }
+          </select>
+        </div>
+      }
+      <button type="button" class="lp-chip-toggle" [class.is-on]="showAccounts()" [attr.aria-pressed]="showAccounts()" (click)="showAccounts.set(!showAccounts())">Ver cuentas</button>
+      <button type="button" class="lp-chip-toggle" [class.is-on]="drafts()" [attr.aria-pressed]="drafts()" (click)="drafts.set(!drafts())">Incluir borradores</button>
+      @if (draftCount() && !drafts()) {
+        <span class="hint">{{ draftCount() }} {{ draftCount() === 1 ? 'borrador no está sumado' : 'borradores no están sumados' }}</span>
+      }
+      @if (withoutCost().length) {
+        <span class="hint">Sin costo registrado: {{ withoutCost().join(', ') }}. La utilidad sale más alta.</span>
+      }
+    </div>
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [disabled]="exporting() || !hasData()" (click)="excel()">{{ exporting() ? 'Descargando…' : 'Excel' }}</button>
+    </div>
+  </div>
+
+  @if (!statement()) {
+    @if (loading()) { <div class="lg-empty"><app-spinner /></div> }
+  } @else if (!hasData()) {
+    <div class="lg-empty">
+      <strong>{{ year() }} no tiene resultados todavía</strong>
+      @if (draftCount() && !drafts()) {
+        <span>Hay {{ draftCount() }} borradores sin contabilizar.</span>
+        <button type="button" class="lp-btn" (click)="drafts.set(true)">Incluir borradores</button>
+      } @else {
+        <span>Se llena con las pólizas contabilizadas.</span>
+      }
+    </div>
+  } @else {
+    <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+      <table class="lg-table statement">
+        <thead>
+          <tr>
+            <th class="name">Concepto</th>
+            @for (index of months(); track index) {
+              <th class="is-num" [title]="monthName(index)">{{ monthName(index).slice(0, 3) }}</th>
+            }
+            <th class="is-num total">Total</th>
+            <th class="is-num" title="Porcentaje de las ventas netas">% ventas</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of lines(); track line.key) {
+            <tr [class]="'is-' + line.kind" [class.is-final]="line.key === 'net_profit'">
+              <th scope="row" class="name">
+                @if (line.code) { <span class="code">{{ line.code }}</span> }
+                {{ line.label }}
+              </th>
+              @for (index of months(); track index) {
+                <td class="is-num" [class.is-negative]="line.months[index] < 0">
+                  @if (line.account_id && line.months[index]) {
+                    <button type="button" [title]="formatMoney(line.months[index])" (click)="openAccount(line, index)">{{ formatWhole(line.months[index]) }}</button>
+                  } @else {
+                    <span [title]="formatMoney(line.months[index])">{{ formatWhole(line.months[index]) }}</span>
+                  }
+                </td>
+              }
+              <td class="is-num total" [class.is-negative]="sum(line.months) < 0">
+                @if (line.account_id) {
+                  <button type="button" [title]="formatMoney(sum(line.months))" (click)="openAccount(line, null)">{{ formatWhole(sum(line.months)) }}</button>
+                } @else {
+                  <span [title]="formatMoney(sum(line.months))">{{ formatWhole(sum(line.months)) }}</span>
+                }
+              </td>
+              <td class="is-num share">{{ percentOf(sum(line.months), sum(netSales())) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sheet lp-mobile-only" [class.is-loading]="loading()">
+      @for (line of lines(); track line.key) {
+        <button type="button" class="sheet__row" [class]="'is-' + line.kind" [class.is-final]="line.key === 'net_profit'" [disabled]="!line.account_id" (click)="openAccount(line, month())">
+          <span class="sheet__name">{{ line.label }}</span>
+          <span class="sheet__amount" [class.is-negative]="lineTotal(line) < 0">{{ formatWhole(lineTotal(line)) }}</span>
+          <span class="sheet__share">{{ percentOf(lineTotal(line), salesBase()) }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

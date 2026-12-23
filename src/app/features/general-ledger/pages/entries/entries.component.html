@@ -1,0 +1,153 @@
+<app-stat-strip
+  [items]="stats()"
+  [activeKey]="activeStat()"
+  [loading]="!result()"
+  (select)="selectStat($event)" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <div class="lg-step" role="group" aria-label="Mes">
+        <button type="button" aria-label="Mes anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+        <span>
+          {{ label() }}
+          @if (closed()) {
+            <lucide-icon class="lock" [img]="icons.Lock" [size]="12" aria-label="Mes cerrado" />
+          }
+        </span>
+        <button type="button" aria-label="Mes siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+      </div>
+      <app-search
+        class="lp-search"
+        [showSearchIcon]="true"
+        [default_value]="search()"
+        placeholder="Concepto, folio, cliente o UUID"
+        (searchChange)="filterSearch($event)" />
+      <div class="lp-field lg-select">
+        <select aria-label="Tipo de póliza" (change)="filterType($any($event.target).value)">
+          <option value="" [selected]="!type()">Todos los tipos</option>
+          <option value="income" [selected]="type() === 'income'">Ingresos</option>
+          <option value="expense" [selected]="type() === 'expense'">Egresos</option>
+          <option value="journal" [selected]="type() === 'journal'">Diario</option>
+        </select>
+      </div>
+      <div class="lp-field lg-select">
+        <select aria-label="Estado" (change)="filterStatus($any($event.target).value)">
+          <option value="" [selected]="!status()">Todos los estados</option>
+          <option value="draft" [selected]="status() === 'draft'">Borrador</option>
+          <option value="posted" [selected]="status() === 'posted'">Contabilizada</option>
+          <option value="cancelled" [selected]="status() === 'cancelled'">Cancelada</option>
+        </select>
+      </div>
+      @if (hasFilters()) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">Limpiar</button>
+      }
+    </div>
+
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [disabled]="busy() || !result()?.stats?.length" (click)="excel()">Excel</button>
+      @if (context.canPost && result()) {
+        <button type="button" class="lp-btn" [disabled]="busy() || (!closed() && !!drafts())" [title]="!closed() && drafts() ? 'Primero contabiliza los borradores' : ''" (click)="toggleClosed()">
+          <lucide-icon [img]="closed() ? icons.LockOpen : icons.Lock" [size]="13" />
+          {{ closed() ? 'Reabrir mes' : 'Cerrar mes' }}
+        </button>
+      }
+      @if (!closed()) {
+        @if (context.canCreate) {
+          <button type="button" class="lp-btn" (click)="create()">Nueva póliza</button>
+        }
+        @if (context.canPost && drafts()) {
+          <button type="button" class="lp-btn" [disabled]="busy()" (click)="postAll()">Contabilizar {{ drafts() }}</button>
+        }
+        @if (context.canCreate) {
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="!pending()" (click)="openGenerate()">Generar pólizas</button>
+        }
+      }
+    </div>
+  </div>
+
+  @if (result(); as page) {
+    @if (!page.data.length) {
+      <div class="lg-empty">
+        @if (hasFilters()) {
+          <strong>Ninguna póliza coincide con los filtros</strong>
+          <button type="button" class="lp-btn" (click)="clearFilters()">Limpiar filtros</button>
+        } @else {
+          <strong>{{ label() }} no tiene pólizas</strong>
+          @if (pendingDocuments()) {
+            <span>Hay {{ pendingDocuments() }} documentos listos para contabilizar.</span>
+            @if (context.canCreate && !closed()) {
+              <button type="button" class="lp-btn lp-btn--primary" (click)="openGenerate()">Generar pólizas</button>
+            }
+          } @else if (pending()) {
+            <span>Tampoco hay ventas, cobros, compras ni pagos por contabilizar.</span>
+          }
+        }
+      </div>
+    } @else {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Póliza</th>
+              <th>Concepto</th>
+              <th class="is-num">Cargos</th>
+              <th class="is-num">Abonos</th>
+              <th>Estado</th>
+              <th aria-hidden="true"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of page.data; track entry.id) {
+              <tr class="is-link" tabindex="0" (click)="open(entry)" (keydown.enter)="open(entry)">
+                <td class="lp-num">{{ formatDay(entry.date) }}</td>
+                <td><span class="type" [attr.data-type]="entry.type">{{ typeLabel(entry) }}</span></td>
+                <td class="concept">
+                  <div class="lp-cell">
+                    <span class="lp-cell__main" [title]="entry.concept">{{ entry.concept }}</span>
+                    <span class="lp-cell__sub">{{ originLabel(entry) }}</span>
+                  </div>
+                </td>
+                <td class="is-num">{{ formatMoney(entry.total_debit) }}</td>
+                <td class="is-num" [class.is-off]="entry.total_debit !== entry.total_credit">{{ formatMoney(entry.total_credit) }}</td>
+                <td><span class="lp-status" [attr.data-tone]="statuses[entry.status].tone">{{ statuses[entry.status].label }}</span></td>
+                <td class="lp-row-go" aria-hidden="true">›</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lp-cards lp-mobile-only">
+        @for (entry of page.data; track entry.id) {
+          <button type="button" class="lp-card" [class.lp-card--alert]="entry.total_debit !== entry.total_credit" (click)="open(entry)">
+            <span class="lp-card__row">
+              <span class="lp-card__title">{{ entry.concept }}</span>
+              <span class="lp-status" [attr.data-tone]="statuses[entry.status].tone">{{ statuses[entry.status].label }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ formatMoney(entry.total_debit) }}</span>
+              <span class="lp-card__side">{{ formatDay(entry.date) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ typeLabel(entry) }} · {{ originLabel(entry) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (page.totalPages > 1) {
+        <div class="lp-cards__pager">
+          <button type="button" class="lp-btn" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">Anterior</button>
+          <span>{{ page.page }} / {{ page.totalPages }}</span>
+          <button type="button" class="lp-btn" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">Siguiente</button>
+        </div>
+      }
+    }
+  } @else if (loading()) {
+    <div class="lp-cards lp-cards--single" aria-busy="true">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="lp-card lp-card--skeleton"></div>
+      }
+    </div>
+  }
+</div>

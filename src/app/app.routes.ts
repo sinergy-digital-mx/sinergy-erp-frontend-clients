@@ -327,6 +327,12 @@ export const routes: Routes = [
             .then(m => m.ACCOUNTING_ROUTES),
       },
       {
+        path: 'general-ledger',
+        loadChildren: () =>
+          import('./features/general-ledger/general-ledger.routes')
+            .then(m => m.GENERAL_LEDGER_ROUTES),
+      },
+      {
         path: 'goals',
         redirectTo: 'settings/goals',
         pathMatch: 'full',

@@ -1,0 +1,284 @@
+@use '../../styles/ledger' as ledger;
+
+:host {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settings {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 0.75rem 2rem;
+}
+
+.settings__bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.6rem 0;
+  background: #f3f4f6;
+}
+
+.settings__save {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.segments {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #e5e7eb;
+
+  button {
+    height: 28px;
+    padding: 0 0.8rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: ledger.$muted;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &.is-on {
+      background: #fff;
+      color: ledger.$ink;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a5b4fc;
+    }
+  }
+}
+
+.intro {
+  margin: 0.1rem 0 0.7rem;
+  color: ledger.$muted;
+  font-size: 0.8rem;
+  line-height: 1.5;
+
+  code {
+    padding: 0.05rem 0.3rem;
+    border-radius: 4px;
+    background: #e5e7eb;
+    color: ledger.$body;
+    font-size: 0.74rem;
+  }
+}
+
+.card {
+  margin-bottom: 0.7rem;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+
+  h3 {
+    margin: 0;
+    padding: 0.7rem 1rem 0.3rem;
+    color: ledger.$ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+}
+
+select:not(#x-none),
+input[type='text']:not(#x-none) {
+  width: 100%;
+  min-width: 0;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 0.6rem !important;
+  border: 1px solid ledger.$border !important;
+  border-radius: 7px !important;
+  background-color: #fff;
+  color: ledger.$ink;
+  font: inherit;
+  font-size: 0.78rem !important;
+  line-height: 30px !important;
+
+  &:focus {
+    border-color: #93c5fd !important;
+    outline: 2px solid rgba(37, 99, 235, 0.15);
+  }
+}
+
+select:not(#x-none) {
+  padding-right: 1.6rem !important;
+  text-overflow: ellipsis;
+}
+
+.rule {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 0.6rem 1.25rem;
+  padding: 0.85rem 1rem;
+
+  & + & {
+    border-top: 1px solid ledger.$soft;
+  }
+
+  &.is-off strong {
+    color: ledger.$muted;
+  }
+}
+
+.rule__head {
+  display: flex;
+  gap: 0.65rem;
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    accent-color: ledger.$accent;
+  }
+}
+
+.rule__head,
+.general {
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    color: ledger.$ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  small {
+    margin-top: 0.1rem;
+    color: ledger.$muted;
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+}
+
+.rule__fields {
+  display: grid;
+  grid-template-columns: 0.8fr 1.3fr 1.1fr;
+  gap: 0.5rem 0.6rem;
+
+  label > span {
+    display: block;
+    margin-bottom: 0.2rem;
+    color: ledger.$muted;
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+
+  small {
+    display: block;
+    margin-top: 0.25rem;
+    overflow: hidden;
+    color: ledger.$muted;
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.rule__concept {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.groups {
+  columns: 2;
+  column-gap: 0.7rem;
+
+  .card {
+    break-inside: avoid;
+    padding-bottom: 0.5rem;
+  }
+}
+
+.map {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.28rem 1rem;
+
+  span {
+    color: ledger.$body;
+    font-size: 0.8rem;
+  }
+}
+
+.general {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+
+  & + & {
+    border-top: 1px solid ledger.$soft;
+  }
+}
+
+@media (max-width: 900px) {
+  .rule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .groups {
+    columns: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .segments {
+    width: 100%;
+
+    button {
+      flex: 1;
+      height: 34px;
+      padding: 0 0.4rem;
+    }
+  }
+
+  .settings__save {
+    width: 100%;
+
+    .lp-btn {
+      flex: 1;
+      justify-content: center;
+      height: 38px;
+    }
+  }
+
+  .rule__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    label:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .general {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  select:not(#x-none),
+  input[type='text']:not(#x-none) {
+    height: 40px !important;
+    font-size: 16px !important;
+  }
+}

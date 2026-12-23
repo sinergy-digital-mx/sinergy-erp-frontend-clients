@@ -1,4 +1,4 @@
-// Flujo de deuda (pestaña de Caja y cuentas).
+// Flujo de deuda (pestaña de Cobranza y pagos).
 // Estructura base: src/app/core/docs/UI_LIST_PAGE_STANDARD.md · clases .lp-* en core/styles/_list-page.scss
 
 $border: #e5e7eb;
@@ -20,7 +20,7 @@ $accent: #2563eb;
   min-width: 0;
 }
 
-// Uso fuera de Caja y cuentas (sin `embedded`): encabezado mínimo y margen propio.
+// Uso fuera de Cobranza y pagos (sin `embedded`): encabezado mínimo y margen propio.
 .dbt--page {
   padding: 0 0.75rem 0.75rem;
 }

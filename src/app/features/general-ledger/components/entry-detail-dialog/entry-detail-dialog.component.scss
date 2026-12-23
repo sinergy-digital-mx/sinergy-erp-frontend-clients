@@ -1,0 +1,149 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.code {
+  display: inline-block;
+  min-width: 96px;
+  color: #64748b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account {
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.muted {
+  color: #64748b !important;
+}
+
+.invoice small {
+  display: block;
+  max-width: 210px;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cancelled {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 13px;
+}
+
+.totals {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 24px;
+  padding: 10px 30px;
+  border-top: 1px solid #e5e7eb;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+
+  strong {
+    margin-left: 6px;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.who,
+.left {
+  margin-right: auto;
+}
+
+.left {
+  display: flex;
+  gap: 4px;
+}
+
+.off {
+  color: #e11d48;
+  font-weight: 600;
+}
+
+.danger-text {
+  color: #be123c;
+}
+
+.acc-btn--danger {
+  border: 1px solid #e11d48;
+  background: #e11d48;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #be123c;
+  }
+}
+
+.ask {
+  margin-right: auto;
+  color: #334155;
+  font-size: 13px;
+}
+
+.reason {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+// Cuenta abonada con sangría, como se lee una póliza.
+@media (min-width: 640px) {
+  .acc-table tbody td.acc-table__lead.is-credit {
+    padding-left: 30px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .hide-phone {
+    display: none !important;
+  }
+
+  .code {
+    min-width: 0;
+  }
+
+  .totals {
+    justify-content: space-between;
+    padding: 10px 16px;
+  }
+
+  .who {
+    width: 100%;
+  }
+
+  .acc-modal__foot {
+    flex-wrap: wrap;
+  }
+
+  .left,
+  .ask,
+  .reason {
+    flex: 1 1 100%;
+  }
+
+  .reason {
+    height: 40px;
+    font-size: 16px;
+  }
+}

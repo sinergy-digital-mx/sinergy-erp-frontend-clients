@@ -10,7 +10,7 @@ export const ACCOUNTING_ROUTES: Routes = [
     canActivate: [permissionGuard],
     data: {
       permissions: [ACCOUNTING_PERMISSIONS.read],
-      title: 'Caja y cuentas',
+      title: 'Cobranza y pagos',
     },
   },
   {

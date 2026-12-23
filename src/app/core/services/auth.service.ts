@@ -622,6 +622,7 @@
           ],
         },
         { path: '/accounting', permissions: ['accounting:Read', 'Accounting:Read', 'accounting:ViewMenu', 'Accounting:ViewMenu'] },
+        { path: '/general-ledger', permissions: ['general_ledger:Read'] },
         { path: '/customer-sales-reports', permissions: ['customer_sales_report:Read', 'customer_sales_report:ViewMenu'] },
         { path: '/reporte-requerimiento', permissions: ['stock_reports:Read', 'stock_reports:ViewMenu'] },
 

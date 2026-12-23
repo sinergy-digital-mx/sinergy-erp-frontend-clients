@@ -1,0 +1,125 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fold {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: ledger.$muted;
+}
+
+button.fold {
+  cursor: pointer;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+}
+
+.code {
+  color: ledger.$muted;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.name {
+  color: ledger.$ink;
+}
+
+.is-group .name {
+  font-weight: 600;
+}
+
+.is-group td {
+  background: #fbfcfe;
+}
+
+.is-inactive {
+  opacity: 0.55;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: ledger.$accent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.tree {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding-right: 0.8rem;
+    border-bottom: 1px solid ledger.$soft;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .fold {
+    flex-basis: 34px;
+    height: 34px;
+  }
+
+  .link {
+    padding: 0.6rem 0.2rem;
+  }
+}
+
+.tree__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+
+  .name,
+  small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: ledger.$muted;
+    font-size: 0.74rem;
+  }
+}

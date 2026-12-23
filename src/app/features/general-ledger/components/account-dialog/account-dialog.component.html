@@ -1,0 +1,60 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading"><h2 class="acc-modal__title">{{ data.account ? 'Editar cuenta' : 'Nueva cuenta' }}</h2></div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="close()"><lucide-icon [img]="X" [size]="18" /></button>
+  </div>
+  <div class="acc-modal__body">
+    <div class="acc-grid">
+      <label class="acc-field acc-field--full">
+        <span class="acc-field__label">Dentro de</span>
+        <select (change)="setParent($any($event.target).value)">
+          <option value="" [selected]="!form().parent_id">Ninguna (cuenta principal)</option>
+          @for (parent of parents(); track parent.id) {
+            <option [value]="parent.id" [selected]="parent.id === form().parent_id">{{ parent.code }} · {{ parent.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="acc-field">
+        <span class="acc-field__label">Código</span>
+        <input type="text" maxlength="40" [value]="form().code" (input)="set('code', $any($event.target).value)" />
+      </label>
+      <label class="acc-field">
+        <span class="acc-field__label">Código SAT</span>
+        <input type="text" maxlength="12" placeholder="601.84" [value]="form().sat_code ?? ''" (input)="set('sat_code', $any($event.target).value)" />
+      </label>
+      <label class="acc-field acc-field--full">
+        <span class="acc-field__label">Nombre</span>
+        <input type="text" maxlength="160" [value]="form().name" (input)="set('name', $any($event.target).value)" />
+      </label>
+      <label class="acc-field">
+        <span class="acc-field__label">Tipo</span>
+        <select (change)="setType($any($event.target).value)">
+          @for (type of types; track type[0]) { <option [value]="type[0]" [selected]="type[0] === form().type">{{ type[1] }}</option> }
+        </select>
+      </label>
+      <label class="acc-field">
+        <span class="acc-field__label">Naturaleza</span>
+        <select (change)="set('nature', $any($event.target).value)">
+          <option value="debit" [selected]="form().nature === 'debit'">Deudora</option>
+          <option value="credit" [selected]="form().nature === 'credit'">Acreedora</option>
+        </select>
+      </label>
+      @if (sections().length) {
+        <label class="acc-field acc-field--full">
+          <span class="acc-field__label">Renglón del estado de resultados</span>
+          <select (change)="set('statement_section', $any($event.target).value)">
+            @for (section of sections(); track section) {
+              <option [value]="section" [selected]="section === form().statement_section">{{ sectionLabels[section] }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label class="check"><input type="checkbox" [checked]="form().is_postable" (change)="set('is_postable', $any($event.target).checked)" /> Recibe movimientos</label>
+      <label class="check"><input type="checkbox" [checked]="form().is_active" (change)="set('is_active', $any($event.target).checked)" /> Activa</label>
+    </div>
+  </div>
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="close()">Cancelar</button>
+    <button type="button" class="acc-btn acc-btn--primary" [disabled]="saving() || !valid()" (click)="save()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+  </div>
+</div>
