@@ -76,17 +76,18 @@ body.has-app-chrome {
     color-scheme: dark;
   }
 
-  /* Celular: verde solo arriba (detrás del reloj y la barra) y gris abajo, del color del
-     contenido. Si iOS mide la app instalada más corta que la pantalla, lo que asoma abajo
-     ya no es una franja verde: se confunde con la página. */
+  /* Celular: color de la marca arriba (detrás del reloj y la barra) y gris abajo, del color
+     del contenido, por si iOS mide la app instalada más corta que la pantalla.
+     El color base (`background-color`) TIENE que ser el de la marca: iOS 26+ pone un velo
+     difuminado sobre la hora teñido con ese color; con gris se veía la barra borrosa. El
+     gris va como imagen, desde media pantalla hacia abajo y más alta de lo necesario. */
   html.has-app-chrome,
   body.has-app-chrome {
-    // Base gris (pinta cualquier zona fuera del marco) y solo la mitad de arriba en verde.
-    background-color: #f3f4f6;
-    background-image: linear-gradient(var(--brand-nav-start, #1e1b4b), var(--brand-nav-start, #1e1b4b));
+    background-color: var(--brand-nav-start, #1e1b4b);
+    background-image: linear-gradient(#f3f4f6, #f3f4f6);
     background-repeat: no-repeat;
-    background-position: top;
-    background-size: 100% 50vh;
+    background-position: 0 50vh;
+    background-size: 100% 200vh;
   }
 }
 

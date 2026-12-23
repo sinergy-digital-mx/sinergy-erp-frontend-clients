@@ -1,8 +1,8 @@
 # UI — App instalable (PWA)
 
-## 2026-12-23 — Sin difuminado arriba en iOS 26 y 27
+## 2026-12-23 — Sin velo claro arriba en iOS 26 y 27
 
-iOS 26+ difumina la orilla de arriba en las apps instaladas, salvo que ahí haya un elemento fijo o sticky, a todo lo ancho y de color sólido. `.layout-shell` es fijo pero tan alto como la pantalla y WebKit lo descarta. Se agregó `.status-bar-fill` en `main-layout` (franja fija detrás de la hora, color de la marca) y la barra móvil es `sticky`. No ponerles opacidad, degradado ni `backdrop-filter`. Solo se comprueba en un iPhone real. Si persiste, lo siguiente es quitar `black-translucent` de `index.html`, que obliga a reinstalar la app y a revisar `--app-h`. Referencia: https://github.com/rexdotsh/ios-pwa-top-blur
+iOS 26+ pone un velo difuminado sobre la barra de estado de las apps instaladas con `black-translucent`, y no se puede quitar desde la página. Se tiñe con el `background-color` de `html/body`: medido en dos capturas, es 42% de `#f3f4f6`, el gris que se puso el 2026-12-02. En celular el color base vuelve a ser el de la marca y el gris de abajo va como `background-image`. No regresar el gris a `background-color`. Una franja fija detrás de la hora (0.0.493) no sirvió y se quitó.
 
 ## 2026-12-04 — Franja abajo: bug de iOS 26 (WebKit 301108)
 
