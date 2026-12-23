@@ -33,9 +33,8 @@
                 class="thermal-receipt__line font-mono"
                 [class.thermal-receipt__line--center]="line.align === 'center'"
                 [class.thermal-receipt__line--right]="line.align === 'right'"
-                [class.thermal-receipt__line--bold]="line.bold">
-                {{ line.text || ' ' }}
-              </p>
+                [class.thermal-receipt__line--bold]="line.bold"
+              >{{ line.text || ' ' }}</p>
             }
           }
         </article>

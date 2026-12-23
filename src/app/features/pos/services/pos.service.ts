@@ -11,6 +11,7 @@ import { previewLineDiscount, previewGlobalDiscount, previewPriceDiscount, norma
 import {
   CurrentDailyShiftResponse,
   PosDailyShiftDetail,
+  PosDailyShiftPartial,
   OpenDailyShiftResponse,
   PosDailyShiftListItem,
   PosDailyShiftListResponse,
@@ -772,6 +773,14 @@ export class POSService {
     );
   }
 
+  /** Ticket del corte global, o de un parcial con su número. */
+  getDailyShiftTicket(id: string, partialNumber?: number | null): Observable<PosSaleReceipt | null> {
+    const params: Record<string, string> = partialNumber ? { partial: String(partialNumber) } : {};
+    return this.http
+      .get(`${this.API_URL}/daily-shift/${id}/ticket`, { params })
+      .pipe(map((res: any) => ((this.extractPayload(res) ?? res)?.ticket ?? null) as PosSaleReceipt | null));
+  }
+
   getCurrentDailyShift(billingBranchId?: string | null): Observable<CurrentDailyShiftResponse> {
     const branchId = billingBranchId?.trim() || this.auth.getBillingBranchId() || '';
     let params = new HttpParams();
@@ -898,9 +907,9 @@ export class POSService {
       notes?: string;
       performed_by_user_id?: string;
     }
-  ): Observable<unknown> {
+  ): Observable<PosDailyShiftPartial | null> {
     return this.http.post(`${this.API_URL}/daily-shift/${dailyShiftId}/partial-shifts`, data).pipe(
-      map((res: any) => this.extractPayload(res))
+      map((res: any) => ((this.extractPayload(res) ?? res)?.partial_shift ?? null) as PosDailyShiftPartial | null)
     );
   }
 

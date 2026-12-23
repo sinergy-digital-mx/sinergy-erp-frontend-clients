@@ -301,6 +301,7 @@
                         <div class="cobranza-sale__row">
                           <strong>Parcial #{{ resolvePartialShiftSequence(partial, i) }}</strong>
                           <span class="cobranza-sale__total">{{ partialShiftLabel(partial) }}</span>
+                          <button type="button" class="lp-btn" (click)="printShift(currentShift.id, partialNumberOf(partial, i))">Imprimir</button>
                         </div>
                         @if (partial.total_in_mxn != null && +(partial.total_usd ?? 0) > 0) {
                           <div class="cobranza-sale__row cobranza-sale__row--meta">
@@ -362,6 +363,7 @@
                 <div class="cobranza-total-card__top">
                   <span class="cobranza-total-card__folio">Caja esperada</span>
                   <time class="cobranza-total-card__date">{{ currentShift.shift_date }}</time>
+                  <button type="button" class="lp-btn" (click)="printShift(currentShift.id)">Imprimir corte</button>
                 </div>
                 <!-- La cuenta de caja en pesos y dólares (fondo aparte) -->
                 <app-cash-balance-table class="cobranza-total-card__table" [data]="drawer"></app-cash-balance-table>

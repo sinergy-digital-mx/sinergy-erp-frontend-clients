@@ -1,7 +1,7 @@
 <div class="list-page plv-page">
   <app-page-header title="Listas de precio" subtitle="Versiones semanales para tus clientes">
     <nav pageTabs class="list-tabs" aria-label="Secciones">
-      <button type="button" [class.is-on]="tab() === 'versions'" (click)="setTab('versions')">Versiones</button>
+      <button type="button" [class.is-on]="tab() === 'versions'" (click)="setTab('versions')">Listas de precio</button>
       @if (canCosts) { <a routerLink="/price-updates/costs">Costos de compra</a> }
       <button type="button" [class.is-on]="tab() === 'guide'" (click)="setTab('guide')">Cómo funciona</button>
     </nav>

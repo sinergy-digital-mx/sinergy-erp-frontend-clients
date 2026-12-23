@@ -100,7 +100,8 @@
 }
 
 .thermal-receipt {
-  width: min(100%, 320px);
+  container-type: inline-size;
+  width: min(100%, 372px);
   background: #fff;
   color: #111827;
   font-family: 'Consolas', 'Courier New', Courier, monospace;
@@ -139,6 +140,8 @@
   }
 
   &__line {
+    // Los 48 caracteres del papel caben en un renglón, también en el teléfono.
+    font-size: min(0.72rem, calc(100cqw / 48 / 0.56));
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

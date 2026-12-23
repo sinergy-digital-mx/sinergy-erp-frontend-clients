@@ -59,7 +59,7 @@ interface EditState {
 
 const VISIBLE_KEY = 'pu.visibleLists';
 
-/** Cada cuánto se leen los costos nuevos de Compras. */
+/** Cada cuánto se revisa si Compras cambió algún costo. */
 const POLL_MS = 60_000;
 
 const FILTER_LABELS: Record<SheetFilter, string> = {
@@ -70,6 +70,7 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   price_changed: 'Precio cambió',
   no_purchase: 'Sin costo',
   no_price: 'Sin precio',
+  cost_pending: 'Con costo nuevo',
 };
 
 /** Hoja de una versión: borrador editable o publicada de solo lectura, y pestaña de envíos. */
@@ -125,6 +126,8 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   readonly version = computed(() => this.detail()?.version ?? null);
   readonly isDraft = computed(() => this.version()?.status === 'draft');
+  /** Costos que Compras cambió y el borrador todavía no trae. */
+  readonly pendingCosts = computed(() => (this.isDraft() ? (this.detail()?.stats.cost_pending ?? 0) : 0));
   readonly lists = computed(() => this.detail()?.lists ?? []);
   readonly visibleLists = computed(() => {
     const visible = this.visibleIds();
@@ -403,13 +406,37 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
           result.added_products || result.added_prices
             ? ` · ${result.added_products} productos y ${result.added_prices} precios nuevos`
             : '';
-        this.toast.show(`Costos actualizados${extra}`, 'success');
+        this.toast.show(`Costos de compra traídos al borrador${extra}`, 'success');
+        if (this.filter() === 'cost_pending') {
+          this.filter.set('all');
+          this.page.set(1);
+        }
         this.loadSheet();
       },
       error: (err) => {
         if (!this.alive) return;
         this.busy.set(null);
         this.toast.show(err?.error?.message || 'No se pudieron actualizar los costos', 'error');
+      },
+    });
+  }
+
+  /** Trae al borrador el costo nuevo de un producto; sus precios se recalculan con el margen. */
+  pullCost(row: ViewRow): void {
+    const pending = row.pending;
+    if (!pending || this.busy() || this.isSaving(row.id)) return;
+    this.markSaving(row.id, true);
+    this.api.pullCost(this.versionId, pending.productId).subscribe({
+      next: () => {
+        if (!this.alive) return;
+        this.markSaving(row.id, false);
+        this.reloadRows();
+        this.refreshStats();
+      },
+      error: (err) => {
+        if (!this.alive) return;
+        this.markSaving(row.id, false);
+        this.toast.show(err?.error?.message || 'No se pudo traer el costo', 'error');
       },
     });
   }
@@ -753,7 +780,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** Compras captura mientras se revisa el borrador: sus costos entran solos a la hoja. */
+  /** Compras captura mientras se revisa el borrador: se avisa qué cambió, sin mover costos ni precios. */
   private pollCosts(): void {
     if (document.hidden || !this.isDraft() || this.tab() === 'sends' || this.busy() || this.sheetLoading()) return;
     if (this.savingLists() || this.editing() || this.productEdit() || this.savingIds().size) return;

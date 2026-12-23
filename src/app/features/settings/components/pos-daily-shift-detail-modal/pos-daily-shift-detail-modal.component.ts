@@ -20,6 +20,7 @@ import {
   parsePosMoney,
 } from '../../../pos/models/pos-daily-shift.model';
 import { POSService } from '../../../pos/services/pos.service';
+import { PosShiftPrintService } from '../../../pos/services/pos-shift-print.service';
 import { AccountingService } from '../../../accounting/services/accounting.service';
 import { mapPosApiErrorMessage } from '../../../pos/constants/pos-api-errors';
 import {
@@ -55,13 +56,18 @@ export class PosDailyShiftDetailModalComponent {
     private posService: POSService,
     private accountingService: AccountingService,
     private dialog: MatDialog,
-    private toast: ToastService
+    private toast: ToastService,
+    private shiftPrint: PosShiftPrintService
   ) {
     this.loadShift();
   }
 
   dismiss(): void {
     this.dialogRef.close();
+  }
+
+  printShift(shift: PosDailyShiftDetail): void {
+    this.shiftPrint.open(shift.id);
   }
 
   terminalLabel(shift: PosDailyShiftDetail): string {
@@ -144,6 +150,8 @@ export class PosDailyShiftDetailModalComponent {
     const collectedCashUsd = parsePosMoney(drawer?.collected_cash_usd);
     const removedMxn = parsePosMoney(drawer?.removed_total_mxn ?? dailyShiftRemovedTotal(shift));
     const removedUsd = parsePosMoney(drawer?.removed_total_usd);
+    const outflowMxn = parsePosMoney(drawer?.outflow_total_mxn);
+    const outflowUsd = parsePosMoney(drawer?.outflow_total_usd);
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
       width: '600px',
@@ -165,8 +173,11 @@ export class PosDailyShiftDetailModalComponent {
         collectedCreditMxn: parsePosMoney(drawer?.collected_credit_mxn),
         removedMxn,
         removedUsd,
-        expectedCashMxn: expectedCashInDrawer(openingMxn, collectedCashMxn, removedMxn),
-        expectedCashUsd: expectedCashInDrawer(openingUsd, collectedCashUsd, removedUsd),
+        outflowMxn,
+        outflowUsd,
+        usdRate: Number(shift.usd_exchange_rate) || null,
+        expectedCashMxn: expectedCashInDrawer(openingMxn, collectedCashMxn, removedMxn + outflowMxn),
+        expectedCashUsd: expectedCashInDrawer(openingUsd, collectedCashUsd, removedUsd + outflowUsd),
         partialCount: this.partialCount(shift),
         pendingCount: 0,
         isHistorical: this.isHistoricalShift(shift),
@@ -182,6 +193,7 @@ export class PosDailyShiftDetailModalComponent {
         next: () => {
           this.closing.set(false);
           this.showSuccess('Corte cerrado correctamente');
+          this.shiftPrint.open(shift.id);
           this.dialogRef.close({ closed: true });
         },
         error: (error) => {

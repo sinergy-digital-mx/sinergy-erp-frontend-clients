@@ -20,8 +20,8 @@ interface CostView extends PurchaseCostRow {
 }
 
 /**
- * Costos de compra: el último costo de cada producto. Lo captura Compras; entra al borrador abierto
- * y es el punto de partida de los siguientes. Cada celda guarda al salir o con Enter.
+ * Costos de compra: una sola lista viva con el último costo de cada producto. No mueve precios:
+ * el borrador avisa del cambio y ahí se decide traerlo. Cada celda guarda al salir o con Enter.
  */
 @Component({
   selector: 'app-purchase-costs-page',
@@ -237,8 +237,8 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
   /** Conteos nuevos sin mover los renglones que se están capturando. */
   private refreshStats(): void {
     this.api.list({ page: 1, limit: 1, search: '', filter: 'all' }).subscribe({
-      next: ({ stats, draft_name }) => {
-        if (this.alive) this.sheet.update((sheet) => (sheet ? { ...sheet, stats, draft_name } : sheet));
+      next: ({ stats }) => {
+        if (this.alive) this.sheet.update((sheet) => (sheet ? { ...sheet, stats } : sheet));
       },
     });
   }

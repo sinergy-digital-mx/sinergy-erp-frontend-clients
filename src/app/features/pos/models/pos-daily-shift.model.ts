@@ -224,6 +224,8 @@ export interface PosDailyShiftDetail extends PosDailyShiftListItem {
     delivered_mxn: number;
     delivered_usd: number;
     delivered_in_mxn: number;
+    /** Una sola diferencia, en pesos. */
+    difference_in_mxn?: number;
   } | null;
   segments?: PosLedgerSegment[];
   abonos?: PosLedgerEntry[];
@@ -282,6 +284,24 @@ export function cashDifferenceType(
     return 'shortage';
   }
   return 'exact';
+}
+
+/**
+ * Diferencia única del corte, en pesos: pesos + dólares × tipo de cambio.
+ * Sin tipo de cambio los dólares no se pueden sumar y se muestran aparte.
+ */
+export function shiftDifference(mxn: unknown, usd: unknown, rate: number | null): { label: string; tone: string } {
+  const pesos = Math.round((parsePosMoney(mxn) + parsePosMoney(usd) * (rate ?? 0) + Number.EPSILON) * 100) / 100;
+  const loose = rate ? 0 : parsePosMoney(usd);
+  const parts = [
+    { value: pesos, text: formatPosMoney(Math.abs(pesos)) },
+    { value: loose, text: formatPosUsd(Math.abs(loose)) },
+  ].filter((part) => Math.abs(part.value) >= 0.005);
+  if (!parts.length) return { label: 'Cuadra', tone: 'good' };
+  return {
+    label: parts.map((part) => `${part.value > 0 ? 'Sobra' : 'Falta'} ${part.text}`).join(' · '),
+    tone: parts.some((part) => part.value < 0) ? 'bad' : 'info',
+  };
 }
 
 /** `USD 200.00` */

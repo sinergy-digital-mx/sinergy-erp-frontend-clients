@@ -1,7 +1,7 @@
 <div class="list-page pc-page">
-  <app-page-header title="Costos de compra" subtitle="El último costo de cada producto">
+  <app-page-header title="Costos de compra" subtitle="Una sola lista, siempre con el último costo">
     <nav pageTabs class="list-tabs" aria-label="Secciones">
-      @if (canSeePrices) { <a routerLink="/price-updates">Versiones</a> }
+      @if (canSeePrices) { <a routerLink="/price-updates">Listas de precio</a> }
       <button type="button" class="is-on">Costos de compra</button>
       @if (canSeePrices) { <a routerLink="/price-updates" [queryParams]="{ tab: 'guide' }">Cómo funciona</a> }
     </nav>
@@ -22,10 +22,8 @@
           </button>
         }
       </div>
-      @if (sheet(); as s) {
-        <span class="pc-target">
-          {{ s.draft_name ? 'Se guarda solo y entra al borrador ' + s.draft_name : 'Se guarda solo. No hay borrador abierto: lo toma el siguiente' }}
-        </span>
+      @if (sheet()) {
+        <span class="pc-target">Se guarda solo. Las listas de precio no cambian hasta que traigas el costo a un borrador.</span>
       }
     </div>
 

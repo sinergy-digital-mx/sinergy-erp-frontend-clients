@@ -3,6 +3,9 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-22 — Pestañas siempre visibles
+- Con Tamaños y Flete, la pestaña Fotos quedaba cortada y sin barra para desplazarse. El modal mide hasta 900px (antes 760) y las pestañas que no caben pasan a otra fila, también en celular.
+
 ## 2026-12-22 — Pestaña Flete
 - Con el submódulo Flete, la pestaña **Flete** activa una lista de flete en el producto o la quita, y muestra sus precios.
 

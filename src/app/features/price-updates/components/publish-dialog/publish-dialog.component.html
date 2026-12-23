@@ -41,6 +41,16 @@
         </div>
       }
 
+      @if (detail.stats.cost_pending; as pending) {
+        <div class="pu-note pu-note--warn">
+          <i class="fi fi-rr-info" aria-hidden="true"></i>
+          <span>
+            {{ pending === 1 ? 'Hay 1 producto con costo nuevo' : 'Hay ' + pending + ' productos con costo nuevo' }} que este borrador no
+            trae. Si publicas ahora, la versión queda con los costos que ves en la hoja.
+          </span>
+        </div>
+      }
+
       <div class="pu-row">
         <label class="pu-field">
           <span>Vigente desde</span>

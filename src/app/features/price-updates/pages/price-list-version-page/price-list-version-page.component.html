@@ -100,9 +100,9 @@
         </div>
         @if (isDraft() && canEdit) {
           <div class="pv-tools">
-            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Vuelve a leer los costos de Compras y agrega productos nuevos">
+            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Trae el último costo de compra de todos los productos y agrega los nuevos">
               <i class="fi fi-rr-refresh" [class.pv-spin]="busy() === 'refresh'" aria-hidden="true"></i>
-              <span class="pv-hide-sm">{{ busy() === 'refresh' ? 'Actualizando…' : 'Actualizar costos' }}</span>
+              <span class="pv-hide-sm">{{ busy() === 'refresh' ? 'Trayendo…' : 'Traer costos' }}</span>
             </button>
             <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!busy()" (click)="askMargins()" title="Recalcula con margen todas las páginas en las listas que modificas">
               <i class="fi fi-rr-calculator" aria-hidden="true"></i>
@@ -112,6 +112,19 @@
         }
       </div>
       <app-filter-chips [chips]="chips()" (remove)="clearChip($event)"></app-filter-chips>
+
+      @if (pendingCosts(); as pending) {
+        <div class="pv-hint pv-hint--costs" role="status">
+          <i class="fi fi-rr-info" aria-hidden="true"></i>
+          <span><b>{{ pending === 1 ? 'Cambió el costo de 1 producto' : 'Cambió el costo de ' + pending + ' productos' }}</b> en Costos de compra. Este borrador conserva el que ya tenía.</span>
+          @if (filter() !== 'cost_pending') {
+            <button type="button" (click)="applyFilter('cost_pending')">Ver cuáles</button>
+          }
+          @if (canEdit) {
+            <button type="button" [disabled]="!!busy()" (click)="refreshCosts()">Traer todos</button>
+          }
+        </div>
+      }
 
       @if (isDraft() && hiddenEditable() > 0) {
         <div class="pv-hint">
@@ -193,6 +206,10 @@
                         @if (row.trendText) { <span class="trend-delta">{{ row.trendText }}</span> }
                       </button>
                     }
+                    @if (row.pending; as p) {
+                      <button type="button" class="pc-new" [disabled]="!canEdit || isSaving(row.id)" (click)="pullCost(row)"
+                        [title]="'Compras lo cambió' + (p.at ? ' · ' + p.at : '') + '. Tráelo al borrador y recalcula sus precios.'">Nuevo {{ p.text }} · <b>Usar</b></button>
+                    }
                   </td>
                   <td class="cost pc" [class.is-manual]="row.averageManual">
                     <button type="button" class="cell-btn cell-btn--pc" data-edit-field="base" [attr.data-edit-row]="row.id"
@@ -263,6 +280,10 @@
                     <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, $any($event.target).value)" (keydown)="onEditorKey($event)">
                   } @else {
                     <button type="button" [disabled]="!canEditCells()" (click)="beginCost(row)">{{ row.cost1Text }}</button>
+                  }
+                  @if (row.pending; as p) {
+                    <button type="button" class="pc-new" [disabled]="!canEdit || isSaving(row.id)" (click)="pullCost(row)"
+                      [title]="'Compras lo cambió' + (p.at ? ' · ' + p.at : '') + '. Tráelo al borrador y recalcula sus precios.'">Nuevo {{ p.text }} · <b>Usar</b></button>
                   }
                   @if (row.purchaseCost == null && row.trendText) { <small class="trend-delta">{{ row.trendText }}</small> }
                 </div>

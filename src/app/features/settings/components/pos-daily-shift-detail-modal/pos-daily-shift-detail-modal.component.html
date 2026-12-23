@@ -42,6 +42,7 @@
   <div class="shift-detail-modal__footer">
     <app-button text="Cerrar ventana" custom_class="btn_secondary" (clicked)="dismiss()"></app-button>
     @if (shift(); as item) {
+      <app-button text="Imprimir corte" custom_class="btn_secondary" (clicked)="printShift(item)"></app-button>
       @if (isOpen(item) && !data.readOnly) {
         <app-button
           text="Cerrar corte del día"

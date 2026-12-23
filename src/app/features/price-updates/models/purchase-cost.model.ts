@@ -29,8 +29,6 @@ export interface PurchaseCostSheet {
   data: PurchaseCostRow[];
   meta: { page: number; limit: number; total: number };
   stats: { products: number; recent: number; up: number; down: number; missing: number };
-  /** Borrador que recibe los costos; `null` = los toma el siguiente. */
-  draft_name: string | null;
 }
 
 export interface PurchaseCostLog {

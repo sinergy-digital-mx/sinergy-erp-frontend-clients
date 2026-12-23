@@ -1,16 +1,28 @@
 {
-  "version": "0.0.481",
-  "buildId": "0.0.481-1797987208250",
-  "builtAt": "2026-12-23T00:53:28.250Z",
+  "version": "0.0.482",
+  "buildId": "0.0.482-1797988880172",
+  "builtAt": "2026-12-23T01:21:20.172Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Listas de flete: precio por pieza según cuántas piezas se piden; se activan por producto y en el punto de venta el vendedor decide si las cobra",
+      "message": "En Editar producto las pestañas ya no se cortan: siempre se ven todas, incluida Fotos",
+      "module": "products",
+      "moduleLabel": "Productos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Corte de caja: una sola diferencia en pesos sin contar el fondo, y botones para imprimir el corte parcial y el del día",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
+    },
+    {
+      "scope": "frontend",
+      "message": "Actualización de precio: Costos de compra es una sola lista viva y ya no mueve el borrador; la hoja avisa qué costos cambiaron para traer uno o todos, y cada lista publicada conserva los costos con los que se hizo",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
-        "product_freight"
+        "price_updates"
       ]
     }
   ]

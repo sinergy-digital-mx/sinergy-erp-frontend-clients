@@ -2,7 +2,7 @@
 
 export type VersionStatus = 'draft' | 'published' | 'superseded';
 export type VersionDisplayStatus = 'draft' | 'active' | 'expired' | 'superseded';
-export type SheetFilter = 'all' | 'cost_changed' | 'cost_up' | 'cost_down' | 'price_changed' | 'no_purchase' | 'no_price';
+export type SheetFilter = 'all' | 'cost_changed' | 'cost_up' | 'cost_down' | 'price_changed' | 'no_purchase' | 'no_price' | 'cost_pending';
 
 export interface VersionSummary {
   id: string;
@@ -70,6 +70,8 @@ export interface VersionStats {
   price_changed: number;
   no_purchase: number;
   no_price: number;
+  /** Productos con un costo de Compras más nuevo que el del borrador. */
+  cost_pending?: number;
 }
 
 export interface VersionDetail {
@@ -158,6 +160,8 @@ export interface VersionRow {
   rule?: ProductPriceRule | null;
   /** Último costo de Compras en esta versión. */
   purchase_cost?: { cost: number; updated_at: string | null } | null;
+  /** Compras cambió el costo después de traerlo al borrador; `product_id` es donde se captura (la caja del kilo). */
+  pending_cost?: { product_id: string; cost: number; updated_at: string } | null;
   /** Costo del producto del que sale este (280 por caja). */
   source_cost?: { cost: number | null; purchase_cost: number | null; unit: string } | null;
   /** Productos cuyo precio sale de este. */

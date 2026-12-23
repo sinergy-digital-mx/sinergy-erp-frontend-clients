@@ -21,7 +21,7 @@
 
     <section class="cd-step">
       <h3 class="cd-step__title"><span>1</span> Cuenta todo el efectivo de la caja</h3>
-      <app-cash-count hint="Incluye el fondo. Solo efectivo: tarjeta, transferencia y cheque no se cuentan." (countChange)="count.set($event)"></app-cash-count>
+      <app-cash-count hint="Cuenta también el fondo; se resta solo. Solo efectivo: tarjeta, transferencia y cheque no se cuentan." (countChange)="count.set($event)"></app-cash-count>
     </section>
 
     <section class="cd-step">

@@ -4,6 +4,13 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-22 — Corte: una sola diferencia y botones para imprimir
+- Petición (junta Maderería Zona Norte): «Revisa el resultado» sin el fondo, una sola diferencia en pesos e imprimir el corte parcial y el global.
+- Al cerrar se sigue contando toda la caja. La tabla resta el fondo: **Contado − Fondo = Se entrega**, y compara contra el saldo sin fondo. Los dólares se pasan a pesos con el tipo de cambio del día; sin tipo de cambio se muestran aparte (`shiftDifference`).
+- «Imprimir corte» en Caja esperada y en Detalle del corte; «Imprimir» en cada parcial. Al registrar un parcial o cerrar el corte, el ticket se abre solo (`PosShiftPrintService`).
+- Detalle del corte: si el saldo guardado al cerrar no es el que se calcula hoy, se avisa. La diferencia siempre es la del cierre.
+- Vista previa del ticket: los 48 caracteres del papel caben en un renglón, también en el teléfono.
+
 ## 2026-12-12 — Detalle del corte: ojito del ticket
 - En «Movimientos de caja» y en las ventas de cada parcial, el folio lleva el ojito para ver el ticket (como en las demás tablas con órdenes).
 

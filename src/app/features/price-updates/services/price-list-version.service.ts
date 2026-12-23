@@ -99,6 +99,11 @@ export class PriceListVersionService {
     );
   }
 
+  /** Trae al borrador el último costo de compra de un producto. */
+  pullCost(id: string, productId: string): Observable<VersionRow> {
+    return this.http.post<VersionRow>(`${this.api}/${id}/products/${productId}/pull-cost`, {});
+  }
+
   publish(id: string, body: { valid_from: string; valid_to: string | null }): Observable<VersionDetail> {
     return this.http.post<VersionDetail>(`${this.api}/${id}/publish`, body);
   }

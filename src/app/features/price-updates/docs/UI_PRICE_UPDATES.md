@@ -1,5 +1,15 @@
 # UI — Actualización de precios
 
+## 2026-12-23 — Costos de compra: una lista viva; el borrador decide cuándo traerlos
+
+Motivo: Compras actualiza su lista todos los días, como en Drive. Lo que se versiona es el precio, y una lista guardada debe conservar el costo con el que se hizo.
+
+- Guardar un costo ya no toca el borrador ni recalcula precios. Reemplaza lo dicho abajo sobre «entra al borrador abierto».
+- Si Compras cambia un costo con un borrador abierto, la hoja avisa cuántos productos cambiaron («Ver cuáles», «Traer todos») y en la columna Compras sale «Nuevo 360 · Usar».
+- «Usar» trae el de ese producto (o el de su caja) y recalcula sus precios. «Traer todos» respeta los costos ajustados a mano. El botón «Actualizar costos» ahora es **Traer costos**.
+- Un borrador nuevo empieza con el último costo. Al publicar, sus costos quedan fijos; si faltaba traer alguno, la ventana de publicar lo dice.
+- La pestaña «Versiones» se llama **Listas de precio** y se reescribió Cómo funciona.
+
 ## 2026-12-22 — Costos de compra
 
 Motivo: Compras tiene su hoja con el último costo de cada producto (280 por caja) y Precios calcula a partir de ese dato. Antes solo se capturaba dentro del borrador y en el renglón del kilo no se veía de dónde salía.

@@ -61,7 +61,9 @@ import {
   partialShiftTotalLabel,
   PosDailyShiftDetail,
   PosDailyShiftPartial,
+  shiftDifference,
 } from '../../models/pos-daily-shift.model';
+import { PosShiftPrintService } from '../../services/pos-shift-print.service';
 import { mapPosApiErrorMessage } from '../../constants/pos-api-errors';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import {
@@ -300,6 +302,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Receipt = Receipt;
   readonly ChevronLeft = ChevronLeft;
   readonly Printer = Printer;
+  private readonly shiftPrint = inject(PosShiftPrintService);
   readonly Hash = Hash;
   readonly Eye = Eye;
   readonly Landmark = Landmark;
@@ -1124,14 +1127,20 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         ...result,
         performed_by_user_id: this.posState.cashier()?.id,
       }).subscribe({
-        next: () => {
+        next: (partial) => {
           this.toast.success('Corte parcial registrado');
           this.setDashboardTab('shifts');
           this.loadShiftDetail();
+          if (partial?.partial_number) this.printShift(shift.id, partial.partial_number);
         },
         error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),
       });
     });
+  }
+
+  /** Ticket del corte global o de un parcial. */
+  printShift(shiftId: string, partialNumber?: number): void {
+    this.shiftPrint.open(shiftId, partialNumber);
   }
 
   /** Salida de dinero (Gasto / Vale con comentario). Sin autorización; resta del saldo. */
@@ -1237,6 +1246,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           this.pendingSales.set([]);
           this.selectedSale.set(null);
           this.toast.success(this.closeShiftResultMessage(closed));
+          this.printShift(shift.id);
           this.refreshDailyShift();
         },
         error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),
@@ -1301,14 +1311,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private closeShiftResultMessage(shift: PosDailyShiftDetail): string {
-    const diff = parsePosMoney(shift.cash_drawer?.cash_difference_mxn);
-    if (diff > 0.009) {
-      return `Corte cerrado. Sobrante ${formatPosMoney(diff)}.`;
-    }
-    if (diff < -0.009) {
-      return `Corte cerrado. Faltante ${formatPosMoney(Math.abs(diff))}.`;
-    }
-    return 'Corte cerrado. La caja cuadra.';
+    const drawer = shift.cash_drawer;
+    const rate = this.shiftUsdRate(shift);
+    return `Corte cerrado. ${shiftDifference(drawer?.cash_difference_mxn, drawer?.cash_difference_usd, rate).label}.`;
   }
 
   loadPendingSales(options?: { quiet?: boolean }): void {

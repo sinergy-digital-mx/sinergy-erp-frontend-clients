@@ -14,7 +14,7 @@ export class PriceListGuideComponent {
       n: 1,
       icon: 'fi-rr-add-document',
       title: 'Crea la versión de la semana',
-      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la vigencia y eliges qué listas vas a modificar. El borrador copia los precios que hoy están en uso y toma la foto de costos.',
+      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la vigencia y eliges qué listas vas a modificar. El borrador copia los precios que hoy están en uso y el último costo de compra de cada producto.',
       tip: 'Solo hay un borrador a la vez.',
     },
     {
@@ -27,9 +27,9 @@ export class PriceListGuideComponent {
     {
       n: 3,
       icon: 'fi-rr-chart-line-up',
-      title: 'Revisa los costos',
-      text: 'Compras captura el último costo en "Costos de compra" y entra solo al borrador abierto. Junto a él ves el costo de la versión anterior y el costo base con el que se calcula. Usa los filtros "Al alza" y "A la baja" para revisar solo lo que se movió.',
-      tip: 'Lo ya publicado no cambia aunque Compras mueva el costo. El siguiente borrador empieza con el último.',
+      title: 'Revisa y trae los costos',
+      text: 'Si un costo cambia en "Costos de compra" mientras tienes un borrador, la hoja te avisa y muestra el costo nuevo. Tú decides: "Usar" lo trae para ese producto y "Traer todos" para todos. Al traerlo, sus precios se recalculan con el margen.',
+      tip: '"Traer todos" respeta los costos que ajustaste a mano (con candado).',
     },
     {
       n: 4,
@@ -56,7 +56,7 @@ export class PriceListGuideComponent {
 
   readonly columns = [
     { code: 'Base ant.', text: 'Costo base de la última versión publicada.' },
-    { code: 'Compras', text: 'Último costo que capturó Compras, como lo dio: por caja, docena o kilo. Si no hay, el de la última orden de compra recibida.' },
+    { code: 'Compras', text: 'Costo de compra que tiene esta versión, como lo dio Compras: por caja, docena o kilo. Si hay uno más nuevo, sale abajo en el borrador. Si no hay, el de la última orden de compra recibida.' },
     { code: 'Costo base', text: 'El valor sobre el que se aplica el margen. Es el de Compras; con candado, se ajustó en este borrador. En el kilo ya viene dividido: Compras dice 280 por caja y aquí sale 29.79 (÷ 9.4).' },
     { code: 'L1, L2…', text: 'Una columna por lista, con la unidad base y la siguiente. Abajo, tachado, el precio vigente si cambió.' },
   ];
@@ -65,6 +65,6 @@ export class PriceListGuideComponent {
     { tone: 'warn', label: 'Borrador', text: 'Se está preparando. Nada cambia en ventas.' },
     { tone: 'good', label: 'Vigente', text: 'Sus precios son los que se usan hoy. Solo hay una.' },
     { tone: 'bad', label: 'Vigencia vencida', text: 'Sigue en uso, pero ya pasó su fecha. Es el aviso para crear la siguiente.' },
-    { tone: 'neutral', label: 'Reemplazada', text: 'Historial. Se puede consultar y descargar.' },
+    { tone: 'neutral', label: 'Reemplazada', text: 'Historial con sus costos y precios. Se puede consultar y descargar.' },
   ];
 }

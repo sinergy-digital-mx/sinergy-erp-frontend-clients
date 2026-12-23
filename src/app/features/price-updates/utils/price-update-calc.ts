@@ -51,6 +51,8 @@ export interface ViewRow {
   /** Costo de Compras en esta versión y cuándo lo capturó. */
   purchaseCost: number | null;
   purchaseCostAt: string;
+  /** Costo más nuevo de Compras que el borrador aún no trae. */
+  pending: { productId: string; text: string; at: string } | null;
   /** Costo del producto del que sale este: 280 por caja. */
   sourceCost: { cost: number | null; unit: string } | null;
   /** Lo que dio Compras tal cual: 280 por caja, también en el renglón del kilo. */
@@ -218,6 +220,13 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     note: row.note ?? '',
     purchaseCost: row.purchase_cost?.cost ?? null,
     purchaseCostAt: localShortDate(row.purchase_cost?.updated_at),
+    pending: row.pending_cost
+      ? {
+          productId: row.pending_cost.product_id,
+          text: formatMoney(row.pending_cost.cost),
+          at: localShortDate(row.pending_cost.updated_at),
+        }
+      : null,
     sourceCost: row.source_cost ?? null,
     purchaseText: formatMoney(row.source_cost ? row.source_cost.purchase_cost : (row.purchase_cost?.cost ?? null)),
     purchaseUnit: (row.source_cost?.unit || row.rule?.cost_unit || row.uoms[0]?.name || '').toLowerCase(),

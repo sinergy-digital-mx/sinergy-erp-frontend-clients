@@ -15,7 +15,7 @@ $phone: 639.98px;
 // ---------- Panel del MatDialog (clase propia agregada con addPanelClass) ----------
 ::ng-deep .cdk-overlay-pane.mat-mdc-dialog-panel.pdm-pane,
 ::ng-deep .cdk-overlay-pane.pdm-pane {
-  width: min(760px, 96vw) !important;
+  width: min(900px, 96vw) !important;
   max-width: 96vw !important;
   max-height: 92dvh !important;
 
@@ -144,19 +144,18 @@ $phone: 639.98px;
   }
 }
 
-// Pestañas subrayadas (estilo .list-tabs), scroll horizontal en celular.
+// Pestañas subrayadas (estilo .list-tabs). Si no caben, pasan a otra fila: nunca se cortan.
 .pdm-tabs {
   flex-shrink: 0;
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 0 18px;
   padding: 0 20px;
   border-bottom: 1px solid $divider;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
 
-  &::-webkit-scrollbar {
-    display: none;
+  @media (max-width: $phone) {
+    gap: 0 14px;
+    padding: 0 16px;
   }
 }
 

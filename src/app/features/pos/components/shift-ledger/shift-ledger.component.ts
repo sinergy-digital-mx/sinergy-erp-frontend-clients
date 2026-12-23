@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import {
   PosCashMovement,
   PosDailyShiftDetail,
@@ -7,7 +7,9 @@ import {
   formatPosMoney,
   formatPosUsd,
   parsePosMoney,
+  shiftDifference,
 } from '../../models/pos-daily-shift.model';
+import { PosShiftPrintService } from '../../services/pos-shift-print.service';
 import { parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 
@@ -34,6 +36,8 @@ const MOVEMENT_TONE: Record<string, string> = {
   styleUrl: './shift-ledger.component.scss',
 })
 export class ShiftLedgerComponent {
+  private readonly shiftPrint = inject(PosShiftPrintService);
+
   readonly shift = input.required<PosDailyShiftDetail>();
   /** `full`: resumen + parciales + salidas + abonos + movimientos. `movements`: resumen + movimientos. */
   readonly mode = input<'full' | 'movements'>('full');
@@ -49,6 +53,19 @@ export class ShiftLedgerComponent {
   }));
   readonly drawer = computed(() => this.shift().cash_drawer ?? null);
   readonly closing = computed(() => this.shift().closing_summary ?? null);
+  readonly difference = computed(() =>
+    shiftDifference(this.drawer()?.cash_difference_mxn, this.drawer()?.cash_difference_usd, this.rate()),
+  );
+  /** Saldo (sin fondo) guardado al cerrar, solo si ya no es el que se calcula hoy. */
+  readonly balanceAtClose = computed(() => {
+    const drawer = this.drawer();
+    const balance = this.balance();
+    if (!this.closing() || !balance || drawer?.expected_cash_mxn == null) return null;
+    const mxn = parsePosMoney(drawer.expected_cash_mxn) - this.fund().mxn;
+    const usd = parsePosMoney(drawer.expected_cash_usd) - this.fund().usd;
+    const same = Math.abs(mxn - balance.mxn) <= 0.02 && Math.abs(usd - balance.usd) <= 0.02;
+    return same ? null : { mxn, usd };
+  });
   readonly movements = computed(() => this.shift().movements ?? []);
   readonly partials = computed(() =>
     [...(this.shift().partial_shifts ?? [])].sort(
@@ -75,6 +92,13 @@ export class ShiftLedgerComponent {
       this.shift().abonos_totals?.total_mxn ??
       (this.shift().abonos ?? []).reduce((sum, a) => sum + parsePosMoney(a.total_mxn), 0),
   );
+
+  /** El botón va dentro del encabezado plegable: no debe abrirlo ni cerrarlo. */
+  printPartial(event: Event, partialNumber: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.shiftPrint.open(this.shift().id, partialNumber);
+  }
 
   segment(partialNumber: number | null): PosLedgerSegment | null {
     return this.shift().segments?.find((item) => item.partial_number === partialNumber) ?? null;
@@ -129,17 +153,5 @@ export class ShiftLedgerComponent {
   /** Apertura y cierre son conteos: no suman ni restan al saldo. */
   isCount(movement: PosCashMovement): boolean {
     return movement.kind === 'opening' || movement.kind === 'closing';
-  }
-
-  differenceTone(value: unknown): string {
-    const diff = parsePosMoney(value);
-    return diff > 0.009 ? 'info' : diff < -0.009 ? 'bad' : 'good';
-  }
-
-  differenceLabel(value: unknown): string {
-    const diff = parsePosMoney(value);
-    if (diff > 0.009) return `Sobrante ${formatPosMoney(diff)}`;
-    if (diff < -0.009) return `Faltante ${formatPosMoney(Math.abs(diff))}`;
-    return 'Cuadra';
   }
 }

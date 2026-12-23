@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
+import { formatPosMoney, formatPosUsd, shiftDifference } from '../../models/pos-daily-shift.model';
 
 /** Datos del corte para la cuenta de caja (pesos y dólares por separado). */
 export interface CashBalanceData {
@@ -21,8 +21,8 @@ interface Pair {
 
 /**
  * La cuenta de la caja en una tabla Pesos | Dólares:
- * fondo (aparte) · entró − retiros − salidas = debe haber (sin fondo) · con fondo.
- * Con `counted`, agrega contado, diferencia y lo que se entrega (contado − fondo).
+ * entró − retiros − salidas = saldo sin fondo; el fondo va aparte.
+ * Con `counted` (cierre): contado − fondo = se entrega, y una sola diferencia en pesos contra el saldo.
  */
 @Component({
   selector: 'app-cash-balance-table',
@@ -53,13 +53,16 @@ export class CashBalanceTableComponent {
     mxn: round(this.balance().mxn + this.fund().mxn),
     usd: round(this.balance().usd + this.fund().usd),
   }));
-  readonly difference = computed<Pair | null>(() => {
-    const c = this.counted();
-    return c ? { mxn: round(c.mxn - this.expected().mxn), usd: round(c.usd - this.expected().usd) } : null;
-  });
   readonly delivered = computed<Pair | null>(() => {
     const c = this.counted();
     return c ? { mxn: round(c.mxn - this.fund().mxn), usd: round(c.usd - this.fund().usd) } : null;
+  });
+  /** Lo que se entrega contra el saldo, los dos sin fondo. Pesos + dólares × tipo de cambio. */
+  readonly difference = computed(() => {
+    const d = this.delivered();
+    return d
+      ? shiftDifference(round(d.mxn - this.balance().mxn), round(d.usd - this.balance().usd), this.rate())
+      : null;
   });
 
   mxn(value: number): string {
@@ -74,16 +77,6 @@ export class CashBalanceTableComponent {
   inMxn(pair: Pair | null): string {
     if (!pair) return '—';
     return formatPosMoney(pair.mxn + pair.usd * (this.rate() ?? 0));
-  }
-
-  diffLabel(value: number, currency: 'MXN' | 'USD'): string {
-    if (Math.abs(value) < 0.005) return 'Cuadra';
-    const text = currency === 'USD' ? formatPosUsd(Math.abs(value)) : formatPosMoney(Math.abs(value));
-    return `${value > 0 ? 'Sobra' : 'Falta'} ${text}`;
-  }
-
-  diffTone(value: number): string {
-    return Math.abs(value) < 0.005 ? 'good' : value > 0 ? 'info' : 'bad';
   }
 }
 

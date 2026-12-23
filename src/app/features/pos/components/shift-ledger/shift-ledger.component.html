@@ -45,13 +45,14 @@
       </div>
       <div class="sl-calc__cell">
         <span class="sl-calc__label">Diferencia</span>
-        <span class="lp-status" [attr.data-tone]="differenceTone(drawer()?.cash_difference_mxn)">{{ differenceLabel(drawer()?.cash_difference_mxn) }}</span>
-        @if (drawer()?.cash_difference_usd && +(drawer()?.cash_difference_usd ?? 0) !== 0) {
-          <small>USD {{ drawer()?.cash_difference_usd }}</small>
-        }
+        <span class="lp-status" [attr.data-tone]="difference().tone">{{ difference().label }}</span>
+        <small>en pesos, sin fondo</small>
       </div>
     }
   </div>
+  @if (balanceAtClose(); as saved) {
+    <p class="sl-muted">Al cerrar, el saldo era {{ mixed(saved.mxn, saved.usd) }}. Hoy el sistema calcula otro; la diferencia es la del cierre.</p>
+  }
 }
 
 <!-- 2. Movimientos de caja en orden de hora, con el saldo después de cada uno. -->
@@ -158,6 +159,7 @@
                 = <b>{{ money(partial.total_in_mxn) }}</b>
               }
             </span>
+            <button type="button" class="lp-btn" (click)="printPartial($event, partialNumber(partial, i))">Imprimir</button>
           </summary>
           @if (segment(partialNumber(partial, i)); as seg) {
             @if (seg.entries.length) {
