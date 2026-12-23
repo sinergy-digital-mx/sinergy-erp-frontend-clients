@@ -41,7 +41,7 @@ export function recommendedCost(fiscal: LedgerFiscal | null): CostMethod {
 /** Explicación de cada decisión de la pantalla inicial de Contabilidad. */
 export const START_HELP: Record<StartHelpTopic, StartHelp> = {
   cost: {
-    title: '¿Cuándo cuenta como gasto lo que compras?',
+    title: 'Costo de la mercancía',
     lead: 'Tu utilidad es lo que vendes menos lo que te costó. Aquí eliges en qué mes se resta ese costo: cuando vendes la mercancía o cuando la compras.',
     example: {
       intro: 'En enero compras tomate por $100,000. Vendes la mitad en enero y la otra mitad en febrero, a $80,000 cada una.',
