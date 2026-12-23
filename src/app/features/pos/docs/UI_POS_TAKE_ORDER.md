@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-23 — Vender con flete sin existencia
+- Un producto con lista de flete activa se agrega y se vende aunque esté en 0, sin encender «Sin inventario». El renglón conserva la etiqueta «Sin inventario».
+- Los demás productos sin inventario siguen siendo solo para cotizar.
+
 ## 2026-12-23 — Productos con flete aunque no haya lotes
 - El catálogo solo mostraba productos con algún lote en la sucursal; los Kober recién importados no salían ni con «Sin inventario». Con el submódulo `product_freight`, los que tienen una lista de flete activa salen siempre, con existencia 0. Lo decide el servidor (`pos/summary`); las demás organizaciones no cambian.
 - Para agregarlos sin existencia se sigue usando Filtros › «Sin inventario», y esos renglones solo se cotizan.

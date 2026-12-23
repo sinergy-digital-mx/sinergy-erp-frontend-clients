@@ -397,8 +397,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   globalDiscountPickerOpen = signal(false);
 
   cartHasItems = computed(() => this.posService.cart().items.length > 0);
+  /** Hay un producto sin inventario que solo se cotiza (los que llevan flete sí se venden). */
   cartHasWithoutInventory = computed(() =>
-    this.posService.cart().items.some((item) => item.without_inventory),
+    this.posService.cart().items.some((item) => item.without_inventory && !this.sellsUnstocked(item.product_id)),
   );
 
   readonly isEditingReturnedTicket = computed(() => Boolean(this.editingSaleId()));
@@ -3023,7 +3024,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.retryFreight();
       return;
     }
-    if (cart.items.some((item) => item.without_inventory)) {
+    if (this.cartHasWithoutInventory()) {
       this.notifyError('Hay productos sin inventario. Solo se puede cotizar.', 4000);
       return;
     }
@@ -4065,6 +4066,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.authService.hasFeature(SUBMODULES.posNoInventory);
   }
 
+  /** Con lista de flete activa se vende aunque no haya existencia (igual que en el servidor). */
+  private sellsUnstocked(productId: string | null | undefined): boolean {
+    return !!productId && !!this.posService.freightListFor(productId);
+  }
+
   toggleAllowWithoutInventory(): void {
     this.allowWithoutInventory.update((on) => !on);
   }
@@ -4081,7 +4087,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return false;
     }
     const stock = Number(product.total_available_quantity ?? 0);
-    return stock > 0 || this.allowWithoutInventory() || this.noInventory;
+    return (
+      stock > 0 ||
+      this.allowWithoutInventory() ||
+      this.noInventory ||
+      this.sellsUnstocked(product.product_id || product.id)
+    );
   }
 
   getDisabledTooltip(product: any): string {
@@ -4094,7 +4105,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     if (product.suggested_unit_price == null && product.cost == null) {
       return 'Producto sin precio configurado';
     }
-    if (Number(product.total_available_quantity ?? 0) <= 0 && !this.allowWithoutInventory() && !this.noInventory) {
+    if (!this.canAddToCart(product)) {
       return 'Sin inventario. Activa el botón para cotizarlo';
     }
     return '';

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.495",
-  "buildId": "0.0.495-1798046568778",
-  "builtAt": "2026-12-23T17:22:48.778Z",
+  "version": "0.0.496",
+  "buildId": "0.0.496-1798047397824",
+  "builtAt": "2026-12-23T17:36:37.824Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Punto de venta: los productos con flete, como los Kober, ya salen al buscarlos aunque la sucursal no tenga existencia. Para agregarlos usa Filtros › Sin inventario; se pueden cotizar.",
+      "message": "Punto de venta: los productos con lista de flete, como los Kober, ya se venden aunque no haya existencia, sin encender «Sin inventario». Los demás productos siguen igual.",
       "module": "pos",
       "moduleLabel": "POS Ventas",
       "requires": [
