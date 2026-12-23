@@ -1,185 +1,122 @@
+// Pesos y dólares lado a lado: billete · piezas · importe. Los campos llevan `capture-control`
+// para no tomar el tamaño general de styles.scss.
 :host {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  color: #0f172a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-// Pestañas Pesos / Dólares con el total contado de cada una.
-.cc-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
+.cc-box {
+  overflow: hidden;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #fff;
 
-  button {
+  &__head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
     height: 36px;
     padding: 0 12px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: #475569;
-    font: inherit;
-    font-size: 13px;
-    cursor: pointer;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f8fafc;
+    font-weight: 600;
 
     b {
-      font-variant-numeric: tabular-nums;
+      font-size: 14px;
       font-weight: 600;
-    }
-
-    &.is-on {
-      background: #fff;
-      color: #3730a3;
-      font-weight: 600;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
     }
   }
-}
-
-.cc-hint {
-  margin: 0;
-  color: #64748b;
-  font-size: 12px;
 }
 
 .cc-group {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  padding: 4px 0;
+  border-bottom: 1px solid #eef2f6;
 }
 
-.cc-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
-
-  @media (max-width: 479.98px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-// Fila: billete · − n + · importe.
 .cc-row {
   display: grid;
-  grid-template-columns: 64px auto minmax(0, 1fr);
+  grid-template-columns: 62px 64px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  min-height: 34px;
+  gap: 10px;
+  height: 32px;
+  padding: 0 12px;
+  cursor: text;
 
   &__label {
-    font-size: 13px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    color: #334155;
+    font-weight: 500;
+    white-space: nowrap;
   }
 
   &__amount {
     overflow: hidden;
-    color: #64748b;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    color: #94a3b8;
     text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  &--on &__amount {
-    color: #3730a3;
-  }
-}
+  &.is-on {
+    background: #f5f7ff;
 
-.cc-stepper {
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  overflow: hidden;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  background: #fff;
-
-  button {
-    width: 30px;
-    height: 100%;
-    border: 0;
-    background: #f8fafc;
-    color: #334155;
-    font-size: 16px;
-    cursor: pointer;
-
-    &:disabled {
-      color: #cbd5e1;
-      cursor: default;
-    }
-
-    &:not(:disabled):hover {
-      background: #eef2ff;
+    .cc-row__label,
+    .cc-row__amount {
+      color: #0f172a;
+      font-weight: 600;
     }
   }
 
-  input {
-    width: 44px;
-    height: 100%;
-    border: 0;
-    border-inline: 1px solid #e5e7eb;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    text-align: center;
-    -moz-appearance: textfield;
-
-    &::-webkit-outer-spin-button,
-    &::-webkit-inner-spin-button {
-      margin: 0;
-      -webkit-appearance: none;
-    }
-
-    &:focus {
-      outline: 2px solid rgba(99, 102, 241, 0.25);
-      outline-offset: -2px;
-    }
-  }
-
-  @media (max-width: 639.98px) {
+  &--cents {
     height: 40px;
-
-    button {
-      width: 38px;
-    }
-
-    input {
-      font-size: 16px;
-    }
   }
 }
 
-.cc-cents {
-  display: grid;
-  grid-template-columns: 64px 120px;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+.cc-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
   font-weight: 600;
+  text-align: right;
 
-  input {
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 14px;
-    text-align: right;
+  &::placeholder {
+    color: #94a3b8;
+    font-weight: 400;
+  }
 
-    &:focus {
-      border-color: #6366f1;
-      outline: 2px solid rgba(99, 102, 241, 0.18);
-    }
+  &:focus {
+    border-color: #6366f1;
+    outline: 2px solid rgba(99, 102, 241, 0.18);
+  }
+}
+
+// Tablet y celular: más alto para el dedo; 16px evita el zoom del iPhone.
+@media (pointer: coarse), (max-width: 639.98px) {
+  .cc-row {
+    grid-template-columns: 66px 84px minmax(0, 1fr);
+    height: 42px;
+  }
+
+  .cc-input {
+    height: 36px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

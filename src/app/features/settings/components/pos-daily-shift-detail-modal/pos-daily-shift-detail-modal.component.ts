@@ -30,6 +30,7 @@ import {
 } from '../../../pos/components/close-daily-shift-dialog/close-daily-shift-dialog.component';
 import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
+import { cashCountAutoFocus } from '../../../pos/components/cash-count/cash-count.component';
 import { ShiftLedgerComponent } from '../../../pos/components/shift-ledger/shift-ledger.component';
 import { formatApiDate } from '../../../../core/utils/api-datetime.util';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -154,7 +155,8 @@ export class PosDailyShiftDetailModalComponent {
     const outflowUsd = parsePosMoney(drawer?.outflow_total_usd);
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '600px',
+      width: '980px',
+      autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,

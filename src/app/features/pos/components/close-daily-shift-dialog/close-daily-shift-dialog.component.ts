@@ -56,7 +56,10 @@ export class CloseDailyShiftDialogComponent {
   readonly X = X;
   readonly notes = signal('');
   readonly count = signal<CashCountValue>({ mxn: 0, usd: 0, denominations: [] });
-  readonly counted = computed(() => ({ mxn: this.count().mxn, usd: this.count().usd }));
+  /** Sin contar nada todavía no hay resultado: así no sale un faltante falso. */
+  readonly counted = computed(() =>
+    this.count().denominations.length ? { mxn: this.count().mxn, usd: this.count().usd } : null,
+  );
   readonly hasOutside = computed(
     () =>
       this.data.collectedTransferMxn > 0 ||

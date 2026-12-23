@@ -11,6 +11,8 @@ export interface PartialShiftDialogData {
   entries?: PosLedgerEntry[];
   /** Tipo de cambio de la tienda (USD → pesos). */
   usdRate?: number | null;
+  /** Efectivo en caja sin el fondo, antes de este retiro. */
+  balance?: { mxn: number; usd: number } | null;
 }
 
 export interface PartialShiftDialogResult {
@@ -37,6 +39,13 @@ export class PartialShiftDialogComponent {
   readonly totalInMxn = computed(
     () => Math.round((this.count().mxn + this.count().usd * (this.rate() ?? 0)) * 100) / 100,
   );
+  readonly balance = computed(() => this.data?.balance ?? null);
+  readonly remaining = computed(() => {
+    const balance = this.balance();
+    return balance ? { mxn: cents(balance.mxn - this.count().mxn), usd: cents(balance.usd - this.count().usd) } : null;
+  });
+  /** Se avisa, pero no se bloquea: el efectivo contado es el que manda. */
+  readonly exceeds = computed(() => (this.remaining()?.mxn ?? 0) < 0 || (this.remaining()?.usd ?? 0) < 0);
   readonly entries = computed(() => this.data?.entries ?? []);
   readonly entriesTotal = computed(() =>
     this.entries().reduce(
@@ -86,4 +95,8 @@ export class PartialShiftDialogComponent {
       notes: this.notes().trim() || undefined,
     } satisfies PartialShiftDialogResult);
   }
+}
+
+function cents(value: number): number {
+  return Math.round(value * 100) / 100;
 }

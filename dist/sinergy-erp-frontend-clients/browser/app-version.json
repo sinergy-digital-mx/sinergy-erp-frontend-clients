@@ -1,35 +1,14 @@
 {
-  "version": "0.0.483",
-  "buildId": "0.0.483-1797991953111",
-  "builtAt": "2026-12-23T02:12:33.111Z",
+  "version": "0.0.484",
+  "buildId": "0.0.484-1797993425735",
+  "builtAt": "2026-12-23T02:37:05.735Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precio: cada cambio de costo queda como versión (v1, v2…) y la ventana del producto dice qué costo usas, de qué fecha, quién lo puso y la nota de Compras.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Actualización de precio: la ventana muestra cuántos precios cambiaron, el precio anterior y el historial. Al cambiar el margen cambia el precio, y al revés.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Actualización de precio: las tarjetas de arriba ahora son filtros junto a «Listas».",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
+      "message": "Corte parcial y corte del día: ventanas nuevas en horizontal. Cuentas pesos y dólares a la izquierda y ves el resultado a la derecha; Enter pasa al siguiente billete.",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
     }
   ]
 }

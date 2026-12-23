@@ -19,34 +19,38 @@
       </p>
     }
 
-    <section class="cd-step">
-      <h3 class="cd-step__title"><span>1</span> Cuenta todo el efectivo de la caja</h3>
-      <app-cash-count hint="Cuenta también el fondo; se resta solo. Solo efectivo: tarjeta, transferencia y cheque no se cuentan." (countChange)="count.set($event)"></app-cash-count>
-    </section>
+    <div class="psl">
+      <section class="psl__left">
+        <h3 class="psl__title">Cuenta todo el efectivo <small>con el fondo; se resta solo</small></h3>
+        <app-cash-count (countChange)="count.set($event)"></app-cash-count>
+      </section>
 
-    <section class="cd-step">
-      <h3 class="cd-step__title"><span>2</span> Revisa el resultado</h3>
-      <app-cash-balance-table [data]="data" [counted]="counted()"></app-cash-balance-table>
-      @if ((data.advanceCashMxn ?? 0) > 0) {
-        <p class="cd-note">Lo que entró en efectivo incluye {{ mxn(data.advanceCashMxn ?? 0) }} de anticipos.</p>
-      }
-      @if (hasOutside()) {
-        <p class="cd-note">
-          Fuera de caja (no se cuenta): transferencia {{ mxn(data.collectedTransferMxn) }} · tarjeta {{ mxn(data.collectedCardMxn) }}
-          · cheque {{ checkLabel() }} · crédito {{ mxn(data.collectedCreditMxn) }}
-        </p>
-      }
-    </section>
-
-    <div class="pdm-field">
-      <label class="pdm-label" for="close-notes">Notas (opcional)</label>
-      <input
-        id="close-notes"
-        class="pdm-input"
-        type="text"
-        [ngModel]="notes()"
-        (ngModelChange)="notes.set($event)"
-        placeholder="Cierre de turno, faltante, etc." />
+      <section class="psl__right" aria-live="polite">
+        <h3 class="psl__title">Resultado</h3>
+        <app-cash-balance-table class="cd-result" [data]="data" [counted]="counted()"></app-cash-balance-table>
+        @if (!counted()) {
+          <p class="cd-note">Aún no cuentas efectivo. Si cierras así, todo queda como faltante.</p>
+        }
+        @if ((data.advanceCashMxn ?? 0) > 0) {
+          <p class="cd-note">El efectivo incluye {{ mxn(data.advanceCashMxn ?? 0) }} de anticipos.</p>
+        }
+        @if (hasOutside()) {
+          <p class="cd-note">
+            No se cuenta: transferencia {{ mxn(data.collectedTransferMxn) }} · tarjeta {{ mxn(data.collectedCardMxn) }}
+            · cheque {{ checkLabel() }} · crédito {{ mxn(data.collectedCreditMxn) }}
+          </p>
+        }
+        <div class="pdm-field">
+          <label class="pdm-label" for="close-notes">Notas (opcional)</label>
+          <input
+            id="close-notes"
+            class="pdm-input"
+            type="text"
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event)"
+            placeholder="Cierre de turno, faltante, etc." />
+        </div>
+      </section>
     </div>
   </div>
 

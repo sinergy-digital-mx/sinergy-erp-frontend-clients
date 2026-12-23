@@ -31,7 +31,7 @@
     </tr>
     @if (!counted()) {
       <tr class="cbt__muted">
-        <td>Fondo de caja <small>aparte, no se entrega</small></td>
+        <td>Fondo de caja <small>no se entrega</small></td>
         <td class="num">{{ mxn(fund().mxn) }}</td>
         <td class="num">{{ usd(fund().usd) }}</td>
       </tr>
@@ -48,7 +48,7 @@
         <td class="num">{{ usd(c.usd) }}</td>
       </tr>
       <tr class="cbt__muted">
-        <td>− Fondo de caja <small>se queda en caja</small></td>
+        <td>− Fondo de caja <small>se queda</small></td>
         <td class="num">{{ mxn(fund().mxn) }}</td>
         <td class="num">{{ usd(fund().usd) }}</td>
       </tr>

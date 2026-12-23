@@ -79,6 +79,7 @@ import {
   PartialShiftDialogResult,
 } from '../../components/partial-shift-dialog/partial-shift-dialog.component';
 import { CashBalanceTableComponent } from '../../components/cash-balance-table/cash-balance-table.component';
+import { cashCountAutoFocus } from '../../components/cash-count/cash-count.component';
 import { CloseDailyShiftDialogComponent, CloseDailyShiftDialogData, CloseDailyShiftDialogResult } from '../../components/close-daily-shift-dialog/close-daily-shift-dialog.component';
 import { UnclosedDailyShiftDialogComponent } from '../../components/unclosed-daily-shift-dialog/unclosed-daily-shift-dialog.component';
 import {
@@ -1106,8 +1107,10 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    const drawer = this.shiftDrawer();
     const dialogRef = this.dialog.open(PartialShiftDialogComponent, {
-      width: '560px',
+      width: '980px',
+      autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,
@@ -1116,6 +1119,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         dailyShiftId: shift.id,
         entries: this.shiftSegment(shift, null)?.entries ?? [],
         usdRate: this.shiftUsdRate(shift),
+        balance: drawer
+          ? { mxn: (drawer.expectedCashMxn ?? 0) - drawer.openingCashMxn, usd: (drawer.expectedCashUsd ?? 0) - drawer.openingCashUsd }
+          : null,
       },
     });
 
@@ -1225,7 +1231,8 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '600px',
+      width: '980px',
+      autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
       disableClose: true,

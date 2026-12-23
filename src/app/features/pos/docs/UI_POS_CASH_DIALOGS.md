@@ -4,6 +4,14 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-22 — Corte parcial y final en horizontal
+- Petición: las ventanas iban en una sola columna, con campos enormes y las pestañas Pesos / Dólares rotas.
+- Dos columnas (980px, `sheet.pos-shift-layout`): a la izquierda se cuenta y a la derecha va el resultado en vivo. Abajo de 860px, una columna.
+- `cash-count`: pesos y dólares lado a lado, sin pestañas ni botones − / +. Cada fila es billete, piezas e importe. Enter y las flechas pasan al siguiente. Los campos llevan `capture-control`: los estilos generales de `styles.scss` los agrandaban.
+- Corte parcial: «Hay en caja − Sacas ahora = Queda», sin fondo, y el total en pesos. Si se saca más de lo que entró, avisa pero deja registrar.
+- Corte final: mientras no se cuente nada no sale un faltante; se avisa que cerrar así lo deja todo como faltante.
+- `pos-modal`: en tablet las ventanas quedaban pegadas a la izquierda; ahora van centradas.
+
 ## 2026-12-22 — Corte: una sola diferencia y botones para imprimir
 - Petición (junta Maderería Zona Norte): «Revisa el resultado» sin el fondo, una sola diferencia en pesos e imprimir el corte parcial y el global.
 - Al cerrar se sigue contando toda la caja. La tabla resta el fondo: **Contado − Fondo = Se entrega**, y compara contra el saldo sin fondo. Los dólares se pasan a pesos con el tipo de cambio del día; sin tipo de cambio se muestran aparte (`shiftDifference`).

@@ -18,6 +18,8 @@
   ::ng-deep .cdk-overlay-pane:has(#{$host}) {
     .mat-mdc-dialog-container {
       padding: 0 !important;
+      // En tablet el panel ocupa todo el ancho y la ventana quedaba pegada a la izquierda.
+      margin-inline: auto !important;
       border-radius: 14px !important;
       overflow: hidden !important;
     }
@@ -335,6 +337,53 @@
   @media (prefers-reduced-motion: reduce) {
     .pdm__btn {
       transition: none;
+    }
+  }
+}
+
+// Corte parcial y cierre: contar a la izquierda, resultado a la derecha. Abajo de 860px, una columna.
+@mixin pos-shift-layout {
+  .psl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    align-items: start;
+    gap: 20px;
+  }
+
+  .psl__left,
+  .psl__right {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .psl__right {
+    position: sticky;
+    top: 0;
+  }
+
+  .psl__title {
+    margin: 0;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+
+    small {
+      margin-left: 6px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 400;
+    }
+  }
+
+  @media (max-width: 859.98px) {
+    .psl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .psl__right {
+      position: static;
     }
   }
 }

@@ -1,5 +1,4 @@
-import { Component, computed, effect, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, ElementRef, computed, effect, inject, output, signal } from '@angular/core';
 import { formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
 
 export type CashCurrency = 'MXN' | 'USD';
@@ -30,29 +29,35 @@ const GROUPS: Record<CashCurrency, CashGroup[]> = {
   USD: [{ label: 'Billetes', values: [100, 50, 20, 10, 5, 1] }],
 };
 
+/** Con mouse y teclado el foco empieza en el primer billete; en pantallas táctiles no se abre el teclado solo. */
+export function cashCountAutoFocus(): string {
+  return window.matchMedia('(pointer: fine)').matches ? '.cc-input' : 'dialog';
+}
+
 /**
- * Contador de efectivo (corte parcial y cierre): pestañas Pesos / Dólares con su total,
- * billetes, monedas y centavos. Cada fila muestra su importe.
+ * Contador de efectivo (corte parcial y cierre): pesos y dólares lado a lado con su total,
+ * billetes, monedas y centavos. Cada fila muestra su importe; Enter o ↓ baja a la siguiente.
  */
 @Component({
   selector: 'app-cash-count',
   standalone: true,
-  imports: [FormsModule],
   templateUrl: './cash-count.component.html',
   styleUrl: './cash-count.component.scss',
 })
 export class CashCountComponent {
-  /** Texto bajo las pestañas (qué se cuenta). */
-  readonly hint = input<string>('');
   readonly countChange = output<CashCountValue>();
 
-  readonly tab = signal<CashCurrency>('MXN');
+  readonly boxes: ReadonlyArray<{ currency: CashCurrency; title: string; groups: CashGroup[] }> = [
+    { currency: 'MXN', title: 'Pesos', groups: GROUPS.MXN },
+    { currency: 'USD', title: 'Dólares', groups: GROUPS.USD },
+  ];
   readonly counts = signal<Record<string, number>>({});
   readonly cents = signal<Record<CashCurrency, string>>({ MXN: '', USD: '' });
 
-  readonly groups = computed(() => GROUPS[this.tab()]);
   readonly totalMxn = computed(() => this.total('MXN'));
   readonly totalUsd = computed(() => this.total('USD'));
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
     effect(() => {
@@ -64,13 +69,24 @@ export class CashCountComponent {
     return this.counts()[`${currency}-${value}`] ?? 0;
   }
 
-  setCount(currency: CashCurrency, value: number, raw: unknown): void {
-    const n = Math.max(0, Math.floor(Number(raw) || 0));
-    this.counts.update((map) => ({ ...map, [`${currency}-${value}`]: n }));
+  /** Solo piezas enteras: lo que no es dígito se quita al escribir. */
+  onCount(currency: CashCurrency, value: number, field: HTMLInputElement): void {
+    const digits = field.value.replace(/\D/g, '');
+    if (digits !== field.value) field.value = digits;
+    this.counts.update((map) => ({ ...map, [`${currency}-${value}`]: Number(digits) || 0 }));
   }
 
-  step(currency: CashCurrency, value: number, delta: number): void {
-    this.setCount(currency, value, this.count(currency, value) + delta);
+  /** Enter y las flechas pasan de un billete a otro, como en Excel. */
+  onKey(event: KeyboardEvent): void {
+    const step = event.key === 'Enter' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const fields = Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('.cc-input'));
+    fields[fields.indexOf(event.target as HTMLInputElement) + step]?.focus();
+  }
+
+  totalOf(currency: CashCurrency): number {
+    return currency === 'USD' ? this.totalUsd() : this.totalMxn();
   }
 
   setCents(currency: CashCurrency, raw: unknown): void {

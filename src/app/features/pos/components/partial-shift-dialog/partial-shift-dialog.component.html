@@ -10,54 +10,77 @@
   </div>
 
   <div class="pdm__body ps-body">
-    <app-cash-count (countChange)="onCount($event)"></app-cash-count>
+    <div class="psl">
+      <section class="psl__left">
+        <h3 class="psl__title">Efectivo que sacas</h3>
+        <app-cash-count (countChange)="onCount($event)"></app-cash-count>
+      </section>
 
-    <!-- Lo que se retira: pesos, dólares y todo junto en pesos -->
-    <div class="ps-sum">
-      <div class="ps-sum__row"><span>Pesos</span><b>{{ mxn(count().mxn) }}</b></div>
-      <div class="ps-sum__row"><span>Dólares</span><b>{{ usd(count().usd) }}</b></div>
-      @if (rate()) {
-        <div class="ps-sum__row ps-sum__row--total">
-          <span>Total retirado <small>en pesos · TC {{ rate() }}</small></span>
-          <b>{{ mxn(totalInMxn()) }}</b>
-        </div>
-      } @else if (count().usd > 0) {
-        <p class="ps-sum__warn">Sin tipo de cambio del día: los dólares no se suman en pesos.</p>
-      }
-    </div>
-
-    @if (entries().length) {
-      <details class="ps-orders">
-        <summary>
-          <span>Ventas en efectivo desde el parcial anterior ({{ entries().length }})</span>
-          <b>{{ mixed(entriesTotal().mxn, entriesTotal().usd) }}</b>
-        </summary>
-        <ul>
-          @for (entry of entries(); track $index) {
-            <li>
-              <strong>{{ entry.folio || '—' }}</strong>
-              <span class="ps-orders__kind">{{ entryKind(entry) }}</span>
-              <span class="ps-orders__amount">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
-            </li>
+      <section class="psl__right" aria-live="polite">
+        <h3 class="psl__title">Resultado</h3>
+        <div class="ps-sum">
+          <table>
+            <thead>
+              <tr><th></th><th>Pesos</th><th>Dólares</th></tr>
+            </thead>
+            <tbody>
+              @if (balance(); as b) {
+                <tr><td>Hay en caja <small>sin fondo</small></td><td>{{ mxn(b.mxn) }}</td><td>{{ usd(b.usd) }}</td></tr>
+              }
+              <tr class="is-strong"><td>− Sacas ahora</td><td>{{ mxn(count().mxn) }}</td><td>{{ usd(count().usd) }}</td></tr>
+              @if (remaining(); as r) {
+                <tr>
+                  <td>= Queda <small>sin fondo</small></td>
+                  <td [class.is-negative]="r.mxn < 0">{{ mxn(r.mxn) }}</td>
+                  <td [class.is-negative]="r.usd < 0">{{ usd(r.usd) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (rate()) {
+            <p class="ps-sum__total"><span>Total que sacas <small>en pesos · TC {{ rate() }}</small></span><b>{{ mxn(totalInMxn()) }}</b></p>
+          } @else if (count().usd > 0) {
+            <p class="ps-sum__warn">Sin tipo de cambio del día: los dólares no se suman en pesos.</p>
           }
-        </ul>
-      </details>
-    }
+          @if (exceeds()) {
+            <p class="ps-sum__warn">Sacas más de lo que entró a la caja. Revisa el conteo.</p>
+          }
+        </div>
 
-    <div class="pdm-field">
-      <label class="pdm-label" for="partial-shift-notes">Notas (opcional)</label>
-      <input
-        id="partial-shift-notes"
-        class="pdm-input"
-        type="text"
-        [ngModel]="notes()"
-        (ngModelChange)="notes.set($event)"
-        placeholder="Retiro mediodía" />
+        @if (entries().length) {
+          <details class="ps-orders">
+            <summary>
+              <span>Ventas en efectivo desde el parcial anterior ({{ entries().length }})</span>
+              <b>{{ mixed(entriesTotal().mxn, entriesTotal().usd) }}</b>
+            </summary>
+            <ul>
+              @for (entry of entries(); track $index) {
+                <li>
+                  <strong>{{ entry.folio || '—' }}</strong>
+                  <span class="ps-orders__kind">{{ entryKind(entry) }}</span>
+                  <span class="ps-orders__amount">{{ mixed(entry.cash_mxn, entry.cash_usd) }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+
+        <div class="pdm-field">
+          <label class="pdm-label" for="partial-shift-notes">Notas (opcional)</label>
+          <input
+            id="partial-shift-notes"
+            class="pdm-input"
+            type="text"
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event)"
+            placeholder="Retiro mediodía" />
+        </div>
+
+        @if (validationError()) {
+          <p class="ps-error" role="alert">{{ validationError() }}</p>
+        }
+      </section>
     </div>
-
-    @if (validationError()) {
-      <p class="ps-error" role="alert">{{ validationError() }}</p>
-    }
   </div>
 
   <div class="pdm__footer">

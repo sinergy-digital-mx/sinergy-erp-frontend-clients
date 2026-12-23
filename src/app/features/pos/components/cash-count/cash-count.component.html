@@ -1,49 +1,44 @@
-<div class="cc-tabs" role="tablist" aria-label="Moneda">
-  <button type="button" role="tab" [attr.aria-selected]="tab() === 'MXN'" [class.is-on]="tab() === 'MXN'" (click)="tab.set('MXN')">
-    <span>Pesos</span>
-    <b>{{ money('MXN', totalMxn()) }}</b>
-  </button>
-  <button type="button" role="tab" [attr.aria-selected]="tab() === 'USD'" [class.is-on]="tab() === 'USD'" (click)="tab.set('USD')">
-    <span>Dólares</span>
-    <b>{{ money('USD', totalUsd()) }}</b>
-  </button>
-</div>
-@if (hint()) {
-  <p class="cc-hint">{{ hint() }}</p>
-}
-
-@for (group of groups(); track group.label) {
-  <p class="cc-group">{{ group.label }}</p>
-  <div class="cc-grid">
-    @for (value of group.values; track value) {
-      <div class="cc-row" [class.cc-row--on]="count(tab(), value) > 0">
-        <span class="cc-row__label">{{ label(tab(), value) }}</span>
-        <div class="cc-stepper">
-          <button type="button" tabindex="-1" [disabled]="count(tab(), value) <= 0" [attr.aria-label]="'Quitar ' + label(tab(), value)" (click)="step(tab(), value, -1)">−</button>
-          <input
-            type="number"
-            min="0"
-            step="1"
-            inputmode="numeric"
-            [attr.aria-label]="'Piezas de ' + label(tab(), value)"
-            [ngModel]="count(tab(), value)"
-            (ngModelChange)="setCount(tab(), value, $event)"
-            (focus)="$any($event.target).select()" />
-          <button type="button" tabindex="-1" [attr.aria-label]="'Agregar ' + label(tab(), value)" (click)="step(tab(), value, 1)">+</button>
-        </div>
-        <span class="cc-row__amount">{{ count(tab(), value) ? money(tab(), value * count(tab(), value)) : '' }}</span>
+@for (box of boxes; track box.currency) {
+  <section class="cc-box" [attr.aria-label]="box.title">
+    <header class="cc-box__head">
+      <span>{{ box.title }}</span>
+      <b>{{ money(box.currency, totalOf(box.currency)) }}</b>
+    </header>
+    @for (group of box.groups; track group.label) {
+      <div class="cc-group" role="group" [attr.aria-label]="group.label">
+        @for (value of group.values; track value) {
+          <label class="cc-row" [class.is-on]="count(box.currency, value) > 0">
+            <span class="cc-row__label">{{ label(box.currency, value) }}</span>
+            <input
+              type="text"
+              class="capture-control cc-input"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="5"
+              placeholder="0"
+              [attr.aria-label]="'Piezas de ' + label(box.currency, value)"
+              [value]="count(box.currency, value) || ''"
+              (input)="onCount(box.currency, value, $any($event.target))"
+              (focus)="$any($event.target).select()"
+              (keydown)="onKey($event)" />
+            <span class="cc-row__amount">{{ count(box.currency, value) ? money(box.currency, value * count(box.currency, value)) : '—' }}</span>
+          </label>
+        }
       </div>
     }
-  </div>
+    <label class="cc-row cc-row--cents" [class.is-on]="centsValue(box.currency) > 0">
+      <span class="cc-row__label">Centavos</span>
+      <input
+        type="text"
+        class="capture-control cc-input"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="0.00"
+        [value]="cents()[box.currency]"
+        (input)="setCents(box.currency, $any($event.target).value)"
+        (focus)="$any($event.target).select()"
+        (keydown)="onKey($event)" />
+      <span class="cc-row__amount">{{ centsValue(box.currency) ? money(box.currency, centsValue(box.currency)) : '—' }}</span>
+    </label>
+  </section>
 }
-
-<label class="cc-cents">
-  <span>Centavos</span>
-  <input
-    type="text"
-    inputmode="decimal"
-    autocomplete="off"
-    placeholder="0.00"
-    [ngModel]="cents()[tab()]"
-    (ngModelChange)="setCents(tab(), $event)" />
-</label>
