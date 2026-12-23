@@ -1117,7 +1117,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       panelClass: 'pos-dialog-panel',
       data: {
         dailyShiftId: shift.id,
-        entries: this.shiftSegment(shift, null)?.entries ?? [],
+        shift,
         usdRate: this.shiftUsdRate(shift),
         balance: drawer
           ? { mxn: (drawer.expectedCashMxn ?? 0) - drawer.openingCashMxn, usd: (drawer.expectedCashUsd ?? 0) - drawer.openingCashUsd }
@@ -1237,7 +1237,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       maxHeight: '90vh',
       disableClose: true,
       panelClass: 'pos-dialog-panel',
-      data: this.buildCloseDailyShiftData(shift),
+      data: { ...this.buildCloseDailyShiftData(shift), shift },
     });
 
     dialogRef.afterClosed().subscribe((result: CloseDailyShiftDialogResult | undefined) => {

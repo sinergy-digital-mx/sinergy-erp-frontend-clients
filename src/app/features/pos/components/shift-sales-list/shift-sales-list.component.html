@@ -1,0 +1,55 @@
+<table>
+  <thead>
+    <tr>
+      <th>Venta</th>
+      <th class="is-wide">Cliente</th>
+      <th>Pago</th>
+      <th class="is-wide is-num">Total</th>
+      <th class="is-num">Efectivo</th>
+    </tr>
+  </thead>
+  @for (group of groups(); track group.number) {
+    <tbody>
+      @if (hasPartials()) {
+        <tr class="is-group"><th colspan="3" scope="rowgroup">{{ group.partial ? 'Hasta el parcial #' + group.number : 'Después del último parcial' }}</th><td class="is-wide" colspan="2"></td></tr>
+      }
+      @for (entry of group.entries; track $index) {
+        <tr>
+          <td class="is-folio"><b>{{ entry.folio || '—' }}</b><small>{{ time(entry.at) }}</small></td>
+          <td class="is-wide is-clip">{{ entry.customer_name || '—' }}</td>
+          <td>{{ entry.kind === 'advance' ? 'Anticipo · ' : '' }}{{ entry.method_label || '—' }}</td>
+          <td class="is-wide is-num">{{ mxn(entry.total_mxn) }}</td>
+          <td class="is-num is-cash">{{ cash(entry.cash_mxn, entry.cash_usd) }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="3" class="is-muted">Sin ventas</td><td class="is-wide" colspan="2"></td></tr>
+      }
+      @for (outflow of group.outflows; track outflow.id) {
+        <tr class="is-out">
+          <td colspan="2">− {{ outflow.reason_label }}: {{ outflow.comment }}</td>
+          <td class="is-wide" colspan="2"></td>
+          <td class="is-num">−{{ outflow.currency === 'USD' ? cash(0, outflow.amount) : mxn(outflow.amount) }}</td>
+        </tr>
+      }
+      @if (group.partial; as partial) {
+        <tr class="is-out">
+          <td colspan="2">− Parcial #{{ group.number }} <small>{{ time(partial.at) }}</small></td>
+          <td class="is-wide" colspan="2"></td>
+          <td class="is-num">−{{ cash(partial.mxn, partial.usd) }}</td>
+        </tr>
+        <tr class="is-left">
+          <td colspan="2">Quedó en caja</td>
+          <td class="is-wide" colspan="2"></td>
+          <td class="is-num">{{ total(group.balance) }}</td>
+        </tr>
+      }
+    </tbody>
+  }
+  <tfoot>
+    <tr>
+      <td colspan="2">= Hay en caja <small>sin fondo</small></td>
+      <td class="is-wide" colspan="2"></td>
+      <td class="is-num">{{ total(balance()) }}</td>
+    </tr>
+  </tfoot>
+</table>

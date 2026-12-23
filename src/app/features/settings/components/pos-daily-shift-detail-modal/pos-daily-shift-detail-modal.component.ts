@@ -162,6 +162,7 @@ export class PosDailyShiftDetailModalComponent {
       disableClose: true,
       panelClass: 'pos-dialog-panel',
       data: {
+        shift,
         shiftDate: shift.shift_date,
         branchLabel: this.branchLabel(shift),
         openingCashMxn: openingMxn,

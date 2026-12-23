@@ -4,6 +4,10 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-22 — Ver las ventas del corte al contar
+- Corte parcial y final: botón «Ver ventas (n)» bajo el resultado. La lista toma el lugar del conteo (sin perder lo contado) y «Volver a contar» regresa.
+- `shift-sales-list`: ventas por parcial con cliente, pago, total y efectivo; resta salidas y parciales hasta llegar a «Hay en caja», sin fondo. Sustituye al recuadro plegable del parcial.
+
 ## 2026-12-22 — Contar con − / + y teclado; el corte se imprime solo
 - `cash-count`: regresan los botones − y +. ↑ / ↓ suman o restan una pieza; Tab o Enter pasan al siguiente campo (Shift regresa). Los botones no reciben el Tab.
 - Al registrar un parcial o cerrar el corte, el ticket sale directo a la impresora (`PosShiftPrintService.open(..., autoPrint)`) y queda abierto para reimprimir. Desde «Imprimir corte» se sigue revisando antes.

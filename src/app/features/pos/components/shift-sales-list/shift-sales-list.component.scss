@@ -1,0 +1,124 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  color: #0f172a;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  height: 32px;
+  padding: 0 10px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+}
+
+thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+small {
+  margin-left: 6px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+b {
+  font-weight: 600;
+}
+
+.is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.is-folio {
+  white-space: nowrap;
+}
+
+.is-cash {
+  font-weight: 600;
+}
+
+.is-clip {
+  overflow: hidden;
+  max-width: 130px;
+  color: #475569;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-muted {
+  color: #64748b;
+}
+
+.is-group th,
+.is-group td {
+  height: 28px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.is-out td {
+  color: #b45309;
+}
+
+.is-left td {
+  font-weight: 600;
+}
+
+tfoot td {
+  height: 36px;
+  border-bottom: 0;
+  background: #eef2ff;
+  color: #3730a3;
+  font-weight: 600;
+}
+
+// Se ajusta al ancho de la lista, no al de la pantalla.
+@container (max-width: 600px) {
+  th,
+  td {
+    padding: 0 7px;
+  }
+
+  .is-clip {
+    max-width: 90px;
+  }
+
+  .is-left .is-num,
+  tfoot .is-num {
+    white-space: normal;
+  }
+}
+
+@container (max-width: 480px) {
+  .is-wide {
+    display: none;
+  }
+
+  th,
+  td {
+    padding: 4px 8px;
+  }
+
+  td small {
+    display: block;
+    margin-left: 0;
+  }
+}

@@ -84,53 +84,6 @@
   }
 }
 
-.ps-orders {
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 12px;
-
-  summary {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
-    color: #334155;
-    font-size: 13px;
-    cursor: pointer;
-
-    b {
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
-  ul {
-    max-height: 150px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0 12px 6px;
-    list-style: none;
-  }
-
-  li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 5px 0;
-    border-top: 1px solid #f1f5f9;
-  }
-
-  &__kind {
-    overflow: hidden;
-    color: #64748b;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__amount {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
 .ps-error {
   margin: 0;
   color: #b91c1c;

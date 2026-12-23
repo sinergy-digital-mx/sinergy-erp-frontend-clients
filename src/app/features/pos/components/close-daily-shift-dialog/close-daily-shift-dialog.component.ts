@@ -2,11 +2,15 @@ import { Component, Inject, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
+import { PosDailyShiftDetail, formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
 import { CashCountComponent, CashCountValue } from '../cash-count/cash-count.component';
 import { CashBalanceTableComponent } from '../cash-balance-table/cash-balance-table.component';
+import { ShiftSalesListComponent } from '../shift-sales-list/shift-sales-list.component';
+import { shiftSalesCount } from '../../utils/shift-sales-groups.util';
 
 export interface CloseDailyShiftDialogData {
+  /** Corte que se cierra: para ver las ventas que suman lo que hay en caja. */
+  shift?: PosDailyShiftDetail | null;
   shiftDate: string;
   branchLabel: string;
   openingCashMxn: number;
@@ -48,7 +52,7 @@ export interface CloseDailyShiftDialogResult {
 @Component({
   selector: 'app-close-daily-shift-dialog',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, CashCountComponent, CashBalanceTableComponent],
+  imports: [FormsModule, LucideAngularModule, CashCountComponent, CashBalanceTableComponent, ShiftSalesListComponent],
   templateUrl: './close-daily-shift-dialog.component.html',
   styleUrl: './close-daily-shift-dialog.component.scss',
 })
@@ -69,6 +73,10 @@ export class CloseDailyShiftDialogComponent {
       this.data.collectedCreditMxn > 0,
   );
 
+  /** La lista ocupa el lugar del conteo; lo contado no se pierde. */
+  readonly showSales = signal(false);
+  readonly salesCount = computed(() => shiftSalesCount(this.data.shift));
+
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: CloseDailyShiftDialogData,
     private dialogRef: MatDialogRef<CloseDailyShiftDialogComponent, CloseDailyShiftDialogResult>,
@@ -83,6 +91,12 @@ export class CloseDailyShiftDialogComponent {
     return usd > 0.009
       ? `${formatPosMoney(this.data.collectedCheckMxn)} + ${formatPosUsd(usd)}`
       : formatPosMoney(this.data.collectedCheckMxn);
+  }
+
+  toggleSales(section: HTMLElement): void {
+    this.showSales.update((open) => !open);
+    // En celular la lista queda arriba del botón: se sube a verla.
+    section.scrollIntoView({ block: 'start' });
   }
 
   cancel(): void {

@@ -363,6 +363,36 @@
     top: 0;
   }
 
+  .psl__left {
+    scroll-margin-top: 14px;
+  }
+
+  .psl__count:not([hidden]) {
+    display: grid;
+    gap: 12px;
+  }
+
+  .psl__sales {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #c7d2fe;
+    border-radius: 8px;
+    background: #fff;
+    color: #4338ca;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: #eef2ff;
+    }
+
+    @media (max-width: 639.98px) {
+      height: 40px;
+    }
+  }
+
   .psl__title {
     margin: 0;
     color: #0f172a;

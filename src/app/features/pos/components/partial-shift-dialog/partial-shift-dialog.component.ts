@@ -2,13 +2,15 @@ import { Component, Inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
-import { PosLedgerEntry, formatPosMixed, formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
+import { PosDailyShiftDetail, formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
 import { CashCountComponent, CashCountValue } from '../cash-count/cash-count.component';
+import { ShiftSalesListComponent } from '../shift-sales-list/shift-sales-list.component';
+import { shiftSalesCount } from '../../utils/shift-sales-groups.util';
 
 export interface PartialShiftDialogData {
   dailyShiftId: string;
-  /** Órdenes / anticipos que entraron desde el parcial anterior. */
-  entries?: PosLedgerEntry[];
+  /** Corte abierto: para ver las ventas que suman lo que hay en caja. */
+  shift?: PosDailyShiftDetail | null;
   /** Tipo de cambio de la tienda (USD → pesos). */
   usdRate?: number | null;
   /** Efectivo en caja sin el fondo, antes de este retiro. */
@@ -24,7 +26,7 @@ export interface PartialShiftDialogResult {
 @Component({
   selector: 'app-partial-shift-dialog',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, CashCountComponent],
+  imports: [FormsModule, LucideAngularModule, CashCountComponent, ShiftSalesListComponent],
   templateUrl: './partial-shift-dialog.component.html',
   styleUrl: './partial-shift-dialog.component.scss',
 })
@@ -46,13 +48,9 @@ export class PartialShiftDialogComponent {
   });
   /** Se avisa, pero no se bloquea: el efectivo contado es el que manda. */
   readonly exceeds = computed(() => (this.remaining()?.mxn ?? 0) < 0 || (this.remaining()?.usd ?? 0) < 0);
-  readonly entries = computed(() => this.data?.entries ?? []);
-  readonly entriesTotal = computed(() =>
-    this.entries().reduce(
-      (acc, e) => ({ mxn: acc.mxn + Number(e.cash_mxn || 0), usd: acc.usd + Number(e.cash_usd || 0) }),
-      { mxn: 0, usd: 0 },
-    ),
-  );
+  /** La lista ocupa el lugar del conteo; lo contado no se pierde. */
+  readonly showSales = signal(false);
+  readonly salesCount = computed(() => shiftSalesCount(this.data.shift));
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: PartialShiftDialogData,
@@ -72,12 +70,10 @@ export class PartialShiftDialogComponent {
     return formatPosUsd(value);
   }
 
-  mixed(mxn: number, usd: number): string {
-    return formatPosMixed(mxn, usd);
-  }
-
-  entryKind(entry: PosLedgerEntry): string {
-    return entry.kind === 'advance' ? 'Anticipo' : entry.method_label || 'Cobro';
+  toggleSales(section: HTMLElement): void {
+    this.showSales.update((open) => !open);
+    // En celular la lista queda arriba del botón: se sube a verla.
+    section.scrollIntoView({ block: 'start' });
   }
 
   cancel(): void {
