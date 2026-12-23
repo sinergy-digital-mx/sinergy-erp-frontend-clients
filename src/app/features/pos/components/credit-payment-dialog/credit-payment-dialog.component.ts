@@ -79,6 +79,8 @@ export class CreditPaymentDialogComponent {
   readonly loadingOrders = signal(false);
   readonly orders = signal<PosCreditOrder[]>([]);
   readonly credit = signal<PosCreditSummary | null>(null);
+  /** Pesos por dólar del día. */
+  readonly dailyRate = signal<number | null>(null);
   readonly expanded = signal<string | null>(null);
   readonly loadingTicket = signal<string | null>(null);
   readonly selected = signal<ReadonlySet<string>>(new Set());
@@ -104,6 +106,7 @@ export class CreditPaymentDialogComponent {
   });
   readonly received = computed(() => (this.receivedText().trim() ? toAmount(this.receivedText()) : null));
   readonly hasUsd = computed(() => this.orders().some((order) => order.pending_usd != null));
+  readonly hasUsdInvoice = computed(() => this.orders().some((order) => order.usd_invoice));
   readonly needsReference = computed(() => this.method() === 'transfer' || this.method() === 'check');
   readonly allSelected = computed(() => !!this.orders().length && this.selected().size === this.orders().length);
   readonly selectedTotal = computed(() =>
@@ -206,11 +209,12 @@ export class CreditPaymentDialogComponent {
     this.error.set('');
     this.resetPayment();
     this.pos.getCreditOrders(customer.customer_id).subscribe({
-      next: ({ orders, credit }) => {
+      next: ({ orders, credit, usd_exchange_rate }) => {
         if (this.customer()?.customer_id !== customer.customer_id) return;
         this.loadingOrders.set(false);
         this.orders.set(orders);
         this.credit.set(credit);
+        this.dailyRate.set(usd_exchange_rate);
         // Si buscó un folio, esa orden ya sale marcada.
         const search = this.query().trim().toLowerCase();
         const match = search ? orders.filter((order) => order.folio.toLowerCase().includes(search)) : [];
@@ -336,6 +340,7 @@ export class CreditPaymentDialogComponent {
         currency: this.currency(),
         reference_number: this.reference().trim() || undefined,
         allocations: [...this.distribution().amounts].map(([sales_order_id, amount]) => ({ sales_order_id, amount })),
+        exchange_rate: this.dailyRate() ?? undefined,
         collected_by_user_id: this.data.cashierId,
       })
       .subscribe({

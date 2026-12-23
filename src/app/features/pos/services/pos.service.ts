@@ -1262,10 +1262,10 @@ export class POSService {
   }
 
   /** Crédito del cliente y sus órdenes con saldo, la más vieja primero. */
-  getCreditOrders(customerId: number): Observable<{ orders: PosCreditOrder[]; credit: PosCreditSummary }> {
+  getCreditOrders(customerId: number): Observable<{ orders: PosCreditOrder[]; credit: PosCreditSummary; usd_exchange_rate: number | null }> {
     return this.http
       .get(`${this.API_URL}/credit-payments/customers/${customerId}/orders`, { params: this.creditBranchParams() })
-      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { orders: PosCreditOrder[]; credit: PosCreditSummary }));
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { orders: PosCreditOrder[]; credit: PosCreditSummary; usd_exchange_rate: number | null }));
   }
 
   /** Productos y abonos de una orden a crédito. */

@@ -3,6 +3,11 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-22 — Facturas en dólares al tipo de cambio del día del pago
+- Petición: si pagan en pesos una factura en dólares, se usa el tipo de cambio del día del pago, no el de la factura.
+- «Saldo» y «Paga hoy» de esas órdenes son los dólares que se deben al tipo de cambio de hoy, con los dólares debajo; «Total» y «Abonado» siguen al de la factura. Abajo se ve el tipo de cambio usado.
+- El cobro manda ese tipo de cambio; si ya cambió, el servidor pide volver a abrir el cliente.
+
 ## 2026-12-22 — «Cobrar créditos» rediseñada desde cero
 - Petición: la primera versión no se entendía, cambiaba de tamaño según las órdenes y no dejaba ver la orden ni el ticket.
 - Ventana de tamaño fijo (1400 × 860 px como máximo) con dos pestañas: «Por cobrar» y «Cobros hechos».
