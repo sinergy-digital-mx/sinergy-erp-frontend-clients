@@ -1,34 +1,25 @@
 {
-  "version": "0.0.499",
-  "buildId": "0.0.499-1798053707201",
-  "builtAt": "2026-12-23T19:21:47.201Z",
+  "version": "0.0.500",
+  "buildId": "0.0.500-1798053913074",
+  "builtAt": "2026-12-23T19:25:13.074Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Portal del chofer: lista de entregas con fecha y mapa fijos. En cada orden inicia la entrega, marca cada producto completo, parcial o nada con su motivo, y termina con foto o firma. Sin señal, se guarda y se envía sola.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
+      "scope": "backend",
+      "message": "Tickets: los montos ya no se cortan ni bajan de renglón en impresoras de 42 caracteres, y el ticket de retiro sale solo con el efectivo retirado, la nota y las firmas",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja",
       "requires": [
-        "shippings"
+        "codes"
       ]
     },
     {
       "scope": "frontend",
-      "message": "Logística puede pasar una orden a otro viaje, o quitarla, aunque la unidad ya vaya en ruta. A los choferes les llega un aviso.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
+      "message": "POS: la vista de lista trae la «i» junto al nombre para abrir la configuración del producto sin agregarlo",
+      "module": "pos",
+      "moduleLabel": "POS Ventas",
       "requires": [
-        "shippings"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Retorno de unidad: al iniciar el retorno se ve lo que debe venir en la unidad, y cada producto muestra el motivo que dio el chofer.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
-      "requires": [
-        "shippings"
+        "codes"
       ]
     }
   ]

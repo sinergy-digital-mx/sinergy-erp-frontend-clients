@@ -3284,9 +3284,17 @@
   }
 
   &__name {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
     font-size: 0.9rem;
     font-weight: 600;
     color: #0f172a;
+  }
+
+  &__text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3338,6 +3346,40 @@
   &--active:disabled &__name {
     color: #312e81;
     font-weight: 600;
+  }
+}
+
+/* Botón «i» de la lista: abre la configuración del producto sin agregarlo. */
+.pos-row-info {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    background: #e0e7ff;
+    color: #4338ca;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
+  }
+
+  // Celular / tableta: más grande para el dedo, a la derecha del precio.
+  &--touch {
+    width: 36px;
+    height: 36px;
+    margin: -6px -6px -6px auto;
   }
 }
 

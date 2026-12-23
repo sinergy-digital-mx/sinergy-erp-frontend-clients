@@ -2,6 +2,10 @@
 
 
 
+## 2026-12-23 — Botón «i» en la lista
+- La vista de lista trae la «i» junto al nombre (en celular, junto al precio): abre la configuración del producto sin agregarlo, igual que en la cuadrícula. También en los productos en 0.
+- El renglón dejó de ser `<button>` para poder llevar el botón adentro. Enter sigue agregando el producto marcado.
+
 ## 2026-12-23 — Buscar muestra todo; el filtro solo permite agregar
 - Reemplaza lo de abajo: con texto en el buscador salen siempre todos los productos que coinciden, aunque nunca hayan tenido inventario en la sucursal. Sin texto, el catálogo queda igual.
 - El filtro ahora se llama «Agregar sin inventario» y no cambia lo que se ve: solo deja agregar en 0, para cotizar. Los de flete se agregan sin encenderlo.

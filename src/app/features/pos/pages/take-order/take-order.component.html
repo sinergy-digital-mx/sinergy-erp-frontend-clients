@@ -661,14 +661,22 @@
                 } @else {
                   <span class="lp-card__side lp-card__side--bad">Sin precio</span>
                 }
+                <button
+                  type="button"
+                  class="pos-row-info pos-row-info--touch"
+                  title="Ver configuración del producto"
+                  [attr.aria-label]="'Ver configuración de ' + product.name"
+                  (click)="openProductDetail(product, $event)">
+                  <lucide-icon [img]="Info" class="pos-ic pos-ic--sm" />
+                </button>
               </span>
               @if (catalogCardMeta(product); as meta) {
                 <span class="lp-card__meta">{{ meta }}</span>
               }
             </article>
           } @else if (catalogView() === 'list') {
-            <button
-              type="button"
+            <!-- No es <button>: adentro va el botón de información (igual que en la tarjeta). -->
+            <div
               class="pos-product-row"
               [class.pos-product-row--active]="markedCatalogIndex() === i"
               [class.pos-product-row--locked]="!canAddToCart(product)"
@@ -677,7 +685,17 @@
               [attr.aria-selected]="markedCatalogIndex() === i"
               [attr.title]="getDisabledTooltip(product) || null"
               (click)="onCatalogRow(i, product)">
-              <span class="pos-product-row__name">{{ product.name }}</span>
+              <span class="pos-product-row__name">
+                <span class="pos-product-row__text">{{ product.name }}</span>
+                <button
+                  type="button"
+                  class="pos-row-info"
+                  title="Ver configuración del producto"
+                  [attr.aria-label]="'Ver configuración de ' + product.name"
+                  (click)="openProductDetail(product, $event)">
+                  <lucide-icon [img]="Info" class="pos-ic pos-ic--sm" />
+                </button>
+              </span>
               <span class="pos-product-row__sku">{{ product.sku || '—' }}</span>
               <span
                 class="pos-product-row__stock"
@@ -694,7 +712,7 @@
                   Sin precio
                 }
               </span>
-            </button>
+            </div>
           } @else {
           <article
             class="pos-card"
