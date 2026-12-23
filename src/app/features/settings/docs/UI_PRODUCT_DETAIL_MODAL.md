@@ -3,6 +3,9 @@
 Archivos: `components/product-detail-modal/`, `components/product-catalog-export-dialog/`, `components/product-vendor-import-dialog/`.
 
 
+## 2026-12-22 — Pestaña Flete
+- Con el submódulo Flete, la pestaña **Flete** activa una lista de flete en el producto o la quita, y muestra sus precios.
+
 ## 2026-12-10 — Equivalente con MXN
 
 - Debajo del precio en USD dice "≈ $212.96 MXN hoy" (antes solo "$", se podía leer como dólares). Igual en la nota del formulario. Pedido por la Maderería.

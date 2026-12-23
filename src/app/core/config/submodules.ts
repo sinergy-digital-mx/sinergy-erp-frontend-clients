@@ -7,6 +7,8 @@ export const SUBMODULES = {
   specialOrders: 'special_orders',
   /** Tamaños (hijo de Productos): venta por tamaño (pestaña Tamaños y selector en el punto de venta). */
   productSizes: 'product_sizes',
+  /** Flete (hijo de Productos): listas de flete por piezas; en el punto de venta el vendedor decide si se cobra. */
+  productFreight: 'product_freight',
   /** Pestaña POS en Editar usuario (hijo de Usuarios). Apagado en inmobiliarias. */
   userPos: 'user_pos',
   /** Pestaña Gerente (usuarios a cargo) en Editar usuario (hijo de Usuarios). */

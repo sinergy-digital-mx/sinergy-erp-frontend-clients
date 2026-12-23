@@ -625,6 +625,8 @@ export interface SalesOrderFormData {
     quantity: number;
     /** Medida vendida (producto por medida). */
     measure?: number;
+    /** Lista de flete (producto con flete o renglón FLETE). */
+    freight_list_id?: string;
     unit_price: number;
     discount_percentage?: number;
     product_discount_id?: string;

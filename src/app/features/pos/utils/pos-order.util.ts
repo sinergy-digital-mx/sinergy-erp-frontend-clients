@@ -1,6 +1,7 @@
 import { POSCartItem, POSCart } from '../models/pos.model';
 import { SalesOrderFormData } from '../../sales-orders/models/sales-order.model';
 import { normalizePriceDiscountPercent } from './pos-discount.util';
+import { isFreightServiceLine } from './pos-freight.util';
 
 export interface VentasPosOrderContext {
   warehouseId: string;
@@ -57,6 +58,9 @@ export function mapCartLineToOrderLine(item: POSCartItem): SalesOrderFormData['l
     : normalizePriceDiscountPercent(item.price_discount_percentage);
   if (item.measure) {
     line.measure = Number(item.measure);
+  }
+  if (item.freight_list_id) {
+    line.freight_list_id = item.freight_list_id;
   }
   if (item.product_discount_id) {
     line.product_discount_id = item.product_discount_id;
@@ -123,6 +127,7 @@ export function mapInProgressLineToCartItem(line: {
   uom_name?: string;
   quantity: number;
   measure?: number | string | null;
+  freight_list_id?: string | null;
   unit_price: number;
   iva_percentage?: number;
   ieps_percentage?: number;
@@ -133,6 +138,7 @@ export function mapInProgressLineToCartItem(line: {
   const priceDiscount = line.product_discount_id
     ? 0
     : normalizePriceDiscountPercent(line.discount_percentage);
+  const isFreight = isFreightServiceLine(line);
   return {
     product_id: line.product_id,
     product_name: line.product_name || 'Producto',
@@ -142,6 +148,14 @@ export function mapInProgressLineToCartItem(line: {
     uom_name: line.uom_name || 'Pieza',
     quantity: Number(line.quantity),
     measure: line.measure ? Number(line.measure) : null,
+    freight_list_id: line.freight_list_id ?? null,
+    ...(isFreight
+      ? {
+          is_freight: true,
+          freight_gross:
+            Math.round(Number(line.unit_price) * (1 + Number(line.iva_percentage ?? 0) / 100) * 100) / 100,
+        }
+      : {}),
     unit_price: Number(line.unit_price),
     iva_percentage: Number(line.iva_percentage ?? 0),
     ieps_percentage: Number(line.ieps_percentage ?? 0),

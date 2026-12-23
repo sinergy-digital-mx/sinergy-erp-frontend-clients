@@ -4120,3 +4120,42 @@
 
 // Tableta: al final para ganar sobre las reglas de computadora (ver _pos-tablet.scss).
 @include pos-tablet.styles;
+
+// ── Flete ─────────────────────────────────────────────────────────────────────
+.pos-line--freight {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+
+  .pos-line__info {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.pos-freight-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  min-height: 30px;
+  margin-top: 0.4rem;
+  padding: 0 0.65rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.is-on {
+    border: 1px solid #86efac;
+    background: #f0fdf4;
+    color: #166534;
+  }
+}

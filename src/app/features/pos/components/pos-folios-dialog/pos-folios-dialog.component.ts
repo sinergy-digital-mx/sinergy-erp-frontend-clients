@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dial
 import { LucideAngularModule, Check, ChevronDown, Copy, Eye, Hash, X } from 'lucide-angular';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, takeUntil } from 'rxjs/operators';
+import { isFreightServiceLine } from '../../utils/pos-freight.util';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
 import { QuotationService } from '../../../quotations/services/quotation.service';
 import { Quotation, QuotationLineItem } from '../../../quotations/models/quotation.model';
@@ -769,7 +770,7 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
       walk_in_rfc?: string | null;
     };
     const header = payload.header ?? payload;
-    const lines = (payload.line_items ?? header.line_items ?? []).map((line) => mapLine(line));
+    const lines = (payload.line_items ?? header.line_items ?? []).filter((line) => !isFreightLine(line)).map((line) => mapLine(line));
     const customer = header.customer ?? payload.customer;
     const summary = header.customer_summary ?? payload.customer_summary;
     const rawId = header.customer_id ?? payload.customer_id ?? customer?.id ?? summary?.id;
@@ -856,10 +857,18 @@ function partyFrom(
   return { customerName, companyName: company, personName: person };
 }
 
+/** El renglón de flete no se lleva: el carrito lo vuelve a armar con los productos que lo tienen. */
+function isFreightLine(line: QuotationLineItem | SalesOrderLineItem): boolean {
+  const raw = line as { freight_list_id?: string | null; product?: { sku?: string } };
+  return isFreightServiceLine({ freight_list_id: raw.freight_list_id, product_sku: raw.product?.sku });
+}
+
 function mapLine(line: QuotationLineItem | SalesOrderLineItem): PosCartSlotLine {
   const raw = line as {
     product_discount_id?: string | null;
     applied_product_discount?: { id?: string } | null;
+    measure?: number | string | null;
+    freight_list_id?: string | null;
   };
   const discountId = raw.product_discount_id || raw.applied_product_discount?.id || null;
   const percent = discountId ? 0 : Number(line.discount_percentage ?? 0);
@@ -868,6 +877,8 @@ function mapLine(line: QuotationLineItem | SalesOrderLineItem): PosCartSlotLine 
     productId: String(line.product_id),
     productUomId: String(line.product_uom_id),
     quantity: Number(line.quantity) || 0,
+    measure: Number(raw.measure) > 0 ? Number(raw.measure) : null,
+    freightListId: raw.freight_list_id || null,
     productDiscountId: discountId ? String(discountId) : null,
     priceDiscountPercentage: Number.isFinite(percent) && percent > 0 ? percent : 0,
     productName:

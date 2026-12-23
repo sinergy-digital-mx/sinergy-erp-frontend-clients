@@ -442,6 +442,29 @@
         </div>
       }
 
+      <!-- Flete: lista que el vendedor puede cobrar en el punto de venta -->
+      @if (activeTab === 'flete') {
+        <div class="pdm-pane" role="tabpanel">
+          <section class="pdm-section">
+            <h3 class="pdm-section__title">Lista de flete</h3>
+            <p class="pdm-hint">En el punto de venta el vendedor decide si cobra el flete. Las listas se editan en Productos, botón Flete.</p>
+            <select class="pdm-input form-input" aria-label="Lista de flete" (change)="freightListId.set($any($event.target).value)">
+              <option value="" [selected]="!freightListId()">Sin flete</option>
+              @for (list of freightOptions(); track list.id) {
+                <option [value]="list.id" [selected]="list.id === freightListId()">{{ list.name }}{{ list.is_active ? '' : ' (inactiva)' }}</option>
+              }
+            </select>
+            @if (freightSelected(); as list) {
+              <p class="pdm-hint">
+                @for (tier of list.tiers; track tier.pieces) {
+                  {{ tier.pieces }} pz: {{ tier.price | currency:'MXN':'symbol-narrow':'1.2-2' }}{{ $last ? ' por pieza, con IVA.' : ' · ' }}
+                }
+              </p>
+            }
+          </section>
+        </div>
+      }
+
       <!-- Precios -->
       @if (activeTab === 'precios') {
         <div class="pdm-pane" role="tabpanel">
@@ -912,6 +935,11 @@
           } @else {
             Guardar UOMs
           }
+        </button>
+      } @else if (activeTab === 'flete') {
+        <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cerrar</button>
+        <button class="pdm-btn pdm-btn--primary" (click)="saveFreight()" [disabled]="savingFreight()" type="button">
+          {{ savingFreight() ? 'Guardando...' : 'Guardar flete' }}
         </button>
       } @else if (activeTab === 'medidas') {
         <button class="pdm-btn pdm-btn--ghost" (click)="hide()" type="button">Cerrar</button>

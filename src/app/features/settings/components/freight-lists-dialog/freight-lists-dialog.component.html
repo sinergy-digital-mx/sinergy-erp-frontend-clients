@@ -1,0 +1,128 @@
+<div class="cd">
+  <header class="cd__head">
+    <div class="cd__titles">
+      <h2 class="cd__title">Listas de flete</h2>
+      <p class="cd__subtitle">Precio de flete por pieza según cuántas piezas se piden</p>
+    </div>
+    <button type="button" class="cd__close" (click)="close()" title="Cerrar" aria-label="Cerrar">
+      <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="cd__body fl-body">
+    @if (editingId() === null) {
+      <p class="cd-hint">En el punto de venta, los productos de cada lista traen el botón «Agregar flete». El vendedor decide si lo cobra.</p>
+      @if (loading() && !lists().length) {
+        <div class="cd-empty">Cargando listas…</div>
+      } @else if (!lists().length) {
+        <div class="cd-empty"><strong>No hay listas de flete</strong> Crea la primera con «Nueva lista».</div>
+      } @else {
+        <div class="cd-list">
+          @for (list of lists(); track list.id) {
+            @if (confirmingId() === list.id) {
+              <div class="cd-row cd-row--danger">
+                <p class="cd-confirm">¿Eliminar «{{ list.name }}»? {{ list.products.length }} producto(s) quedan sin flete.</p>
+                <div class="cd-row__actions">
+                  <button type="button" class="cd-btn cd-btn--sm" (click)="confirmingId.set(null)" [disabled]="saving()">Cancelar</button>
+                  <button type="button" class="cd-btn cd-btn--sm cd-btn--danger" (click)="remove(list)" [disabled]="saving()">Eliminar</button>
+                </div>
+              </div>
+            } @else {
+              <div class="cd-row">
+                <div class="cd-row__main">
+                  <span class="cd-row__name">{{ list.name }}</span>
+                  <span class="cd-row__meta">
+                    1 pz {{ list.tiers[0].price | currency:'MXN':'symbol-narrow' }}
+                    @if (list.tiers.length > 1) {
+                      · {{ list.tiers[list.tiers.length - 1].pieces }} pz o más {{ list.tiers[list.tiers.length - 1].price | currency:'MXN':'symbol-narrow' }} c/u
+                    }
+                    · {{ list.products.length }} {{ list.products.length === 1 ? 'producto' : 'productos' }}
+                  </span>
+                </div>
+                <span class="lp-status" [attr.data-tone]="list.is_active ? null : 'neutral'">{{ list.is_active ? 'Activa' : 'Inactiva' }}</span>
+                <div class="cd-row__actions">
+                  @if (canUpdate) {
+                    <button type="button" class="cd-icon-btn" (click)="open(list)" title="Editar" aria-label="Editar"><i class="fi fi-rr-pencil"></i></button>
+                  }
+                  @if (canDelete) {
+                    <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="confirmingId.set(list.id)" title="Eliminar" aria-label="Eliminar"><i class="fi fi-rr-trash"></i></button>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
+    } @else {
+      <div class="fl-top">
+        <div class="cd-field">
+          <label class="cd-label" for="fl-name">Nombre <em>*</em></label>
+          <input id="fl-name" class="form-input cd-input" maxlength="120" placeholder="ej: Cubiertas B.C.N. 2026" [value]="name()" (input)="name.set($any($event.target).value)" />
+        </div>
+        <label class="cd-check">
+          <input type="checkbox" [checked]="active()" (change)="active.set($any($event.target).checked)" /> Activa
+        </label>
+      </div>
+
+      <div class="fl-cols">
+        <section>
+          <p class="cd-section-title">Precio por pieza, con IVA</p>
+          @for (tier of tiers(); track $index; let i = $index) {
+            <div class="fl-tier">
+              <input class="form-input cd-input" type="text" inputmode="numeric" aria-label="Piezas" [value]="tier.pieces" (input)="setTier(i, 'pieces', $any($event.target).value)" />
+              <span>pz</span>
+              <input class="form-input cd-input" type="text" inputmode="decimal" placeholder="0.00" aria-label="Precio por pieza con IVA" [value]="tier.price" (input)="setTier(i, 'price', $any($event.target).value)" />
+              <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="removeTier(i)" [disabled]="tiers().length === 1" title="Quitar" aria-label="Quitar renglón"><i class="fi fi-rr-trash"></i></button>
+            </div>
+          }
+          <button type="button" class="cd-btn cd-btn--sm" (click)="addTier()"><i class="fi fi-rr-plus" aria-hidden="true"></i> Agregar renglón</button>
+          <p class="cd-field__hint">Con más piezas que el último renglón se cobra ese último precio.</p>
+        </section>
+
+        <section>
+          <p class="cd-section-title">Productos con este flete ({{ products().length }})</p>
+          <input class="form-input cd-input" type="search" placeholder="Buscar por nombre o SKU para agregar" aria-label="Buscar productos" [value]="search()" (input)="onSearch($any($event.target).value)" />
+          @if (search().trim().length > 1) {
+            <div class="fl-list fl-list--results">
+              @if (searching()) {
+                <p class="cd-field__hint">Buscando…</p>
+              } @else if (!results().length) {
+                <p class="cd-field__hint">Sin productos por agregar.</p>
+              } @else {
+                <button type="button" class="cd-btn cd-btn--sm" (click)="addProducts(results())">Agregar los {{ results().length }} resultados</button>
+                @for (product of results(); track product.id) {
+                  <button type="button" class="fl-product" (click)="addProducts([product])">
+                    <span><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></span>
+                    <i class="fi fi-rr-plus" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </div>
+          }
+          <div class="fl-list">
+            @for (product of products(); track product.id) {
+              <div class="fl-product">
+                <span><strong>{{ product.name }}</strong><small>{{ product.sku }}</small></span>
+                <button type="button" class="cd-icon-btn cd-icon-btn--danger" (click)="removeProduct(product.id)" title="Quitar" aria-label="Quitar producto"><i class="fi fi-rr-cross-small"></i></button>
+              </div>
+            } @empty {
+              <p class="cd-field__hint">Aún no hay productos. Si un producto ya tenía otra lista, se cambia a esta.</p>
+            }
+          </div>
+        </section>
+      </div>
+    }
+  </div>
+
+  <footer class="cd__foot">
+    @if (editingId() === null) {
+      <button type="button" class="cd-btn" (click)="close()">Cerrar</button>
+      @if (canCreate && canUpdate) {
+        <button type="button" class="cd-btn cd-btn--primary" (click)="open()"><i class="fi fi-rr-plus" aria-hidden="true"></i> Nueva lista</button>
+      }
+    } @else {
+      <button type="button" class="cd-btn" (click)="editingId.set(null)" [disabled]="saving()">Cancelar</button>
+      <button type="button" class="cd-btn cd-btn--primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+    }
+  </footer>
+</div>

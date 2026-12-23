@@ -1,5 +1,8 @@
 # UI — Catálogo de productos (/products)
 
+## 2026-12-22 — Botón Flete
+- Botón **Flete** junto a Listas de precio (submódulo `product_freight`): crear y editar listas de flete (precio por pieza con IVA según piezas) y elegir sus productos, uno por uno o todos los resultados de una búsqueda. `components/freight-lists-dialog/`.
+
 ## 2026-12-09 — Columna y filtro "Báscula"
 
 Solo con Configuración › Punto de venta › "Pesar productos" prendido (La Verdulería).

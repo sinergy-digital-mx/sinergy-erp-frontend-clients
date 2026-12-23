@@ -55,6 +55,7 @@ import {
   Receipt,
   Pencil,
   ChevronLeft,
+  Truck,
 } from 'lucide-angular';
 import { PosOverlayHostDirective } from '../../directives/pos-overlay-host.directive';
 import {
@@ -141,6 +142,7 @@ import { POS_PERMISSIONS } from '../../config/permissions.config';
 import { normalizePriceDiscountPercent } from '../../utils/pos-discount.util';
 import { mapPosApiErrorMessage, posProductLabelsById } from '../../constants/pos-api-errors';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { freightPieces, freightPriceFor, hasUnpricedFreight } from '../../utils/pos-freight.util';
 import { formatMeasureTotalsLine, hasMeasureTotals } from '../../../../core/utils/inventory-measure.util';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
 import { formatInventoryNumber } from '../../../inventory/utils/inventory-list.util';
@@ -230,6 +232,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly X = X;
   readonly Pencil = Pencil;
   readonly ChevronLeft = ChevronLeft;
+  readonly Truck = Truck;
   readonly RefreshCw = RefreshCw;
   readonly Store = Store;
   readonly LayoutGrid = LayoutGrid;
@@ -509,7 +512,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         walkInName,
         walkInRfc,
         globalDiscountId: cart.global_discount_id,
-        lines: cart.items.map((item) => this.lineIdentity(item)),
+        lines: cart.items.filter((item) => !item.is_freight).map((item) => this.lineIdentity(item)),
       };
       untracked(() => this.cartSlots.writeSlot(key, slot, state));
     });
@@ -676,6 +679,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.posService.replaceCart(this.posService.cart().items.map((item) => ({ ...item, iva_percentage: 0, ieps_percentage: 0 })));
     }
     void this.posSettings.load(true);
+    if (this.authService.hasFeature(SUBMODULES.productFreight)) {
+      this.posService.loadFreightConfig().pipe(takeUntil(this.destroy$)).subscribe({ error: () => undefined });
+    }
     this.sidebar.enterPosWorkbench('ventas');
     this.cartDrawer.setAvailable(true);
     this.watchLayoutQueries();
@@ -1568,6 +1574,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     for (const item of this.posService.cart().items) {
+      if (item.is_freight) continue;
       this.hydrateCartItemPricing(item.product_id, item.product_uom_id);
     }
   }
@@ -1832,6 +1839,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           product_uom_id: line.productUomId,
           uom_name: line.uomName,
           quantity: line.quantity,
+          measure: line.measure ?? null,
+          freight_list_id: line.freightListId ?? null,
           // El anticipo marca edición antes de que responda el catálogo. Sin este precio la línea se queda en 0.
           unit_price: Number(line.documentUnitPrice ?? 0),
           iva_percentage: line.documentUnitPrice != null ? this.saleIvaPercent() : 0,
@@ -1958,6 +1967,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         item = this.posService.recalculateItem({
           ...item,
+          freight_list_id: line.freightListId ?? null,
           unit_price: unitPrice,
           iva_percentage: this.saleIvaPercent(),
           ieps_percentage: 0,
@@ -2021,7 +2031,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       walkInName: this.walkInName(),
       walkInRfc: this.walkInRfc(),
       globalDiscountId: cart.global_discount_id,
-      lines: cart.items.map((item) => this.lineIdentity(item)),
+      lines: cart.items.filter((item) => !item.is_freight).map((item) => this.lineIdentity(item)),
     });
   }
 
@@ -2031,6 +2041,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       productUomId: item.product_uom_id,
       quantity: item.quantity,
       measure: item.measure ?? null,
+      freightListId: item.freight_list_id ?? null,
       priceListId: item.selected_price_list_id || null,
       productDiscountId: item.product_discount_id ?? null,
       priceDiscountPercentage: item.price_discount_percentage || 0,
@@ -2634,6 +2645,28 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  // ── Flete (submódulo de Productos) ──────────────────────────────────────────
+  /** Texto del botón: cuánto se cobra ahora o cuánto costaría activarlo en esta línea. */
+  freightLabel(item: POSCartItem): string {
+    const list = this.posService.freightListFor(item.product_id);
+    const active = this.posService.cart().items.find((line) => line.is_freight && line.freight_list_id === item.freight_list_id);
+    if (item.freight_list_id) return active ? `Con flete · ${this.formatCurrency(active.freight_gross ?? 0)} c/pz` : 'Con flete';
+    if (!list) return '';
+    const charged = this.posService.cart().items.find((line) => line.is_freight && line.freight_list_id === list.id);
+    const pieces = (charged?.quantity ?? 0) + freightPieces(item);
+    return `Agregar flete · ${this.formatCurrency(freightPriceFor(list.tiers, pieces))} c/pz`;
+  }
+
+  canFreight(item: POSCartItem): boolean {
+    return !item.is_freight && (!!item.freight_list_id || !!this.posService.freightListFor(item.product_id));
+  }
+
+  /** Las listas no cargaron: se piden otra vez y no se deja guardar sin cobrar el flete. */
+  private retryFreight(): void {
+    this.notifyError('No se pudo calcular el flete. Vuelve a intentar o quita el flete.', 4000);
+    this.posService.loadFreightConfig().subscribe({ error: () => undefined });
+  }
+
   private commitProductToCart(
     product: any,
     selection: {
@@ -2920,6 +2953,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.notifyInfo('Agrega los productos de la venta', 3000);
       return;
     }
+    if (hasUnpricedFreight(cart.items)) {
+      this.retryFreight();
+      return;
+    }
     const paid = Number(this.editingAdvanceAmount() ?? 0);
     const sale = Number(cart.grand_total || 0);
     if (sale + 0.009 < paid) {
@@ -2980,6 +3017,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     const cart = this.posService.cart();
     if (cart.items.length === 0) {
       this.notifyInfo('Agrega productos a la orden', 3000);
+      return;
+    }
+    if (hasUnpricedFreight(cart.items)) {
+      this.retryFreight();
       return;
     }
     if (cart.items.some((item) => item.without_inventory)) {
@@ -3207,6 +3248,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.notifyInfo('Agrega productos a la cotización', 3000);
       return;
     }
+    if (hasUnpricedFreight(cart.items)) {
+      this.retryFreight();
+      return;
+    }
 
     const seller = this.posState.seller();
     if (!seller?.id) {
@@ -3411,6 +3456,10 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const cart = this.posService.cart();
+    if (hasUnpricedFreight(cart.items)) {
+      this.retryFreight();
+      return;
+    }
 
     const seller = this.posState.seller();
     if (!seller?.id) {

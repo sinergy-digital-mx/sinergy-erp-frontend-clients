@@ -1,0 +1,78 @@
+@use '../../styles/catalog-dialog';
+
+.fl-body { padding: 16px 24px 20px; }
+
+.fl-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 16px;
+
+  .cd-field { flex: 1; }
+}
+
+.fl-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 24px;
+
+  @media (max-width: 767.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.fl-tier {
+  display: grid;
+  grid-template-columns: 64px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.fl-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+
+  &--results {
+    max-height: 220px;
+    overflow: auto;
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+  }
+}
+
+.fl-product {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 0.8rem;
+  color: #334155;
+
+  strong { display: block; font-weight: 500; }
+  small { color: #94a3b8; }
+}
+
+button.fl-product { cursor: pointer; }
+
+// Mismo ancho que Listas de precio: precios a la izquierda, productos a la derecha.
+::ng-deep .cdk-overlay-pane.catalog-modal-panel.catalog-modal-panel--wide {
+  width: min(1080px, 96vw) !important;
+  height: min(720px, 92vh) !important;
+
+  @media (max-width: 639.98px) {
+    width: 100vw !important;
+    height: var(--app-h, 100dvh) !important;
+  }
+}

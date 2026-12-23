@@ -23,6 +23,12 @@ export interface POSCartItem {
   measure?: number | null;
   /** Medidas habilitadas del producto (solo para "+ Medida" desde el carrito). */
   measure_options?: number[];
+  /** Lista de flete que se está cobrando. En el producto = lleva flete; null = sin flete. */
+  freight_list_id?: string | null;
+  /** Renglón de flete (servicio FLETE): lo arma POSService, no se edita a mano. */
+  is_freight?: boolean;
+  /** Flete por pieza con IVA (solo en el renglón de flete). */
+  freight_gross?: number;
   /** Se pesa en el punto de venta (con el submódulo Báscula): la línea trae "Pesar". */
   sells_by_weight?: boolean;
   weight?: number;
@@ -92,6 +98,7 @@ export interface PosSaleInProgressLine {
   quantity: number;
   /** Medida vendida (producto por medida); quantity ya es piezas × medida. */
   measure?: number | null;
+  freight_list_id?: string | null;
   unit_price: number;
   iva_percentage?: number;
   ieps_percentage?: number;

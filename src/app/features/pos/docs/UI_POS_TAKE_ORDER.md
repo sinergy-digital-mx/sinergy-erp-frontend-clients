@@ -2,6 +2,13 @@
 
 
 
+## 2026-12-22 — Flete por piezas
+- Submódulo `product_freight`: los productos con lista de flete traen el botón «Agregar flete» en el carrito. El vendedor decide; apagado por default.
+- El carrito arma un renglón «Flete» por lista y suma las piezas de todos los productos que la usan (`utils/pos-freight.util.ts`). Por tamaño cuenta piezas, no pies. Quitar el renglón lo apaga en sus productos.
+- Un folio reabierto conserva el flete pactado mientras no cambien las piezas.
+- Si las listas no cargan no deja guardar, para no vender sin cobrar el flete.
+- Corrección: el tamaño ya se conserva al refrescar el carrito y al continuar un folio (antes la línea volvía como pies sueltos).
+
 ## 2026-12-21 — Buscar cliente por teléfono, correo o RFC
 - El selector de cliente muestra todo lo que encuentra el servidor (nombre, empresa, teléfono, correo, RFC, razón social). Antes la pantalla volvía a filtrar solo por nombre o empresa y ocultaba los demás.
 - Si una búsqueda anterior responde tarde, ya no reemplaza a la más reciente.

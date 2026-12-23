@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, switchMap, tap, filter } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
+import { FreightListsDialogComponent } from '../freight-lists-dialog/freight-lists-dialog.component';
 import {
   BadgeDollarSign,
   Download,
@@ -21,6 +22,7 @@ import {
   Plus,
   Ruler,
   Tags,
+  Truck,
   Upload,
 } from 'lucide-angular';
 import { ProductService } from '../../services/product.service';
@@ -91,6 +93,7 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
   readonly Upload = Upload;
   readonly Tags = Tags;
   readonly Ruler = Ruler;
+  readonly Truck = Truck;
   readonly BadgeDollarSign = BadgeDollarSign;
   readonly Package = Package;
 
@@ -239,6 +242,10 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
   private lastQueryParams = '';
 
   /** Etiqueta Sobre pedido solo si el módulo está prendido para la organización. */
+  get canSeeFreight(): boolean {
+    return this.authService.hasFeature(SUBMODULES.productFreight);
+  }
+
   get canSeeSpecialOrder(): boolean {
     return this.authService.hasFeature(SUBMODULES.specialOrders);
   }
@@ -736,6 +743,10 @@ export class ProductListComponent implements AfterViewInit, OnDestroy {
       height: '600px',
       disableClose: false
     });
+  }
+
+  openFreightListsDialog(): void {
+    this.dialog.open(FreightListsDialogComponent, { width: '960px', maxWidth: '96vw', height: '640px', autoFocus: false });
   }
 
   openPriceListsDialog() {

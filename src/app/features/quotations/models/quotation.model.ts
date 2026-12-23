@@ -20,6 +20,8 @@ export interface QuotationLineItem {
   product_id: string;
   product_uom_id: string;
   quantity: number | string;
+  measure?: number | string | null;
+  freight_list_id?: string | null;
   unit_price: number | string;
   discount_percentage?: number | string;
   product_discount_id?: string | null;

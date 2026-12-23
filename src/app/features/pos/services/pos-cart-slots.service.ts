@@ -10,6 +10,8 @@ export interface PosCartSlotLine {
   quantity: number;
   /** Medida (producto por medida); la cantidad ya es piezas × medida. */
   measure?: number | null;
+  /** Lleva flete de esta lista; el renglón de flete no se guarda, se vuelve a armar. */
+  freightListId?: string | null;
   priceListId?: string | null;
   productDiscountId?: string | null;
   priceDiscountPercentage?: number;
@@ -146,6 +148,8 @@ export class PosCartSlotsService {
         productId: line.productId,
         productUomId: line.productUomId,
         quantity: line.quantity,
+        measure: line.measure ?? null,
+        freightListId: line.freightListId ?? null,
         priceListId: line.priceListId ?? null,
         productDiscountId: line.productDiscountId ?? null,
         priceDiscountPercentage: line.priceDiscountPercentage ?? 0,
@@ -189,6 +193,8 @@ export class PosCartSlotsService {
       productId,
       productUomId,
       quantity,
+      measure: Number(line.measure) > 0 ? Number(line.measure) : null,
+      freightListId: line.freightListId ? String(line.freightListId) : null,
       priceListId: line.priceListId ? String(line.priceListId) : null,
       productDiscountId: line.productDiscountId ? String(line.productDiscountId) : null,
       priceDiscountPercentage: Number(line.priceDiscountPercentage ?? 0) || 0,

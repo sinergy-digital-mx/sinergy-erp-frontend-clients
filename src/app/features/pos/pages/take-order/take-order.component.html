@@ -1059,6 +1059,20 @@
               </div>
             </div>
           }
+          @if (item.is_freight) {
+          <!-- Flete: lo arma el carrito según las piezas; quitarlo lo apaga en sus productos. -->
+          <article class="pos-line pos-line--freight" posSwipeDelete (swipeDelete)="removeItem(i)">
+            <lucide-icon [img]="Truck" class="pos-ic pos-ic--xs" />
+            <div class="pos-line__info">
+              <h4 class="pos-line__name">{{ item.product_name }}</h4>
+              <p class="pos-line__meta">{{ item.quantity }} pz × {{ formatCurrency(item.freight_gross) }} con IVA</p>
+            </div>
+            <span class="pos-line__total">{{ formatCurrency(item.line_total) }}</span>
+            <button type="button" class="pos-line__remove" (click)="removeItem(i)" title="Quitar flete" aria-label="Quitar flete">
+              <lucide-icon [img]="Trash2" class="pos-ic pos-ic--xs" />
+            </button>
+          </article>
+          } @else {
           <article class="pos-line" posSwipeDelete (swipeDelete)="removeItem(i)" [class.pos-line--off]="hasPriceDiscount(item)" [class.pos-line--measure]="!!item.measure">
             <div class="pos-line__top">
               <div class="pos-line__info">
@@ -1272,7 +1286,13 @@
               </div>
             </div>
 
+            @if (canFreight(item)) {
+              <button type="button" class="pos-freight-btn" [class.is-on]="!!item.freight_list_id" [attr.aria-pressed]="!!item.freight_list_id" (click)="posService.toggleItemFreight(i)">
+                <lucide-icon [img]="Truck" class="pos-ic pos-ic--xs" /> {{ freightLabel(item) }}
+              </button>
+            }
           </article>
+          }
         }
 
         @if (posService.cart().items.length === 0) {

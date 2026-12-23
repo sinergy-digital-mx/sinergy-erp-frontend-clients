@@ -35,6 +35,8 @@ import { InventoryMarginPanelComponent } from '../../../inventory/components/inv
 import { ProductMarginResponse } from '../../../inventory/models/inventory-margin.model';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { AuthService } from '../../../../core/services/auth.service';
+import { FreightListService } from '../../services/freight-list.service';
+import { FreightList } from '../../models/freight-list.model';
 import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosSettingsService } from '../../../pos/services/pos-settings.service';
 import { SatKeyInputComponent } from '../../../../core/components/sat-key-input/sat-key-input.component';
@@ -99,6 +101,40 @@ export class ProductDetailModalComponent implements OnInit {
   readonly weighEnabled = signal(false);
   private readonly posSettings = inject(PosSettingsService);
   readonly savingWeigh = signal(false);
+
+  // ── Flete ───────────────────────────────────────────────────────────────────
+  private readonly freightLists = inject(FreightListService);
+  readonly freightOptions = signal<FreightList[]>([]);
+  readonly freightListId = signal('');
+  readonly savingFreight = signal(false);
+  readonly freightSelected = computed(() => this.freightOptions().find((list) => list.id === this.freightListId()) ?? null);
+
+  private loadFreight(): void {
+    this.freightLists.findAll().subscribe({
+      next: (lists) => {
+        this.freightOptions.set(lists);
+        this.freightListId.set(
+          lists.find((list) => list.products.some((product) => product.id === this.product?.id))?.id ?? '',
+        );
+      },
+      error: (err) => this.showNotification(err?.error?.message || 'No se pudieron cargar las listas de flete', 'error'),
+    });
+  }
+
+  saveFreight(): void {
+    if (!this.product?.id || this.savingFreight()) return;
+    const listId = this.freightListId() || null;
+    this.savingFreight.set(true);
+    this.freightLists.assign([this.product.id], listId)
+      .pipe(finalize(() => this.savingFreight.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.product) this.product.freight_list_id = listId;
+          this.showNotification(listId ? 'Flete activado' : 'Producto sin flete');
+        },
+        error: (err) => this.showNotification(err?.error?.message || 'No se pudo guardar el flete', 'error'),
+      });
+  }
 
   // ── Moneda del precio de venta ──────────────────────────────────────────────
   private readonly exchangeRates = inject(ExchangeRateService);
@@ -228,6 +264,10 @@ export class ProductDetailModalComponent implements OnInit {
       ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.productSizes)
         ? [{ id: 'medidas', title: 'Tamaños', disabled: productLocked }]
         : []),
+      // Submódulo Flete: lista de flete que se puede cobrar en el punto de venta.
+      ...(this.product?.item_kind !== 'service' && this.auth.hasFeature(SUBMODULES.productFreight)
+        ? [{ id: 'flete', title: 'Flete', disabled: productLocked }]
+        : []),
       // Solo organizaciones con "Pesar productos" (Configuración › Punto de venta), ej. La Verdulería.
       ...(this.product?.item_kind !== 'service' && this.posSettings.weighEnabled()
         ? [{ id: 'pos', title: 'Punto de venta', disabled: productLocked }]
@@ -278,6 +318,9 @@ export class ProductDetailModalComponent implements OnInit {
     }
     if (tabId === 'medidas' && this.isPersistedProduct) {
       this.syncMeasuresFromProduct();
+    }
+    if (tabId === 'flete' && this.isPersistedProduct) {
+      this.loadFreight();
     }
     if (tabId === 'pos' && this.isPersistedProduct) {
       this.weighEnabled.set(!!this.product?.sells_by_weight);

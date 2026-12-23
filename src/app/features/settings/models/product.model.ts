@@ -206,6 +206,8 @@ export interface Product {
   has_weight_uom?: boolean;
   /** Medidas habilitadas, en la unidad base del producto (p. ej. pies). */
   measure_options?: number[] | null;
+  /** Lista de flete activada (submódulo Flete). */
+  freight_list_id?: string | null;
   /** Margen objetivo (%) sobre el costo promedio (pestaña Análisis). */
   target_margin_percent?: number | null;
   /** Ya tiene registros (cotizaciones, ventas/POS, compras, inventario…). */

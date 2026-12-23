@@ -2,9 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 import { Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { GlobalDiscount } from '../../global-discounts/models/global-discount.model';
 import { POSCart, POSCartItem, PosCajaQueueTicket, PosSaleInProgress } from '../models/pos.model';
+import { EMPTY_FREIGHT_CONFIG, PosFreightConfig, PosFreightList, withFreightLines } from '../utils/pos-freight.util';
 import { PosApplicableDiscount } from '../models/pos-inventory-summary.model';
 import { previewLineDiscount, previewGlobalDiscount, previewPriceDiscount, normalizePriceDiscountPercent } from '../utils/pos-discount.util';
 import {
@@ -96,6 +97,9 @@ export class POSService {
   });
 
   cart = this.cartState.asReadonly();
+
+  /** Listas de flete activas (submódulo Flete de Productos). */
+  private readonly freightConfig = signal<PosFreightConfig>(EMPTY_FREIGHT_CONFIG);
 
   constructor(private http: HttpClient) {}
 
@@ -238,8 +242,39 @@ export class POSService {
    */
   removeItem(index: number): void {
     const currentCart = this.cartState();
+    const target = currentCart.items[index];
+    if (target?.is_freight) {
+      // Quitar el flete = apagarlo en todos los productos de esa lista.
+      this.updateCart(currentCart.items.map((item) =>
+        !item.is_freight && item.freight_list_id === target.freight_list_id ? { ...item, freight_list_id: null } : item));
+      return;
+    }
     const updatedItems = currentCart.items.filter((_, i) => i !== index);
     this.updateCart(updatedItems);
+  }
+
+  loadFreightConfig(): Observable<PosFreightConfig> {
+    return this.http.get<PosFreightConfig>(`${environment.api}/tenant/freight-lists/pos`).pipe(
+      map((config) => ({ service: config?.service ?? null, lists: config?.lists ?? [] })),
+      tap((config) => {
+        this.freightConfig.set(config);
+        this.updateCart(this.cartState().items);
+      }),
+    );
+  }
+
+  /** Lista de flete activada en el producto, o null si no maneja flete. */
+  freightListFor(productId: string): PosFreightList | null {
+    const { service, lists } = this.freightConfig();
+    return service ? lists.find((list) => list.product_ids.includes(productId)) ?? null : null;
+  }
+
+  /** El vendedor decide: cobra o quita el flete de una línea. */
+  toggleItemFreight(index: number): void {
+    this.updateCart(this.cartState().items.map((item, i) =>
+      i === index && !item.is_freight
+        ? { ...item, freight_list_id: item.freight_list_id ? null : this.freightListFor(item.product_id)?.id ?? null }
+        : item));
   }
 
   /**
@@ -311,7 +346,7 @@ export class POSService {
     const selectedGlobalDiscount =
       globalDiscount !== undefined ? globalDiscount : currentCart.selected_global_discount ?? null;
 
-    const recalculated = items.map((item) => this.recalculateItem(item));
+    const recalculated = withFreightLines(items, this.freightConfig()).map((item) => this.recalculateItem(item));
     const total_gross_subtotal = recalculated.reduce((sum, item) => sum + item.line_gross_subtotal, 0);
     const total_price_discount = recalculated.reduce((sum, item) => sum + (item.price_discount_amount ?? 0), 0);
     const total_discount = recalculated.reduce(
