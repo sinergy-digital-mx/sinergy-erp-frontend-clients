@@ -1,0 +1,84 @@
+@use '../../../accounting/styles/acc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 16px 0;
+
+  h3 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .fits {
+    margin-top: 8px;
+  }
+}
+
+.example {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  table {
+    width: 100%;
+    margin: 8px 0;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 5px 0;
+    color: #334155;
+    font-weight: 400;
+    text-align: right;
+  }
+
+  th[scope='row'] {
+    text-align: left;
+  }
+
+  thead th {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  tbody tr:last-child > * {
+    border-top: 1px solid #e2e8f0;
+    color: #0f172a;
+    font-weight: 600;
+  }
+}
+
+.later {
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+}
+
+@media (max-width: 560px) {
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}

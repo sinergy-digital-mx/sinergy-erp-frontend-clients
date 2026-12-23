@@ -1,12 +1,12 @@
 {
-  "version": "0.0.503",
-  "buildId": "0.0.503-1798062363038",
-  "builtAt": "2026-12-23T21:46:03.038Z",
+  "version": "0.0.504",
+  "buildId": "0.0.504-1798062809103",
+  "builtAt": "2026-12-23T21:53:29.103Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Módulo Contabilidad: catálogo de cuentas, pólizas y estado de resultados por razón social.",
+      "message": "Cada pregunta de la pantalla inicial tiene una «i» que explica las opciones.",
       "module": "general-ledger",
       "moduleLabel": "Contabilidad",
       "requires": [

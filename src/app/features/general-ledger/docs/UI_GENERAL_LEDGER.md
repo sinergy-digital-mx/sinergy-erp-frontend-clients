@@ -2,6 +2,11 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-23 — Ayuda en la pantalla inicial
+
+- Cada pregunta de Inicio tiene una «i» que abre `ledger-help-dialog`: qué define, las dos opciones, cuándo conviene cada una y si se puede cambiar después. El costo trae un ejemplo con números.
+- Los textos están en `config/start-help.config.ts`.
+
 ## 2026-12-23 — Primera versión
 
 ### Vistas

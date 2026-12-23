@@ -6,7 +6,10 @@
     </header>
 
     <fieldset>
-      <legend>¿Cómo se registra el costo?</legend>
+      <legend>
+        ¿Cómo se registra el costo?
+        <button type="button" class="info" aria-label="Más información: ¿Cómo se registra el costo?" title="Más información" (click)="openHelp('cost')"><lucide-icon [img]="Info" [size]="15" /></button>
+      </legend>
       <label class="option" [class.is-on]="costMethod() === 'purchases'">
         <input type="radio" name="cost" [checked]="costMethod() === 'purchases'" (change)="costMethod.set('purchases')" />
         <span><strong>Las compras van directo al costo</strong><small>El costo del mes es lo que se compró en el mes. Común en producto que rota rápido.</small></span>
@@ -18,7 +21,10 @@
     </fieldset>
 
     <fieldset>
-      <legend>¿Cómo se llevan clientes y proveedores?</legend>
+      <legend>
+        ¿Cómo se llevan clientes y proveedores?
+        <button type="button" class="info" aria-label="Más información: ¿Cómo se llevan clientes y proveedores?" title="Más información" (click)="openHelp('parties')"><lucide-icon [img]="Info" [size]="15" /></button>
+      </legend>
       <label class="option" [class.is-on]="partyAccounts() === 'individual'">
         <input type="radio" name="party" [checked]="partyAccounts() === 'individual'" (change)="partyAccounts.set('individual')" />
         <span><strong>Una subcuenta por cada uno</strong><small>Se crean solas al generar pólizas.</small></span>
@@ -30,7 +36,10 @@
     </fieldset>
 
     <fieldset>
-      <legend>¿Cuándo vuelve a empezar la numeración?</legend>
+      <legend>
+        ¿Cuándo vuelve a empezar la numeración?
+        <button type="button" class="info" aria-label="Más información: ¿Cuándo vuelve a empezar la numeración?" title="Más información" (click)="openHelp('numbering')"><lucide-icon [img]="Info" [size]="15" /></button>
+      </legend>
       <label class="option" [class.is-on]="numbering() === 'month'">
         <input type="radio" name="numbering" [checked]="numbering() === 'month'" (change)="numbering.set('month')" />
         <span><strong>Cada mes</strong><small>Ingresos 1, 2, 3… en cada mes.</small></span>

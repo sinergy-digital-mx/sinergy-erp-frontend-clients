@@ -41,10 +41,37 @@ fieldset {
 }
 
 legend {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0;
   margin-bottom: 0.45rem;
   color: #334155;
   font-size: 0.8rem;
   font-weight: 600;
+}
+
+.info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+    color: #2563eb;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #bfdbfe;
+  }
 }
 
 .option {
