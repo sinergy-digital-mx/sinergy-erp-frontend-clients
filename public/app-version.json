@@ -1,17 +1,56 @@
 {
-  "version": "0.0.506",
-  "buildId": "0.0.506-1798063531976",
-  "builtAt": "2026-12-23T22:05:31.976Z",
+  "version": "0.0.507",
+  "buildId": "0.0.507-1798065204258",
+  "builtAt": "2026-12-23T22:33:24.258Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Iniciar la contabilidad ahora es más claro: preguntas en lenguaje sencillo, con lo recomendado para tu régimen ya elegido. La «i» explica cada opción con un ejemplo y qué cambia en las deducciones.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad",
-      "requires": [
-        "general_ledger"
-      ]
+      "message": "Tarjetas de operación en Órdenes de venta (para hoy, atrasadas, faltantes, por surtir, en mesa, listas). Se activan por rol con un permiso nuevo.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Colores de la lista y del detalle de órdenes: cada usuario elige los suyos, por valor o por columna. Se activa en Configuración › Órdenes de venta.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Las órdenes capturadas con IA llevan una marca y se pueden filtrar. Se activa en Configuración › Órdenes de venta.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Enviar la confirmación al cliente al crear la orden o desde el detalle: foto con el folio y su documento, por WhatsApp, correo o ambos. Se activa en Configuración › Órdenes de venta.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Productos ligados a cada cliente: salen primero al capturar su orden y se puede dejar solo esos. Se activa en Configuración › Órdenes de venta.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "El filtro «Sin factura» ya muestra las órdenes sin factura; antes mostraba las que sí tenían.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Remisiones: junta varias de un cliente en una sola factura y regístrales un solo pago, completo o en abonos. Se activa en Configuración › Órdenes de venta.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "Nueva nota desde CRM, con cliente o sin cliente, y se edita desde la misma lista.",
+      "module": "crm",
+      "moduleLabel": "CRM"
     }
   ]
 }

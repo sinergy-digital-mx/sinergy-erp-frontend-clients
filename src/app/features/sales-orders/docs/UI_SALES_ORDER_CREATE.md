@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-23 — Productos del cliente y confirmación
+
+- `customer_products`: los productos ligados al cliente salen primero con la marca «Del cliente»; «Solo del cliente (N)» deja solo esos. El botón no aparece si el cliente no tiene.
+- `confirm_to_customer`: al crear se abre la ventana para enviar la confirmación. Cerrarla no afecta la orden.
+
 ## 2026-12-23 — Borradores, cantidad 0, hora, historial y modificar
 
 - **Borrador** (`keep_drafts`): lo capturado se guarda solo en el navegador, por usuario y organización (5 máximo, 7 días). Al cerrar queda la barra «Orden sin terminar» (`app-order-draft-bar`) en cualquier vista, también en celular y al recargar. No aparece en POS, portal del chofer ni Mesa de Control.

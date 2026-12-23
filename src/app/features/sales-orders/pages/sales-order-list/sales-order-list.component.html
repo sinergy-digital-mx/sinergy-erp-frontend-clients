@@ -16,6 +16,11 @@
         <span class="so-btn-label">Tendencia</span>
       </button>
     }
+    @if (rules().row_colors) {
+      <button pageActions type="button" class="lp-btn" title="Colores de la lista" aria-label="Colores de la lista" (click)="openColors()">
+        <lucide-icon [img]="PaletteIcon" [size]="13"></lucide-icon>
+      </button>
+    }
     <button
       pageActions
       type="button"
@@ -42,13 +47,35 @@
     </button>
   </app-page-header>
 
-  @if (canViewStats() && !(statsError() && !statsReady())) {
-    <app-stat-strip
-      [items]="statItems()"
-      [activeKey]="activeStat()"
-      [loading]="loading()"
-      (select)="applyStat($event)">
-    </app-stat-strip>
+  @if (strip() === 'operation' || (strip() === 'sales' && !(statsError() && !statsReady()))) {
+    <div class="so-strip">
+      @if (strip() === 'operation') {
+        <app-stat-strip
+          [items]="operationItems()"
+          [activeKey]="activeStat()"
+          [loading]="!operationItems().length"
+          (select)="applyFocus($event)">
+        </app-stat-strip>
+      } @else {
+        <app-stat-strip
+          [items]="statItems()"
+          [activeKey]="activeStat()"
+          [loading]="loading()"
+          (select)="applyStat($event)">
+        </app-stat-strip>
+      }
+      @if (canViewOperation() && canViewStats()) {
+        <button
+          type="button"
+          class="so-strip__swap"
+          [title]="strip() === 'operation' ? 'Ver tarjetas de ventas' : 'Ver tarjetas de operación'"
+          [attr.aria-label]="strip() === 'operation' ? 'Ver tarjetas de ventas' : 'Ver tarjetas de operación'"
+          (click)="swapStrip()">
+          <lucide-icon [img]="SwapIcon" [size]="14"></lucide-icon>
+          <span>{{ strip() === 'operation' ? 'Ventas' : 'Operación' }}</span>
+        </button>
+      }
+    </div>
   }
 
   <!-- Órdenes por faltante que esperan inventario (se apartan solas al recibir mercancía). -->
@@ -158,12 +185,13 @@
       } @else {
         <div class="lp-cards">
           @for (order of table_config().rows; track order.id) {
-            <button type="button" class="lp-card" (click)="navigateToDetail(order)">
+            <button type="button" class="lp-card" [style.background-color]="cardColor(order)" (click)="navigateToDetail(order)">
               <span class="lp-card__row">
                 <span class="lp-card__code">{{ order.folio || order.id.substring(0, 8) }}</span>
+                @if (rules().list_ai && order.created_with_ai) { <span class="so-ai" title="Creada con IA">IA</span> }
                 @if (order.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
                 <span class="lp-card__title" [title]="getOrderCustomerName(order)">{{ getOrderCustomerName(order) }}</span>
-                <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
+                <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))" [style.background-color]="cellColor(order, 'status')">{{ getOrderStatus(order) }}</span>
               </span>
               <span class="lp-card__row">
                 <span class="lp-card__amount" [class.so-money--low]="belowMinimum(order) > 0">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small></span>
@@ -210,11 +238,11 @@
 </div>
 
 <ng-template #tableTemplate let-item="$implicit">
-  <td>
+  <td [style.background-color]="cellColor(item, 'folio')">
     <div class="lp-cell">
       <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>@if (item.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }</span>
       @if (rules().list_created_time) {
-        <span class="lp-cell__sub">@if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} · }{{ createdStamp(item) }}</span>
+        <span class="lp-cell__sub">@if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} · }{{ createdStamp(item) }}@if (rules().list_ai && item.created_with_ai) { <span class="so-ai" title="Creada con IA">IA</span> }</span>
       } @else if ((rules().list_scope && !showColumn('sale_scope')) || !showColumn('created_at')) {
         <span class="lp-cell__sub">
           @if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }
@@ -225,11 +253,11 @@
     </div>
   </td>
   @if (rules().list_scope && showColumn('sale_scope')) {
-    <td>
+    <td [style.background-color]="cellColor(item, 'sale_scope')">
       <span class="lp-tag">{{ getSaleScopeLabel(item) }}</span>
     </td>
   }
-  <td>
+  <td [style.background-color]="cellColor(item, 'customer')">
     <div class="lp-cell" [title]="getOrderCustomerName(item)">
       <span class="lp-cell__main so-cell-name">{{ getOrderCustomerName(item) }}</span>
       @if (showBranchColumn() && !showColumn('billing_branch')) {
@@ -242,7 +270,7 @@
     </div>
   </td>
   @if (showBranchColumn() && showColumn('billing_branch')) {
-    <td>
+    <td [style.background-color]="cellColor(item, 'billing_branch')">
       <div class="lp-cell" [title]="getBranchLabel(item) + ' · ' + getFiscalLabel(item)">
         <span class="lp-cell__main so-cell-name">{{ getBranchLabel(item) }}</span>
         <span class="lp-cell__sub">{{ getFiscalLabel(item) }}</span>
@@ -250,11 +278,11 @@
     </td>
   }
   @if (rules().list_notes) {
-    <td class="so-notes-cell">
+    <td class="so-notes-cell" [style.background-color]="cellColor(item, 'notes')">
       <span class="so-notes">{{ item.notes }}</span>
     </td>
   }
-  <td>
+  <td [style.background-color]="cellColor(item, 'status')">
     <div class="lp-cell">
       <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(item))">{{ getOrderStatus(item) }}</span>
       @if (!showColumn('invoice')) {
@@ -264,7 +292,7 @@
       }
     </div>
   </td>
-  <td>
+  <td [style.background-color]="cellColor(item, 'requested_total')">
     <div class="lp-cell">
       <span class="lp-num so-money" [class.so-money--low]="belowMinimum(item) > 0">{{ formatCurrency(getOrderTotal(item)) }}</span>
       @if (belowMinimum(item) > 0) {
@@ -272,7 +300,7 @@
       }
     </div>
   </td>
-  <td>
+  <td [style.background-color]="cellColor(item, 'payment_status')">
     <div class="lp-cell" [title]="paymentMetaLabel(item)">
       <span class="lp-status" [attr.data-tone]="paymentTone(item.payment_status)">{{ item.payment_status || '—' }}</span>
       @if (paymentMetaLabel(item)) {
@@ -281,16 +309,16 @@
     </div>
   </td>
   @if (showColumn('invoice')) {
-    <td (click)="$event.stopPropagation()">
+    <td [style.background-color]="cellColor(item, 'invoice')" (click)="$event.stopPropagation()">
       <ng-container *ngTemplateOutlet="invoiceBadge; context: { $implicit: item, compact: false }"></ng-container>
     </td>
   }
   @if (!rules().list_created_time && showColumn('created_at')) {
-    <td>
+    <td [style.background-color]="cellColor(item, 'created_at')">
       <span class="lp-cell__sub lp-num">{{ formatDateHuman(item.created_at) }}</span>
     </td>
   }
-  <td class="so-go">
+  <td class="so-go" [style.background-color]="cardColor(item)">
     <lucide-icon class="lp-row-go" [img]="ChevronRight" [size]="16"></lucide-icon>
   </td>
 </ng-template>
@@ -470,8 +498,23 @@
             <option value="" [selected]="!filters().invoiced">Con y sin factura</option>
             <option value="yes" [selected]="filters().invoiced === 'yes'">Con factura</option>
             <option value="no" [selected]="filters().invoiced === 'no'">Sin factura</option>
+            @if (rules().remissions) {
+              <option value="remission" [selected]="filters().invoiced === 'remission'">Remisiones sin factura</option>
+              <option value="remission-invoiced" [selected]="filters().invoiced === 'remission-invoiced'">Remisiones facturadas</option>
+            }
           </select>
         </label>
+
+        @if (rules().list_ai) {
+          <label class="so-mf__field">
+            <span class="so-mf__label">Captura</span>
+            <select (change)="onAiChange($any($event.target).value)">
+              <option value="" [selected]="!filters().ai">Con IA y a mano</option>
+              <option value="yes" [selected]="filters().ai === 'yes'">Creadas con IA</option>
+              <option value="no" [selected]="filters().ai === 'no'">A mano</option>
+            </select>
+          </label>
+        }
 
         <label class="so-mf__field">
           <span class="so-mf__label">Origen del cobro</span>

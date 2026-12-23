@@ -171,6 +171,16 @@
             }
           </div>
         }
+        @if (orderRules().confirm_to_customer && order()!.general_status !== 'Cancelada') {
+          <button type="button" class="refresh-btn send-btn" title="Enviar al cliente por WhatsApp o correo" aria-label="Enviar al cliente por WhatsApp o correo" (click)="openConfirmation()">
+            <i class="fi fi-rr-paper-plane"></i>
+          </button>
+        }
+        @if (orderRules().row_colors && !isCompact()) {
+          <button type="button" class="refresh-btn" title="Colores de los productos" aria-label="Colores de los productos" (click)="openColors()">
+            <i class="fi fi-rr-palette"></i>
+          </button>
+        }
         <button
           type="button"
           class="refresh-btn"
@@ -852,7 +862,7 @@
                 @if (lineItems().length > 0) {
                   <ul class="line-cards">
                     @for (item of lineItems(); track item.id || $index) {
-                      <li class="line-card">
+                      <li class="line-card" [style.background-color]="lineRowColor(item)">
                         <div class="line-card__head">
                           <div
                             class="line-card__info"
@@ -985,7 +995,7 @@
                 <tbody>
                   @for (item of lineItems(); track item.id || $index) {
                     <tr [class.row-clickable]="canOpenProduct(item)">
-                      <td class="col-product">
+                      <td class="col-product" [style.background-color]="lineColor(item, 'product')">
                         <div
                           class="product-info"
                           [class.product-info--clickable]="canOpenProduct(item)"
@@ -1004,10 +1014,10 @@
                           <span class="line-note">{{ note }}</span>
                         }
                       </td>
-                      <td class="col-money">
+                      <td class="col-money" [style.background-color]="lineColor(item, 'price')">
                         <ng-container *ngTemplateOutlet="costCell; context: { $implicit: getLineUnitPrice(item) }" />
                       </td>
-                      <td class="col-money">
+                      <td class="col-money" [style.background-color]="lineColor(item, 'amount')">
                         <ng-container
                           *ngTemplateOutlet="importeCell; context: {
                             $implicit: getLineSubtotal(item),
@@ -1033,7 +1043,7 @@
                             }" />
                         </td>
                       }
-                      <td class="col-qty">
+                      <td class="col-qty" [style.background-color]="lineColor(item, 'quantity')">
                         <span class="qty-cell">
                           <span class="qty-cell__amount">@if (isToWeigh(item)) { Por pesar } @else { {{ getRequestedQuantity(item) | removeTrailingZeros }} }</span>
                           @if (getWeighedOrderedQuantity(item); as ordered) {
@@ -1043,7 +1053,7 @@
                         </span>
                       </td>
                       @if (order()!.sale_scope !== 'services') {
-                        <td class="col-qty">
+                        <td class="col-qty" [style.background-color]="lineColor(item, 'delivered')">
                           <span class="qty-cell">
                             <span class="qty-cell__amount">{{ getDeliveredQuantity(item) | removeTrailingZeros }}</span>
                             <span class="uom-badge" [class.uom-badge--muted]="getDeliveredQuantity(item) === 0">

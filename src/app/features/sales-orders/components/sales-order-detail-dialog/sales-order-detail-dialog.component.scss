@@ -2300,11 +2300,11 @@ button.ship-flag {
   // El inset superior ya lo pone el panel del diálogo (global); aquí solo los laterales.
   .order-detail-dialog .dialog-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
-      'main refresh close'
-      'sub sub sub'
-      'facts facts facts';
+      'main send refresh close'
+      'sub sub sub sub'
+      'facts facts facts facts';
     align-items: center;
     column-gap: 0.25rem;
     row-gap: 0.2rem;
@@ -2373,6 +2373,10 @@ button.ship-flag {
 
     .refresh-btn {
       grid-area: refresh;
+    }
+
+    .send-btn {
+      grid-area: send;
     }
 
     .close-btn {

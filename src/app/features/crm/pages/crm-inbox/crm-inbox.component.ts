@@ -6,17 +6,19 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
-import { LucideAngularModule, ChevronDown, ChevronRight, Download, Search, X } from 'lucide-angular';
+import { LucideAngularModule, ChevronDown, ChevronRight, Download, Plus, Search, X } from 'lucide-angular';
 import {
   ReportPeriod,
   ReportPeriodSelectorComponent,
 } from '../../../../core/components/report-period-selector/report-period-selector.component';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
-import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { CUSTOMER_ACTIVITY_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InterceptorService } from '../../../../core/services/interceptor.service';
-import { CustomerActivityFormDialogComponent } from '../../../customers/components/customer-activity-form-dialog/customer-activity-form-dialog.component';
+import {
+  CustomerActivityFormDialogComponent,
+  CustomerActivityFormDialogData,
+} from '../../../customers/components/customer-activity-form-dialog/customer-activity-form-dialog.component';
 import { ActivityOutcome, ActivityStatus, ActivityType, CustomerActivity } from '../../../customers/models/customer-group.model';
 import {
   getActivityOutcomeLabel,
@@ -61,7 +63,6 @@ const ALL_AUTHORS: CrmActivityAuthor = {
     MatAutocompleteModule,
     ReportPeriodSelectorComponent,
     SpinnerComponent,
-    ApiDatePipe,
     LucideAngularModule,
   ],
   templateUrl: './crm-inbox.component.html',
@@ -72,6 +73,7 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   readonly ChevronRightIcon = ChevronRight;
   readonly SearchIcon = Search;
   readonly DownloadIcon = Download;
+  readonly Plus = Plus;
   readonly XIcon = X;
   readonly activityTypes = Object.values(ActivityType);
   readonly activityStatuses = Object.values(ActivityStatus);
@@ -337,20 +339,38 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
     }
   }
 
+  customerLabel(activity: CrmActivity): string {
+    return activity.customer?.display_name || (activity.customer_id ? `#${activity.customer_id}` : 'Sin cliente');
+  }
+
   openCustomer(activity: CrmActivity): void {
-    void this.router.navigate(['/customers/detail', activity.customer_id]);
+    if (activity.customer_id) void this.router.navigate(['/customers/detail', activity.customer_id]);
   }
 
   openEdit(activity: CrmActivity): void {
+    this.openForm(activity);
+  }
+
+  /** Nota nueva, con o sin cliente. */
+  openCreate(): void {
+    this.openForm(null);
+  }
+
+  private openForm(activity: CrmActivity | null): void {
     if (!this.canUpdate) {
       return;
     }
+    const data: CustomerActivityFormDialogData = {
+      customerId: activity?.customer_id ?? null,
+      activity: activity ? this.toCustomerActivity(activity) : null,
+      crm: {
+        customerName: activity?.customer?.display_name ?? null,
+        save: (payload, activityId) => this.crmInboxService.saveActivity(payload, activityId),
+      },
+    };
     const dialogRef = this.dialog.open(CustomerActivityFormDialogComponent, {
       ...CUSTOMER_ACTIVITY_FORM_DIALOG_CONFIG,
-      data: {
-        customerId: activity.customer_id,
-        activity: this.toCustomerActivity(activity),
-      },
+      data,
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -358,7 +378,7 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
         this.interceptorService.openSnackbar({
           type: 'success',
           title: 'Éxito',
-          message: 'Actividad actualizada correctamente',
+          message: activity ? 'Nota actualizada' : 'Nota guardada',
         });
         this.reload();
       }
@@ -543,7 +563,7 @@ export class CrmInboxComponent implements OnInit, OnDestroy {
   private toCustomerActivity(activity: CrmActivity): CustomerActivity {
     return {
       id: activity.id,
-      customer_id: activity.customer_id,
+      customer_id: activity.customer_id ?? 0,
       type: activity.type as ActivityType,
       status: activity.status as ActivityStatus,
       title: activity.title,

@@ -1,0 +1,94 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ data.justCreated ? '¿Enviar confirmación al cliente?' : 'Enviar ' + data.folio }}</h2>
+      <p class="so-modal__subtitle">{{ data.justCreated ? data.folio + ' ya se creó' : 'Foto con el folio y su documento' }}@if (compose(); as info) { · {{ info.customer_name }} }</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
+
+  <div class="so-modal__body">
+    @if (compose(); as info) {
+      <label class="ocd-switch">
+        <span>WhatsApp</span>
+        <input type="checkbox" [checked]="whatsapp()" (change)="whatsapp.set($any($event.target).checked)" />
+      </label>
+      @if (whatsapp()) {
+        <div class="ocd-channel">
+          <div class="ocd-seg" role="group" aria-label="Destino de WhatsApp">
+            <button type="button" [class.is-on]="destination() === 'phone'" [attr.aria-pressed]="destination() === 'phone'" (click)="setDestination('phone')">Número</button>
+            <button type="button" [class.is-on]="destination() === 'group'" [attr.aria-pressed]="destination() === 'group'" (click)="setDestination('group')">Grupo</button>
+          </div>
+          @if (destination() === 'phone') {
+            <input
+              type="tel"
+              aria-label="Número de WhatsApp"
+              placeholder="10 dígitos"
+              [value]="phone()"
+              (input)="phone.set($any($event.target).value)" />
+          } @else {
+            <select aria-label="Grupo de WhatsApp" (change)="groupId.set($any($event.target).value)">
+              <option value="" [selected]="!groupId()">{{ groupsState() === 'loading' ? 'Cargando grupos…' : 'Elige el grupo' }}</option>
+              @for (group of groups(); track group.id) {
+                <option [value]="group.id" [selected]="group.id === groupId()">{{ group.name }}</option>
+              }
+            </select>
+          }
+          @if (destination() === 'group' && groupsError()) {
+            <p class="so-modal__hint">{{ groupsError() }}</p>
+          }
+        </div>
+      }
+
+      <label class="ocd-switch">
+        <span>Correo</span>
+        <input type="checkbox" [checked]="email()" (change)="email.set($any($event.target).checked)" />
+      </label>
+      @if (email()) {
+        <div class="ocd-channel">
+          <input
+            type="email"
+            aria-label="Correo del cliente"
+            placeholder="cliente@correo.com"
+            [value]="emailTo()"
+            (input)="emailTo.set($any($event.target).value)" />
+        </div>
+      }
+
+      @if (info.documents.length > 1) {
+        <div class="so-modal__field ocd-document">
+          <label class="so-modal__label" for="ocd-document">Documento adjunto</label>
+          <select id="ocd-document" (change)="document.set($any($event.target).value)">
+            @for (option of info.documents; track option.key) {
+              <option [value]="option.key" [selected]="option.key === document()">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <p class="so-modal__hint">Se adjunta la orden en PDF.</p>
+      }
+
+      <label class="ocd-remember">
+        <input type="checkbox" [checked]="remember()" (change)="remember.set($any($event.target).checked)" />
+        Usar siempre este destino con el cliente
+      </label>
+      @if (info.last_sent; as last) {
+        <p class="so-modal__hint">
+          Último WhatsApp: {{ last.created_at | date: 'MMM d yy, h:mm a' }}{{ last.status === 'failed' ? ' · no salió' : '' }}
+        </p>
+      }
+    } @else if (!error()) {
+      <p class="so-modal__text">Preparando…</p>
+    }
+    @if (error(); as message) {
+      <p class="so-modal__alert" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="sending()" (click)="close()">{{ data.justCreated ? 'Ahora no' : 'Cancelar' }}</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!canSend()" (click)="send()">{{ sendLabel() }}</button>
+  </div>
+</div>

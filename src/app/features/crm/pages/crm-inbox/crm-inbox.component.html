@@ -19,6 +19,12 @@
         ariaLabel="Periodo de actividades"
         (periodChange)="onPeriodChange($event)"
         (rangeChange)="onRangeChange($event)" />
+      @if (canUpdate) {
+        <button type="button" class="lp-btn lp-btn--primary" (click)="openCreate()">
+          <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+          Nueva nota
+        </button>
+      }
     </div>
   </header>
 
@@ -211,9 +217,10 @@
                     <button
                       type="button"
                       class="quiet-link"
-                      [title]="activity.customer?.display_name || ('#' + activity.customer_id)"
+                      [disabled]="!activity.customer_id"
+                      [title]="customerLabel(activity)"
                       (click)="openCustomer(activity); $event.stopPropagation()">
-                      {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
+                      {{ customerLabel(activity) }}
                     </button>
                     @if (sellerName(activity); as name) {
                       <span class="cell-sub" [title]="'Vendedor ' + name">Vendedor {{ name }}</span>
@@ -243,11 +250,11 @@
                     <span class="cell-muted">—</span>
                   }
                 </td>
-                <td class="cell-date">{{ activity.activity_date | apiDate:'date' }}</td>
+                <td class="cell-date">{{ toDate(activity.activity_date) | date:'MMM d yy' }}</td>
                 <td class="cell-date">
                   @if (activity.follow_up_date) {
                     <div class="cell-follow">
-                      <span [class.is-late]="activity.is_overdue_follow_up">{{ activity.follow_up_date | apiDate:'date' }}</span>
+                      <span [class.is-late]="activity.is_overdue_follow_up">{{ toDate(activity.follow_up_date) | date:'MMM d yy' }}</span>
                       @if (activity.is_overdue_follow_up) {
                         <span class="overdue-pill">Vencido</span>
                       }
@@ -286,7 +293,7 @@
               <span
                 class="lp-card__amount crm-card-customer"
                 (click)="openCustomer(activity); $event.stopPropagation()">
-                {{ activity.customer?.display_name || ('#' + activity.customer_id) }}
+                {{ customerLabel(activity) }}
               </span>
               @if (activity.follow_up_date) {
                 <span class="lp-card__side" [class.lp-card__side--bad]="activity.is_overdue_follow_up" title="Seguimiento">

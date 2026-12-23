@@ -60,6 +60,16 @@ export interface SalesOrderRules {
   full_edit: boolean;
   product_history: boolean;
   notify_group_on_change: boolean;
+  /** Marca y filtro de las órdenes creadas con IA. */
+  list_ai: boolean;
+  /** Colores por columna o por valor, a gusto de cada usuario. */
+  row_colors: boolean;
+  /** Productos de interés del cliente al capturar. */
+  customer_products: boolean;
+  /** Al crear la orden ofrece mandar la confirmación al cliente. */
+  confirm_to_customer: boolean;
+  /** Clientes con remisión: varias órdenes en una factura. */
+  remissions: boolean;
   notify_group: { id: string; name: string } | null;
 }
 
@@ -76,6 +86,11 @@ export function defaultSalesOrderRules(): SalesOrderRules {
     full_edit: false,
     product_history: false,
     notify_group_on_change: false,
+    list_ai: false,
+    row_colors: false,
+    customer_products: false,
+    confirm_to_customer: false,
+    remissions: false,
     notify_group: null,
   };
 }

@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-23 — Enviar al cliente
+
+- Botón de enviar en el encabezado (`confirm_to_customer`): WhatsApp (número o grupo), correo o ambos. Manda una foto con el folio y adjunta factura, remisión u orden en PDF.
+- «Usar siempre este destino» lo guarda en el cliente.
+
 ## 2026-12-23 — Modificar orden y cambiar la hora de entrega
 
 - Con `full_edit` el botón Agregar producto pasa a «Modificar orden» (abre la ventana de captura) y se quitan las acciones por renglón.

@@ -12,6 +12,7 @@ export const SALES_ORDER_PERMISSIONS = {
   viewList: 'sales_orders:Read',
   viewDetail: 'sales_orders:Read',
   viewStats: 'sales_orders:ViewStats',
+  viewOperationStats: 'sales_orders:ViewOperationStats',
 
   // CRUD operations
   create: 'sales_orders:Create',

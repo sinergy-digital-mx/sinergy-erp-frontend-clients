@@ -1,3 +1,4 @@
+import { openOrderConfirmation } from '../order-confirmation-dialog/order-confirmation-dialog.component';
 import { AfterViewInit, Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -408,6 +409,11 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   private destroy$ = new Subject<void>();
   dailyExchangeRate: number | null = null;
   private productSearch$ = new Subject<string>();
+  /** Productos de interés del cliente elegido (regla de la organización). */
+  customerProducts: any[] = [];
+  onlyCustomerProducts = false;
+  private customerProductsKey = '';
+  private customerProductsSub?: Subscription;
   private productsSub?: Subscription;
   private customerPriceListSub?: Subscription;
   private customerPriceListRequest = 0;
@@ -1733,6 +1739,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   loadProducts(search = ''): void {
+    this.loadCustomerProducts();
     const fiscalId = this.form.get('fiscal_configuration_id')?.value;
     const branchId = this.form.get('billing_branch_id')?.value;
     if (!fiscalId || !branchId) {
@@ -1939,7 +1946,59 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   /** La lista sale hasta que se empieza a escribir (al solo dar clic confundía). */
   get filteredProductsForModal(): any[] {
-    return this.productSearchText.length > 0 ? this.products : [];
+    const text = this.productSearchText.toLowerCase();
+    if (!this.customerProducts.length) return text ? this.products : [];
+    // Lo que suele pedir el cliente sale primero, y sin escribir nada.
+    const words = text.split(/\s+/).filter(Boolean);
+    const own = this.customerProducts.filter((row) => {
+      const label = `${row.product_name ?? row.name ?? ''} ${row.product_sku ?? row.sku ?? ''}`.toLowerCase();
+      return words.every((word) => label.includes(word));
+    });
+    if (!text || this.onlyCustomerProducts) return own;
+    const ids = new Set(own.map((row) => row.product_id));
+    return [...own, ...this.products.filter((row) => !ids.has(row.product_id))];
+  }
+
+  isCustomerProduct(product: any): boolean {
+    return this.customerProducts.some((row) => row.product_id === product.product_id);
+  }
+
+  toggleOnlyCustomerProducts(): void {
+    this.onlyCustomerProducts = !this.onlyCustomerProducts;
+    this.focusProductSearch();
+  }
+
+  /** Productos de interés del cliente, con existencia y precio de la sucursal elegida. */
+  private loadCustomerProducts(): void {
+    const customerId = Number(this.form.get('customer_id')?.value);
+    const fiscalId = this.form.get('fiscal_configuration_id')?.value;
+    const branchId = this.form.get('billing_branch_id')?.value;
+    const key = [customerId, fiscalId, branchId, this.saleScope].join('|');
+    if (key === this.customerProductsKey) return;
+    this.customerProductsKey = key;
+    this.customerProducts = [];
+    this.customerProductsSub?.unsubscribe();
+    if (this.asQuotation || !this.rules.customer_products || !customerId || !fiscalId || !branchId) {
+      this.onlyCustomerProducts = false;
+      return;
+    }
+    this.customerProductsSub = this.salesOrderService
+      .getProductsSummary({
+        fiscal_configuration_id: fiscalId,
+        billing_branch_id: branchId,
+        limit: 100,
+        sale_scope: this.saleScope,
+        only_customer_id: customerId,
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.customerProducts = this.normalizeWarehouseProducts(res);
+          if (!this.customerProducts.length) this.onlyCustomerProducts = false;
+          this.cdr.detectChanges();
+        },
+        error: () => (this.customerProductsKey = ''),
+      });
   }
 
   get selectedProductUoms(): any[] {
@@ -2086,6 +2145,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   private loadCustomerPriceLists(customerId: string | number, applyToLines: boolean): void {
+    this.loadCustomerProducts();
     const requestId = ++this.customerPriceListRequest;
     this.customerPriceListSub?.unsubscribe();
     this.customerPriceListSub = this.customerService.getCustomerPriceLists(String(customerId)).subscribe({
@@ -2127,6 +2187,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   private clearCustomerPriceLists(): void {
+    this.loadCustomerProducts();
     this.customerPriceListRequest += 1;
     this.customerPriceListSub?.unsubscribe();
     this.customerPriceListRows = [];
@@ -2524,6 +2585,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       customer_id: fv.customer_id,
       expected_delivery_date: fv.expected_delivery_date,
       expected_delivery_time: fv.expected_delivery_time || null,
+      created_with_ai: !!this.data?.aiOrder || this.draftId === 'ai',
       sale_scope: fv.sale_scope || 'inventory',
       requires_selection_assembly: fv.sale_scope === 'services' ? false : !!fv.requires_selection_assembly,
       for_shipping: !!fv.for_shipping,
@@ -2544,12 +2606,12 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
           this.toast.success(
             `Se crearon 2 órdenes: ${order?.folio ?? ''} y ${special.folio} Sobre pedido. Compras ya recibió el aviso.`,
           );
-          this.dialogRef.close(order);
+          this.closeCreated(order);
           return;
         }
         if ((order as { is_special_order?: boolean })?.is_special_order) {
           this.toast.success(`Orden ${order?.folio ?? ''} creada Sobre pedido. Compras ya recibió el aviso.`);
-          this.dialogRef.close(order);
+          this.closeCreated(order);
           return;
         }
         // Sin stock completo: queda Creada y el proceso la surte al llegar inventario.
@@ -2566,7 +2628,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
               ? `Orden ${order?.folio ?? ''} creada desde ${this.cloneFolio ?? 'el original'}`.replace(/\s+/g, ' ')
               : 'Orden de venta creada exitosamente',
         );
-        this.dialogRef.close(order);
+        this.closeCreated(order);
       },
       error: (error) => {
         this.saving = false;
@@ -2575,6 +2637,14 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         this.toast.error(msg);
       }
     });
+  }
+
+  /** Cierra y, si la organización lo usa, ofrece mandar la confirmación al cliente. */
+  private closeCreated(order: any): void {
+    this.dialogRef.close(order);
+    if (this.rules.confirm_to_customer && order?.id) {
+      openOrderConfirmation(this.dialog, { orderId: order.id, folio: order.folio, justCreated: true });
+    }
   }
 
   openCreateServiceModal(): void {

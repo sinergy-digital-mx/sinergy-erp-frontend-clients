@@ -1,5 +1,10 @@
 # UI — Ficha de cliente
 
+## 2026-12-23 — Productos del cliente y remisión
+
+- Pestaña Productos (`customer_products`): lo que el cliente suele pedir; se busca, se agrega y se quita.
+- Información Fiscal: interruptor «Trabaja con remisión» (`remissions`).
+
 ## 2026-12-06 — Header compacto en celular
 
 En celular (<768px) el header ocupaba media pantalla: barra «← Clientes» aparte, iniciales grandes y tres botones anchos. Ahora es una sola fila: regresar, iniciales de 36px, nombre con estado, un dato debajo y el lápiz de editar a la derecha. Abajo van chips chicos de Llamar / WhatsApp / Correo. En celular se ocultan el grupo y el RFC (están en la ficha). Tablet y escritorio quedan igual.

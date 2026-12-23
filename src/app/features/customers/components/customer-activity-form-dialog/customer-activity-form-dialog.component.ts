@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Check, LucideAngularModule, X } from 'lucide-angular';
-import { Subject, takeUntil } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, of, switchMap, takeUntil } from 'rxjs';
+import { CustomerService } from '../../../../core/services/customer.service';
 import { InputComponent } from '../../../../core/components/input/input.component';
 import {
   ActivityOutcome,
@@ -21,8 +22,32 @@ import {
 } from '../../utils/activity-label.util';
 
 export interface CustomerActivityFormDialogData {
-  customerId: number;
+  /** null = nota sin cliente (solo desde CRM). */
+  customerId: number | null;
   activity?: CustomerActivity | null;
+  /** Desde CRM se puede elegir o quitar el cliente y se guarda con su propio servicio. */
+  crm?: {
+    customerName?: string | null;
+    save: (
+      payload: Partial<CreateActivityRequest> & { customer_id?: number | null },
+      activityId?: string,
+    ) => Observable<unknown>;
+  };
+}
+
+interface CustomerOption {
+  id: number;
+  name: string;
+  detail: string;
+}
+
+function customerOptions(response: any): CustomerOption[] {
+  const rows: any[] = Array.isArray(response) ? response : response?.data ?? response?.customers ?? [];
+  return rows.map((row) => {
+    const person = [row.name, row.lastname].filter(Boolean).join(' ').trim();
+    const company = String(row.company_name ?? '').trim();
+    return { id: Number(row.id), name: company || person || `#${row.id}`, detail: company && person !== company ? person : '' };
+  });
 }
 
 @Component({
@@ -52,13 +77,38 @@ export class CustomerActivityFormDialogComponent implements OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
+  // ---------- Cliente opcional (solo CRM) ----------
+  readonly customer = signal<CustomerOption | null>(null);
+  readonly customerTerm = signal('');
+  readonly customerOptions = signal<CustomerOption[]>([]);
+  readonly customerSearched = signal(false);
+  private readonly customerTerm$ = new Subject<string>();
+
   constructor(
     private fb: FormBuilder,
     private activityService: CustomerActivityService,
+    private customerService: CustomerService,
     private dialogRef: MatDialogRef<CustomerActivityFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: CustomerActivityFormDialogData
   ) {
     this.isEdit = !!data.activity;
+    if (data.crm && data.customerId) {
+      this.customer.set({ id: data.customerId, name: data.crm.customerName || 'Cliente', detail: '' });
+    }
+    this.customerTerm$
+      .pipe(
+        debounceTime(300),
+        switchMap((term) =>
+          term.length < 2
+            ? of(null)
+            : this.customerService.getCustomers({ search: term, limit: 12 }).pipe(catchError(() => of({ data: [] }))),
+        ),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((response) => {
+        this.customerOptions.set(response ? customerOptions(response) : []);
+        this.customerSearched.set(!!response);
+      });
     this.form = this.fb.group({
       type: [ActivityType.NOTE, Validators.required],
       title: ['', Validators.required],
@@ -78,6 +128,19 @@ export class CustomerActivityFormDialogComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  searchCustomer(term: string): void {
+    this.customerTerm.set(term);
+    this.customerSearched.set(false);
+    this.customerTerm$.next(term.trim());
+  }
+
+  pickCustomer(option: CustomerOption | null): void {
+    this.customer.set(option);
+    this.customerTerm.set('');
+    this.customerOptions.set([]);
+    this.customerSearched.set(false);
   }
 
   getTypeLabel = getActivityTypeLabel;
@@ -118,8 +181,7 @@ export class CustomerActivityFormDialogComponent implements OnDestroy {
     this.saving.set(true);
     this.submitError.set(null);
 
-    this.activityService
-      .updateActivity(this.data.customerId, activity.id, { status: ActivityStatus.COMPLETED })
+    this.persist({ status: ActivityStatus.COMPLETED }, activity.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (result) => {
@@ -143,18 +205,9 @@ export class CustomerActivityFormDialogComponent implements OnDestroy {
     this.submitError.set(null);
 
     const payload = this.buildPayload();
-    const request$ = this.isEdit
-      ? this.activityService.updateActivity(
-          this.data.customerId,
-          this.data.activity!.id,
-          payload as UpdateActivityRequest
-        )
-      : this.activityService.createActivity(
-          this.data.customerId,
-          payload as CreateActivityRequest
-        );
+    const request = this.data.crm ? { ...payload, customer_id: this.customer()?.id ?? null } : payload;
 
-    request$.pipe(takeUntil(this.destroy$)).subscribe({
+    this.persist(request, this.data.activity?.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: (result) => {
         this.saving.set(false);
         this.dialogRef.close(result);
@@ -164,6 +217,17 @@ export class CustomerActivityFormDialogComponent implements OnDestroy {
         this.submitError.set(error?.message || 'No se pudo guardar la actividad');
       },
     });
+  }
+
+  private persist(
+    payload: Partial<CreateActivityRequest> & { customer_id?: number | null },
+    activityId?: string,
+  ): Observable<unknown> {
+    if (this.data.crm) return this.data.crm.save(payload, activityId);
+    const customerId = this.data.customerId!;
+    return activityId
+      ? this.activityService.updateActivity(customerId, activityId, payload as UpdateActivityRequest)
+      : this.activityService.createActivity(customerId, payload as CreateActivityRequest);
   }
 
   private patchActivity(activity: CustomerActivity): void {

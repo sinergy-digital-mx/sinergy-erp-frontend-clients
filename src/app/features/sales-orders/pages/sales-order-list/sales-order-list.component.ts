@@ -25,6 +25,8 @@ import {
   SalesOrder,
   SalesOrderCollectionChannel,
   SalesOrderFilters,
+  SalesOrderFocus,
+  SalesOrderOperationStats,
   SalesOrderInvoiceShortcut,
   SalesOrderListStats,
   SalesOrderSaleScope,
@@ -73,9 +75,11 @@ import { salesOrderListPaymentMetaLabel } from '../../utils/sales-order-collecti
 import { getInvoiceStatusLabel } from '../../utils/cfdi-xml-builder.util';
 import { missingForMinimum } from '../../models/sales-order-creation-settings.model';
 import { SalesOrderDraftService } from '../../services/sales-order-draft.service';
+import { ViewColorsService } from '../../services/view-colors.service';
+import { ViewColorsDialogComponent, ViewColorsDialogData } from '../../components/view-colors-dialog/view-colors-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
-import { ChartLine, ChevronRight, Download, LucideAngularModule, Plus, RefreshCw, SlidersHorizontal, X } from 'lucide-angular';
+import { ArrowLeftRight, ChartLine, ChevronRight, Download, LucideAngularModule, Palette, Plus, RefreshCw, SlidersHorizontal, X } from 'lucide-angular';
 
 type LpTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
 type StatKey = 'open' | 'delivered' | 'paid' | 'pending' | 'cancelled' | 'delivered_unpaid';
@@ -91,6 +95,15 @@ interface CustomerFilterOption {
 const OUTER_FILTER_KEYS = ['status', 'payment', 'date', 'credit'];
 
 /** Filtros que viven en la página (la URL solo guarda búsqueda, cliente, razón social y sucursal). */
+type InvoicedFilter = '' | 'yes' | 'no' | 'remission' | 'remission-invoiced';
+
+const INVOICED_LABELS: Record<Exclude<InvoicedFilter, ''>, string> = {
+  yes: 'Con factura',
+  no: 'Sin factura',
+  remission: 'Remisiones sin factura',
+  'remission-invoiced': 'Remisiones facturadas',
+};
+
 interface ListFilterState {
   search: string;
   customer: CustomerFilterOption | null;
@@ -101,12 +114,18 @@ interface ListFilterState {
   scope: string;
   channel: string;
   credit: boolean;
-  /** '' | 'yes' (con factura vigente) | 'no' */
-  invoiced: '' | 'yes' | 'no';
+  /** Con o sin factura vigente; `remission`: remisiones aún sin factura; `remission-invoiced`: ya facturadas. */
+  invoiced: InvoicedFilter;
+  /** '' | 'yes' (con IA) | 'no' (a mano) */
+  ai: '' | 'yes' | 'no';
+  /** Tarjeta de operación elegida. */
+  focus: SalesOrderFocus | '';
   dateRange: DateRange;
   dateFrom: string;
   dateTo: string;
 }
+
+const COLOR_STATUSES = ['Creada', 'Reservada', 'En Selección', 'Lista para envío', 'En camión', 'Surtida', 'Entregada', 'Entregada parcial', 'No entregada', 'Cancelada'];
 
 const EMPTY_FILTERS: ListFilterState = {
   search: '',
@@ -119,10 +138,23 @@ const EMPTY_FILTERS: ListFilterState = {
   channel: '',
   credit: false,
   invoiced: '',
+  ai: '',
+  focus: '',
   dateRange: '',
   dateFrom: '',
   dateTo: '',
 };
+
+const STRIP_KEY = 'so-list-strip';
+
+const OPERATION_CARDS: { key: SalesOrderFocus; label: string; meta: string; hint: string; late?: boolean }[] = [
+  { key: 'today', label: 'Para hoy', meta: 'Se entregan hoy', hint: 'Entrega de hoy, sin terminar' },
+  { key: 'late', label: 'Atrasadas', meta: 'Pasó su fecha', hint: 'Su fecha de entrega ya pasó y siguen sin terminar', late: true },
+  { key: 'missing', label: 'Faltantes', meta: 'Esperan inventario', hint: 'Creadas: todavía no se aparta todo lo que piden', late: true },
+  { key: 'to_supply', label: 'Por surtir', meta: 'Completas, sin armar', hint: 'Reservadas: tienen todo y falta armarlas' },
+  { key: 'in_desk', label: 'En Mesa', meta: 'Se están armando', hint: 'En selección en Mesa de Control' },
+  { key: 'ready', label: 'Listas y en camino', meta: 'Falta entregar', hint: 'Listas para envío o ya en el camión' },
+];
 
 @Component({
   selector: 'app-sales-order-list',
@@ -181,6 +213,32 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
 
   readonly canViewStats = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats));
 
+  /** Tarjetas de operación: permiso aparte; con los dos se alterna entre ellas y las de ventas. */
+  readonly canViewOperation = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewOperationStats));
+  private readonly preferSales = signal(localStorage.getItem(STRIP_KEY) === 'sales');
+  readonly strip = computed<'sales' | 'operation' | null>(() => {
+    if (this.canViewOperation() && !(this.canViewStats() && this.preferSales())) return 'operation';
+    return this.canViewStats() ? 'sales' : null;
+  });
+  private readonly operationStats = signal<SalesOrderOperationStats | null>(null);
+  readonly operationItems = computed((): StatStripItem[] => {
+    const stats = this.operationStats();
+    return stats
+      ? OPERATION_CARDS.map((card) => ({
+          key: card.key,
+          label: card.label,
+          count: stats[card.key],
+          meta: card.meta,
+          hint: card.hint,
+          tone: stats[card.key] && card.late ? 'late' : 'default',
+        }))
+      : [];
+  });
+
+  private readonly colors = inject(ViewColorsService);
+
+  readonly SwapIcon = ArrowLeftRight;
+  readonly PaletteIcon = Palette;
   readonly Math = Math;
   readonly ChevronRight = ChevronRight;
   readonly DownloadIcon = Download;
@@ -288,6 +346,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   /** Celda activa de la tira según los filtros de estado/pago. */
   readonly activeStat = computed<string | null>(() => {
     const f = this.filters();
+    if (this.strip() === 'operation') return f.focus || '__custom__';
     if (f.payment === 'Pagado' && !f.status) return 'paid';
     if (f.payment === 'Pendiente' && !f.status) return 'pending';
     if (!f.status && !f.payment) return null;
@@ -389,7 +448,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (f.scope) chips.push({ key: 'scope', label: `Tipo: ${this.optionLabel(this.saleScopeOptions, f.scope)}` });
     if (f.channel) chips.push({ key: 'channel', label: `Cobro: ${this.optionLabel(this.collectionChannelOptions, f.channel)}` });
     if (f.credit) chips.push({ key: 'credit', label: 'Solo crédito' });
-    if (f.invoiced) chips.push({ key: 'invoiced', label: f.invoiced === 'yes' ? 'Con factura' : 'Sin factura' });
+    if (f.invoiced) chips.push({ key: 'invoiced', label: INVOICED_LABELS[f.invoiced] });
+    if (f.ai) chips.push({ key: 'ai', label: f.ai === 'yes' ? 'Creadas con IA' : 'Capturadas a mano' });
+    if (f.focus) chips.push({ key: 'focus', label: OPERATION_CARDS.find((card) => card.key === f.focus)?.label ?? f.focus });
     if (f.dateRange || f.dateFrom || f.dateTo) chips.push({ key: 'date', label: `Fecha: ${this.dateChipLabel(f)}` });
     return chips;
   });
@@ -461,7 +522,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     this.salesOrderService
       .getCreationSettings()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.fitColumns());
+      .subscribe(() => {
+        this.fitColumns();
+        if (this.rules().row_colors) {
+          this.colors.load('sales-order-list').pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+        }
+      });
     // Orden creada desde el aviso «sin terminar».
     this.drafts.created$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadOrders());
     this.loadOrders();
@@ -486,6 +552,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       const changed = known && allowed !== this.canViewStats();
       known = true;
       this.canViewStats.set(allowed);
+      const operation = this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewOperationStats);
+      if (operation && !this.canViewOperation()) {
+        this.canViewOperation.set(true);
+        this.loadOperationStats();
+      }
+      this.canViewOperation.set(operation);
       if (!allowed) {
         this.trendOpen.set(false);
         this.trend.set(null);
@@ -559,6 +631,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   // ---------- Datos ----------------------------------------------------------
 
   loadOrders(): void {
+    this.loadOperationStats();
     const seq = ++this.loadSeq;
     const requested = this.paginationState();
     this.loadingState.set(true);
@@ -610,6 +683,72 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
         this.table_config.update(c => ({ ...c, loading: false }));
       }
     });
+  }
+
+  private operationSeq = 0;
+
+  private loadOperationStats(): void {
+    if (!this.canViewOperation()) return;
+    const seq = ++this.operationSeq;
+    this.salesOrderService.getOperationStats(this.filtersState()).subscribe({
+      next: (stats) => {
+        if (seq === this.operationSeq) this.operationStats.set(stats);
+      },
+      error: () => undefined,
+    });
+  }
+
+  /** Alterna entre las tarjetas de operación y las de ventas; se recuerda en este equipo. */
+  swapStrip(): void {
+    const sales = this.strip() === 'operation';
+    this.preferSales.set(sales);
+    localStorage.setItem(STRIP_KEY, sales ? 'sales' : 'operation');
+  }
+
+  applyFocus(key: string | null): void {
+    const focus = (key ?? '') as SalesOrderFocus | '';
+    this.patchFilters({ focus: this.filters().focus === focus ? '' : focus, status: '' });
+  }
+
+  openColors(): void {
+    const labels: Record<string, string> = { sale_scope: 'Tipo', created_at: 'Fecha' };
+    const data: ViewColorsDialogData = {
+      view: 'sales-order-list',
+      title: 'Colores de la lista',
+      columns: (this.table_config().columns ?? [])
+        .filter((column) => column.name)
+        .map((column) => ({ key: String(column.prop), label: labels[String(column.prop)] ?? String(column.name) })),
+      groups: [
+        { column: 'status', label: 'Estado', values: COLOR_STATUSES },
+        { column: 'payment_status', label: 'Pago', values: ['Pendiente', 'Pagado'] },
+        { column: 'invoice', label: 'Factura', values: ['Con factura', 'Sin factura'] },
+        ...(this.rules().min_order_amount
+          ? [{ column: 'requested_total', label: 'Total', values: ['Bajo mínimo'] }]
+          : []),
+        ...(this.rules().list_ai ? [{ column: 'folio', label: 'Origen', values: ['Con IA'] }] : []),
+      ],
+    };
+    this.dialog.open(ViewColorsDialogComponent, { width: '520px', maxWidth: '95vw', autoFocus: false, data });
+  }
+
+  /** Fondo elegido por el usuario para una celda (null = sin color). */
+  cellColor(order: SalesOrder, column: string): string | null {
+    return this.rules().row_colors ? this.colors.cell('sales-order-list', column, this.colorValues(order)) : null;
+  }
+
+  /** En tarjetas: color de toda la fila, o el de su estado. */
+  cardColor(order: SalesOrder): string | null {
+    return this.rules().row_colors ? this.colors.row('sales-order-list', this.colorValues(order)) : null;
+  }
+
+  private colorValues(order: SalesOrder): Record<string, string> {
+    return {
+      status: this.getOrderStatus(order),
+      payment_status: String(order.payment_status ?? ''),
+      invoice: this.orderInvoice(order) ? 'Con factura' : 'Sin factura',
+      requested_total: this.belowMinimum(order) > 0 ? 'Bajo mínimo' : '',
+      folio: order.created_with_ai ? 'Con IA' : '',
+    };
   }
 
   refresh(): void {
@@ -687,7 +826,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   onStatusChange(value: string): void {
-    this.patchFilters({ status: value });
+    this.patchFilters({ status: value, focus: '' });
   }
 
   onPaymentChange(value: string): void {
@@ -703,7 +842,11 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   onInvoicedChange(value: string): void {
-    this.patchFilters({ invoiced: value === 'yes' || value === 'no' ? value : '' });
+    this.patchFilters({ invoiced: value in INVOICED_LABELS ? (value as InvoicedFilter) : '' });
+  }
+
+  onAiChange(value: string): void {
+    this.patchFilters({ ai: value === 'yes' || value === 'no' ? value : '' });
   }
 
   toggleCredit(): void {
@@ -792,6 +935,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       case 'invoiced':
         this.patchFilters({ invoiced: '' });
         break;
+      case 'ai':
+        this.patchFilters({ ai: '' });
+        break;
+      case 'focus':
+        this.patchFilters({ focus: '' });
+        break;
       case 'date':
         this.patchFilters({ dateRange: '', dateFrom: '', dateTo: '' });
         break;
@@ -852,7 +1001,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (state.fiscalId) filters.fiscal_configuration_id = state.fiscalId;
     if (state.branchId) filters.billing_branch_id = state.branchId;
     if (state.credit) filters.is_credit = true;
-    if (state.invoiced) filters.invoiced = state.invoiced === 'yes';
+    if (state.ai) filters.with_ai = state.ai === 'yes';
+    if (state.focus) filters.focus = state.focus;
+    if (state.invoiced) filters.invoiced = state.invoiced === 'yes' || state.invoiced === 'remission-invoiced';
+    if (state.invoiced.startsWith('remission')) filters.remission = true;
     if (state.scope === 'inventory' || state.scope === 'services' || state.scope === 'combined') {
       filters.sale_scope = state.scope;
     }

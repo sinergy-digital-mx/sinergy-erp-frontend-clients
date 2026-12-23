@@ -1,0 +1,94 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-view-colors-dialog', 520px);
+
+.vcd-tabs {
+  display: inline-flex;
+  margin-bottom: 8px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f3f4f6;
+
+  button {
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #4b5563;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .is-on {
+    background: #fff;
+    color: #111827;
+  }
+}
+
+.vcd-group {
+  margin: 12px 0 2px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vcd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 36px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.vcd-row__label {
+  flex: 1 1 auto;
+  color: #111827;
+  font-size: 13px;
+}
+
+.vcd-row__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4b5563;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.vcd-swatches {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.vcd-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid transparent;
+  cursor: pointer;
+
+  &.is-on {
+    outline: 2px solid #111827;
+  }
+}
+
+.vcd-swatch--none {
+  outline-color: #d1d5db;
+  background: linear-gradient(135deg, #fff 45%, #9ca3af 45% 55%, #fff 55%);
+}
+
+@media (max-width: 640px) {
+  .vcd-row {
+    padding: 6px 0;
+  }
+
+  .vcd-swatch {
+    width: 26px;
+    height: 26px;
+  }
+}
