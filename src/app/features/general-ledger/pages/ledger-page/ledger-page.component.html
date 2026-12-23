@@ -2,7 +2,7 @@
   <app-page-header title="Contabilidad">
     <nav pageTabs class="list-tabs" aria-label="Secciones de Contabilidad">
       @for (tab of tabs; track tab.path) {
-        <a [routerLink]="tab.path" routerLinkActive="is-on">{{ tab.label }}</a>
+        <a #link [routerLink]="tab.path" routerLinkActive="is-on" (isActiveChange)="$event && link.scrollIntoView({ block: 'nearest', inline: 'center' })">{{ tab.label }}</a>
       }
     </nav>
     @if (context.fiscals().length > 1) {

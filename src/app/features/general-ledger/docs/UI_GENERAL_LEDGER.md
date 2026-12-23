@@ -2,6 +2,14 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-23 — Balance general, balanza, IVA y auxiliar
+
+- **Balance general** (`pages/balance-sheet`): activo a la izquierda, pasivo y capital a la derecha, al cierre del mes. La utilidad del año ya entra en el capital.
+- **Balanza** (`pages/trial-balance`): saldo inicial, cargos, abonos y saldo final. Del mes o desde enero. Avisa si no cuadra.
+- **IVA** (`pages/vat`): cobrado menos pagado por mes, a cargo o a favor.
+- Un clic en cualquier cuenta abre su auxiliar (`account-movements-dialog`), que ahora muestra saldo inicial, final y de cada movimiento.
+- `report-period` comparte el mes e «Incluir borradores» entre las pestañas. «Catálogo de cuentas» pasa a llamarse «Cuentas» en la pestaña.
+
 ## 2026-12-23 — Pantalla inicial en lenguaje claro
 
 - Preguntas y opciones sin términos contables, con lo recomendado ya elegido. El costo se recomienda según el régimen (`recommendedCost`): «Cuando la vendes» en Régimen General; «Cuando la compras» en 612, 621 y 626.

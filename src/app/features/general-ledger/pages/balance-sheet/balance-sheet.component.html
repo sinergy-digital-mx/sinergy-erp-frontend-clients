@@ -1,0 +1,40 @@
+<app-stat-strip [items]="stats()" [loading]="!sheet()" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-report-period [draftCount]="sheet()?.drafts ?? 0">
+        <button type="button" class="lp-chip-toggle" [class.is-on]="showDetail()" [attr.aria-pressed]="showDetail()" (click)="showDetail.set(!showDetail())">Ver subcuentas</button>
+      </app-report-period>
+    </div>
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [disabled]="exporting() || !sheet()?.groups?.length" (click)="excel()">{{ exporting() ? 'Descargando…' : 'Excel' }}</button>
+    </div>
+  </div>
+
+  @if (!sheet()) {
+    @if (loading()) { <div class="lg-empty"><app-spinner /></div> }
+  } @else if (!sheet()!.groups.length) {
+    <div class="lg-empty">
+      <strong>No hay saldos al cierre de este mes</strong>
+      <span>El balance se llena con las pólizas contabilizadas.</span>
+    </div>
+  } @else {
+    <div class="sides" [class.is-loading]="loading()">
+      @for (side of sides(); track side.total) {
+        <section class="side">
+          @for (group of side.groups; track group.key) {
+            <h3><span>{{ group.label }}</span><span>{{ formatAmount(group.total) }}</span></h3>
+            @for (line of group.lines; track line.account_id ?? line.name) {
+              <button type="button" class="line" [class.is-main]="line.level === 0" [disabled]="!line.account_id" [style.padding-left.px]="14 + line.level * 16" (click)="openAccount(line.account_id)">
+                <span>{{ line.name }}</span>
+                <span class="amount" [class.is-negative]="line.amount < 0">{{ formatAmount(line.amount) }}</span>
+              </button>
+            }
+          }
+          <p class="total"><span>{{ side.total }}</span><span>{{ formatAmount(side.amount) }}</span></p>
+        </section>
+      }
+    </div>
+  }
+</div>

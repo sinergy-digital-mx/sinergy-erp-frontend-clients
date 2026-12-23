@@ -18,7 +18,7 @@ export interface AccountMovementsData {
   drafts: boolean;
 }
 
-/** Movimientos de una cuenta y sus subcuentas en el periodo. Cada uno abre su póliza. */
+/** Auxiliar: movimientos de una cuenta y sus subcuentas, con su saldo. Cada uno abre su póliza. */
 @Component({
   selector: 'app-account-movements-dialog',
   imports: [LucideAngularModule, SpinnerComponent],
@@ -39,7 +39,7 @@ export class AccountMovementsDialogComponent {
   readonly period =
     this.data.fromMonth === this.data.toMonth
       ? `${monthName(this.data.fromMonth - 1)} ${this.data.year}`
-      : `Año ${this.data.year}`;
+      : `${monthName(this.data.fromMonth - 1)} a ${monthName(this.data.toMonth - 1)} ${this.data.year}`;
 
   constructor() {
     this.dialogRef.addPanelClass('acc-modal-panel');
@@ -57,10 +57,6 @@ export class AccountMovementsDialogComponent {
           this.close();
         },
       });
-  }
-
-  balance(result: AccountMovements): number {
-    return result.account.nature === 'debit' ? result.debit - result.credit : result.credit - result.debit;
   }
 
   /** Solo consulta: los cambios se hacen desde Pólizas. */

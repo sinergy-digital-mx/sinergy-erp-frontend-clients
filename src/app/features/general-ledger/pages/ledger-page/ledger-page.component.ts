@@ -19,7 +19,10 @@ export class LedgerPageComponent implements OnInit {
   readonly tabs = [
     { path: 'polizas', label: 'Pólizas' },
     { path: 'estado-de-resultados', label: 'Estado de resultados' },
-    { path: 'cuentas', label: 'Catálogo de cuentas' },
+    { path: 'balance-general', label: 'Balance general' },
+    { path: 'balanza', label: 'Balanza' },
+    { path: 'iva', label: 'IVA' },
+    { path: 'cuentas', label: 'Cuentas' },
     ...(this.context.canConfigure ? [{ path: 'configuracion', label: 'Configuración' }] : []),
   ];
 

@@ -27,6 +27,14 @@ export function formatWhole(value: number): string {
   return rounded < 0 ? `(${whole.format(-rounded)})` : whole.format(rounded);
 }
 
+const cents = new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Importe con centavos y sin símbolo, para reportes que deben cuadrar al centavo. */
+export function formatAmount(value: number): string {
+  if (!value) return '—';
+  return value < 0 ? `(${cents.format(-value)})` : cents.format(value);
+}
+
 export const formatDay = (date: string): string => formatDate(date, 'MMM d yy', 'en-US');
 export const monthName = (index: number): string => MONTHS[index];
 export const periodLabel = (period: string): string => `${MONTHS[Number(period.slice(5)) - 1]} ${period.slice(0, 4)}`;

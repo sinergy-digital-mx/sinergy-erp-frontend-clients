@@ -1,0 +1,87 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.code {
+  display: inline-block;
+  min-width: 96px;
+  color: ledger.$faint;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-table {
+  .is-group td {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  .closing {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  tfoot td {
+    position: sticky;
+    bottom: 0;
+    border-top: 1px solid ledger.$border;
+    background: #f1f5f9;
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+}
+
+.lg-table .is-negative,
+.cards .is-negative {
+  color: #e11d48;
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid ledger.$soft;
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.1rem 0.75rem;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 0;
+    background: transparent;
+    color: ledger.$body;
+    font: inherit;
+    font-size: 0.84rem;
+    text-align: left;
+  }
+
+  .is-group {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  small {
+    grid-column: 1 / -1;
+    color: ledger.$muted;
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+}
+
+.cards__amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

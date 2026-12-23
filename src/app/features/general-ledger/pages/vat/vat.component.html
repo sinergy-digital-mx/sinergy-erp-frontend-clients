@@ -1,0 +1,35 @@
+<app-stat-strip [items]="stats()" [loading]="!summary()" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-report-period [yearly]="true" [draftCount]="summary()?.drafts ?? 0" />
+    </div>
+  </div>
+
+  @if (summary(); as data) {
+    <div class="lg-table-wrap" [class.is-loading]="loading()">
+      <table class="lg-table">
+        <thead><tr><th>Mes</th><th class="is-num">Cobrado</th><th class="is-num">Pagado</th><th class="is-num">Diferencia</th><th class="result">Resultado</th></tr></thead>
+        <tbody>
+          @for (month of data.months; track month.period) {
+            <tr class="is-link" [class.is-selected]="$index === selected()" (click)="select(month.period)">
+              <td><button type="button" class="month" [attr.aria-pressed]="$index === selected()">{{ monthName($index) }}</button></td>
+              <td class="is-num">
+                @if (month.collected) { <button type="button" (click)="openAccount(data.accounts.collected, $index)">{{ formatAmount(month.collected) }}</button> } @else { — }
+              </td>
+              <td class="is-num">
+                @if (month.paid) { <button type="button" (click)="openAccount(data.accounts.paid, $index)">{{ formatAmount(month.paid) }}</button> } @else { — }
+              </td>
+              <td class="is-num difference">{{ formatAmount(month.difference) }}</td>
+              <td class="result">{{ month.difference > 0 ? 'A cargo' : month.difference < 0 ? 'A favor' : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Cuenta el IVA cuando se cobra o se paga, no cuando se factura. No resta saldos a favor de otros meses ni retenciones: el importe a declarar lo confirma tu contador.</p>
+  } @else if (loading()) {
+    <div class="lg-empty"><app-spinner /></div>
+  }
+</div>

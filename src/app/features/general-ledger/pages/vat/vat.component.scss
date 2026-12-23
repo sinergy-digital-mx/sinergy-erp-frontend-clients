@@ -1,0 +1,62 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.lg-table {
+  td button {
+    margin: -3px -6px;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:not(.month):hover {
+      background: #eff6ff;
+      color: ledger.$accent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #a5b4fc;
+    }
+  }
+
+  .difference {
+    color: ledger.$ink;
+    font-weight: 600;
+  }
+
+  .result {
+    width: 120px;
+  }
+
+  .is-selected td {
+    background: #eff6ff;
+    color: ledger.$ink;
+  }
+}
+
+.note {
+  max-width: 80ch;
+  margin: 0.75rem 0 0;
+  color: ledger.$muted;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .lg-table :is(th, td) {
+    padding: 10px 8px;
+  }
+
+  .lg-table .result {
+    display: none;
+  }
+}

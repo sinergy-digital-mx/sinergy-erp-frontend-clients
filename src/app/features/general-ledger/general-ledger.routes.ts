@@ -22,6 +22,21 @@ export const GENERAL_LEDGER_ROUTES: Routes = [
         data: { title: 'Estado de resultados' },
       },
       {
+        path: 'balance-general',
+        loadComponent: () => import('./pages/balance-sheet/balance-sheet.component').then((m) => m.BalanceSheetComponent),
+        data: { title: 'Balance general' },
+      },
+      {
+        path: 'balanza',
+        loadComponent: () => import('./pages/trial-balance/trial-balance.component').then((m) => m.TrialBalanceComponent),
+        data: { title: 'Balanza de comprobación' },
+      },
+      {
+        path: 'iva',
+        loadComponent: () => import('./pages/vat/vat.component').then((m) => m.VatComponent),
+        data: { title: 'IVA' },
+      },
+      {
         path: 'cuentas',
         loadComponent: () => import('./pages/accounts/accounts.component').then((m) => m.AccountsComponent),
         data: { title: 'Catálogo de cuentas' },

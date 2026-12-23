@@ -11,15 +11,16 @@
   <div class="acc-modal__body">
     @if (result(); as r) {
       <div class="acc-strip">
+        <div class="acc-strip__item"><span class="acc-strip__label">Saldo inicial</span><span class="acc-strip__value">{{ formatMoney(r.opening) }}</span></div>
         <div class="acc-strip__item"><span class="acc-strip__label">Cargos</span><span class="acc-strip__value">{{ formatMoney(r.debit) }}</span></div>
         <div class="acc-strip__item"><span class="acc-strip__label">Abonos</span><span class="acc-strip__value">{{ formatMoney(r.credit) }}</span></div>
-        <div class="acc-strip__item"><span class="acc-strip__label">Saldo del periodo</span><span class="acc-strip__value">{{ formatMoney(balance(r)) }}</span></div>
+        <div class="acc-strip__item"><span class="acc-strip__label">Saldo final</span><span class="acc-strip__value">{{ formatMoney(r.closing) }}</span></div>
       </div>
       @if (!r.data.length) {
         <p class="acc-modal__state">Sin movimientos en este periodo.</p>
       } @else {
         <table class="acc-table">
-          <thead><tr><th>Fecha</th><th>Póliza</th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargo</th><th class="is-num">Abono</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Póliza</th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargo</th><th class="is-num">Abono</th><th class="is-num">Saldo</th></tr></thead>
           <tbody>
             @for (row of r.data; track $index) {
               <tr>
@@ -29,6 +30,7 @@
                 <td data-label="Descripción">{{ row.description || row.concept }}</td>
                 <td data-label="Cargo" class="is-num">{{ row.debit ? formatMoney(row.debit) : '' }}</td>
                 <td data-label="Abono" class="is-num">{{ row.credit ? formatMoney(row.credit) : '' }}</td>
+                <td data-label="Saldo" class="is-num">{{ formatMoney(row.balance) }}</td>
               </tr>
             }
           </tbody>

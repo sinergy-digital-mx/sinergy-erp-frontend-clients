@@ -1,0 +1,12 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.step;
+
+:host {
+  display: contents;
+}
+
+.hint {
+  color: #b45309;
+  font-size: 0.75rem;
+}

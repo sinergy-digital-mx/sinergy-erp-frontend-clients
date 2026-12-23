@@ -4,6 +4,7 @@ import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   AccountMovements,
+  BalanceSheet,
   EntriesPage,
   EntriesQuery,
   EntryInput,
@@ -15,7 +16,10 @@ import {
   LedgerSettings,
   LedgerSettingsResponse,
   PendingSummary,
+  ReportQuery,
   RuleKey,
+  TrialBalance,
+  VatSummary,
 } from '../models/general-ledger.model';
 
 type Params = Record<string, string | number>;
@@ -110,6 +114,24 @@ export class GeneralLedgerService {
     return this.http.get<IncomeStatement>(`${this.api}/income-statement`, {
       params: { year, drafts: drafts ? '1' : '0', ...scope(fiscalId) },
     });
+  }
+
+  trialBalance(fiscalId: string, query: ReportQuery): Observable<TrialBalance> {
+    return this.http.get<TrialBalance>(`${this.api}/trial-balance`, { params: { ...query, ...scope(fiscalId) } });
+  }
+
+  balanceSheet(fiscalId: string, query: ReportQuery): Observable<BalanceSheet> {
+    return this.http.get<BalanceSheet>(`${this.api}/balance-sheet`, { params: { ...query, ...scope(fiscalId) } });
+  }
+
+  vat(fiscalId: string, year: number, drafts: boolean): Observable<VatSummary> {
+    return this.http.get<VatSummary>(`${this.api}/vat`, {
+      params: { year, drafts: drafts ? '1' : '0', ...scope(fiscalId) },
+    });
+  }
+
+  reportExcel(report: 'trial-balance' | 'balance-sheet', fiscalId: string, query: ReportQuery): Observable<void> {
+    return this.download(`${report}/export/excel`, { ...query, ...scope(fiscalId) });
   }
 
   entriesExcel(fiscalId: string, period: string, entryId?: string): Observable<void> {

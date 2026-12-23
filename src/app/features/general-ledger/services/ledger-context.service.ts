@@ -19,6 +19,8 @@ export class LedgerContextService {
   readonly fiscals = signal<LedgerFiscal[]>([]);
   readonly fiscalId = signal('');
   readonly period = signal(currentPeriod());
+  /** Los reportes suman también los borradores. */
+  readonly drafts = signal(false);
   readonly settings = signal<LedgerSettings | null>(null);
   readonly groupings = signal<Partial<Record<RuleKey, Grouping[]>>>({});
   readonly accounts = signal<LedgerAccount[]>([]);

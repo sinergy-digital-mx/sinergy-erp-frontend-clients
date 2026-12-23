@@ -1,0 +1,106 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+// Los dos totales quedan a la misma altura.
+.side {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid ledger.$border;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+h3,
+.total,
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+}
+
+h3 {
+  border-bottom: 1px solid ledger.$border;
+  color: ledger.$ink;
+  font-size: 0.84rem;
+  font-weight: 600;
+
+  &:not(:first-child) {
+    margin-top: 0.75rem;
+  }
+}
+
+.line {
+  width: 100%;
+  padding-block: 0.38rem;
+  border: 0;
+  background: transparent;
+  color: ledger.$muted;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &.is-main {
+    color: ledger.$body;
+    font-weight: 500;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:not(:disabled):hover {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+    outline-offset: -2px;
+  }
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.is-negative {
+  color: #e11d48;
+}
+
+.total {
+  margin-top: auto;
+  border-top: 1px solid ledger.$border;
+  border-radius: 0 0 10px 10px;
+  background: #f1f5f9;
+  color: ledger.$ink;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+
+  .line {
+    min-height: 40px;
+    align-items: center;
+  }
+}

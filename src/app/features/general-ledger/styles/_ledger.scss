@@ -9,43 +9,7 @@ $muted: #64748b;
 $faint: #94a3b8;
 $accent: #2563eb;
 
-@mixin tab {
-  :host {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-  }
-
-  .list-body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .lg-side {
-    display: flex;
-    flex-shrink: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  .lg-select {
-    width: auto;
-    min-width: 130px;
-  }
-
-  .lg-select select {
-    width: 100%;
-    padding: 0 1.6rem 0 0.55rem !important;
-    border: 1px solid $border !important;
-    background-color: #fff;
-    color: $body;
-  }
-
+@mixin step {
   // Mes o año con flechas.
   .lg-step {
     display: inline-flex;
@@ -85,6 +49,64 @@ $accent: #2563eb;
     }
   }
 
+  @media (max-width: 1023px) {
+    .lg-step {
+      height: 34px;
+
+      button {
+        width: 34px;
+        height: 32px;
+      }
+    }
+  }
+
+  @media (max-width: 720px) {
+    .lg-step {
+      flex: 1 1 100%;
+      justify-content: space-between;
+    }
+  }
+}
+
+@mixin tab {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .list-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .lg-side {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .lg-select {
+    width: auto;
+    min-width: 130px;
+  }
+
+  .lg-select select {
+    width: 100%;
+    padding: 0 1.6rem 0 0.55rem !important;
+    border: 1px solid $border !important;
+    background-color: #fff;
+    color: $body;
+  }
+
+  @include step;
+
   .lg-empty {
     display: flex;
     flex-direction: column;
@@ -110,15 +132,6 @@ $accent: #2563eb;
   }
 
   @media (max-width: 1023px) {
-    .lg-step {
-      height: 34px;
-
-      button {
-        width: 34px;
-        height: 32px;
-      }
-    }
-
     .lg-side .lp-btn {
       height: 34px;
     }
@@ -128,11 +141,6 @@ $accent: #2563eb;
   @media (max-width: 720px) {
     .list-filters {
       flex-wrap: wrap;
-    }
-
-    .lg-step {
-      flex: 1 1 100%;
-      justify-content: space-between;
     }
 
     .list-filters__fields .lp-search {

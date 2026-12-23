@@ -31,7 +31,7 @@ export class IncomeStatementComponent {
   readonly sum = sum;
 
   readonly year = signal(Number(this.context.period().slice(0, 4)));
-  readonly drafts = signal(false);
+  readonly drafts = this.context.drafts;
   readonly showAccounts = signal(true);
   /** Mes de la vista de celular; null = todo el año. */
   readonly month = signal<number | null>(null);

@@ -1,0 +1,58 @@
+<app-stat-strip [items]="stats()" [loading]="!trial()" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-report-period [draftCount]="trial()?.drafts ?? 0">
+        <button type="button" class="lp-chip-toggle" [class.is-on]="fromJanuary()" [attr.aria-pressed]="fromJanuary()" (click)="fromJanuary.set(!fromJanuary())">Desde enero</button>
+        <button type="button" class="lp-chip-toggle" [class.is-on]="showDetail()" [attr.aria-pressed]="showDetail()" (click)="showDetail.set(!showDetail())">Ver subcuentas</button>
+      </app-report-period>
+    </div>
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [disabled]="exporting() || !rows().length" (click)="excel()">{{ exporting() ? 'Descargando…' : 'Excel' }}</button>
+    </div>
+  </div>
+
+  @if (!trial()) {
+    @if (loading()) { <div class="lg-empty"><app-spinner /></div> }
+  } @else if (!rows().length) {
+    <div class="lg-empty">
+      <strong>No hay saldos en este mes</strong>
+      <span>La balanza se llena con las pólizas contabilizadas.</span>
+    </div>
+  } @else {
+    <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+      <table class="lg-table">
+        <thead>
+          <tr><th>Cuenta</th><th class="is-num">Saldo inicial</th><th class="is-num">Cargos</th><th class="is-num">Abonos</th><th class="is-num">Saldo final</th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.account_id) {
+            <tr [class.is-link]="row.account_id" [class.is-group]="row.level === 0" [attr.tabindex]="row.account_id ? 0 : null" (click)="openAccount(row.account_id)" (keydown.enter)="openAccount(row.account_id)">
+              <td [style.padding-left.px]="12 + row.level * 20"><span class="code">{{ row.code }}</span>{{ row.name }}</td>
+              <td class="is-num" [class.is-negative]="row.opening < 0">{{ formatAmount(row.opening) }}</td>
+              <td class="is-num">{{ formatAmount(row.debit) }}</td>
+              <td class="is-num">{{ formatAmount(row.credit) }}</td>
+              <td class="is-num closing" [class.is-negative]="row.closing < 0">{{ formatAmount(row.closing) }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><td>Sumas iguales</td><td></td><td class="is-num">{{ formatAmount(trial()!.debit) }}</td><td class="is-num">{{ formatAmount(trial()!.credit) }}</td><td></td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <ul class="cards lp-mobile-only" [class.is-loading]="loading()">
+      @for (row of rows(); track row.account_id) {
+        <li>
+          <button type="button" [class.is-group]="row.level === 0" [disabled]="!row.account_id" [style.padding-left.px]="12 + row.level * 12" (click)="openAccount(row.account_id)">
+            <span class="cards__name">{{ row.name }}</span>
+            <span class="cards__amount" [class.is-negative]="row.closing < 0">{{ formatAmount(row.closing) }}</span>
+            <small>{{ row.code }}@if (row.code) { · }Cargos {{ formatAmount(row.debit) }} · Abonos {{ formatAmount(row.credit) }}</small>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

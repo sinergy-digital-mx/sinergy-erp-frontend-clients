@@ -218,12 +218,72 @@ export interface AccountMovement {
   description: string | null;
   debit: number;
   credit: number;
+  /** Saldo de la cuenta después del movimiento. */
+  balance: number;
 }
 
 export interface AccountMovements {
   account: { id: string; code: string; name: string; nature: 'debit' | 'credit' };
   total: number;
+  opening: number;
   debit: number;
   credit: number;
+  closing: number;
   data: AccountMovement[];
+}
+
+export type ReportQuery = {
+  year: number;
+  from_month: number;
+  to_month: number;
+  /** '1' = suma también los borradores. */
+  drafts: string;
+};
+
+export interface TrialBalanceRow {
+  /** null = renglón calculado, sin cuenta en el catálogo. */
+  account_id: string | null;
+  code: string;
+  name: string;
+  type: AccountType;
+  nature: 'debit' | 'credit';
+  level: number;
+  has_children: boolean;
+  opening: number;
+  debit: number;
+  credit: number;
+  closing: number;
+}
+
+export interface TrialBalance {
+  rows: TrialBalanceRow[];
+  debit: number;
+  credit: number;
+  debit_balance: number;
+  credit_balance: number;
+  /** Borradores hasta ese mes. */
+  drafts: number;
+}
+
+export interface BalanceSheetGroup {
+  key: string;
+  label: string;
+  total: number;
+  lines: Array<{ account_id: string | null; code: string; name: string; level: number; amount: number }>;
+}
+
+export interface BalanceSheet {
+  assets: number;
+  liabilities: number;
+  equity: number;
+  groups: BalanceSheetGroup[];
+  drafts: number;
+}
+
+export interface VatSummary {
+  year: number;
+  /** Diferencia positiva = a cargo; negativa = a favor. */
+  months: Array<{ period: string; collected: number; paid: number; difference: number }>;
+  accounts: { collected: string; paid: string };
+  drafts: number;
 }
