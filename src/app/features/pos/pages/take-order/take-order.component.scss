@@ -3261,7 +3261,7 @@
   text-align: left;
   cursor: pointer;
 
-  &:hover:not(:disabled):not(.pos-product-row--active) {
+  &:hover:not(.pos-product-row--locked):not(.pos-product-row--active) {
     background: #f8fafc;
   }
 

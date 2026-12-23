@@ -479,10 +479,10 @@
                 class="pos-no-stock-toggle"
                 [class.pos-no-stock-toggle--on]="allowWithoutInventory()"
                 [attr.aria-pressed]="allowWithoutInventory()"
-                title="Mostrar y agregar productos sin inventario. Esos renglones solo se pueden cotizar."
+                title="Permite agregar productos sin inventario. Esos renglones solo se pueden cotizar."
                 [disabled]="catalogIsReadOnly()"
                 (click)="toggleAllowWithoutInventory()">
-                Sin inventario
+                Agregar sin inventario
               </button>
               }
             </div>
@@ -672,7 +672,7 @@
               class="pos-product-row"
               [class.pos-product-row--active]="markedCatalogIndex() === i"
               [class.pos-product-row--locked]="!canAddToCart(product)"
-              [disabled]="!canAddToCart(product)"
+              [attr.aria-disabled]="!canAddToCart(product) || null"
               [attr.data-catalog-index]="i"
               [attr.aria-selected]="markedCatalogIndex() === i"
               [attr.title]="getDisabledTooltip(product) || null"

@@ -309,7 +309,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly formatStock = formatInventoryNumber;
   catalogWarehouseId = signal('');
   catalogFiltersOpen = signal(false);
-  /** Muestra también lo que nunca ha tenido inventario y deja agregarlo en 0. Esos renglones solo se cotizan. */
+  /** Permite agregar productos con existencia 0. Esos renglones solo se cotizan. No cambia lo que muestra la búsqueda. */
   allowWithoutInventory = signal(false);
   readonly catalogFiltersCount = computed(
     () => (this.catalogWarehouseId() ? 1 : 0) + (this.allowWithoutInventory() ? 1 : 0),
@@ -990,6 +990,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       if (!this.canAddToCart(product)) {
+        event.preventDefault();
+        this.notifyBlockedProduct(product);
         return;
       }
       event.preventDefault();
@@ -1073,9 +1075,16 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       this.catalogActiveIndex.set(index);
     }
     if (!this.canAddToCart(product)) {
+      this.notifyBlockedProduct(product);
       return;
     }
     this.addProductToCart(product);
+  }
+
+  /** Dice por qué no se agregó (en touch no hay tooltip). */
+  private notifyBlockedProduct(product: any): void {
+    const reason = this.getDisabledTooltip(product);
+    if (reason) this.notifyInfo(reason);
   }
 
   private isTypingTarget(target: EventTarget | null): boolean {
@@ -2392,6 +2401,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       const picked = rows[this.catalogActiveIndex()] ?? rows[0];
       if (picked && this.canAddToCart(picked)) {
         this.addProductToCart(picked);
+      } else if (picked) {
+        this.notifyBlockedProduct(picked);
       }
     }
   }
@@ -4075,7 +4086,6 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   toggleAllowWithoutInventory(): void {
     this.allowWithoutInventory.update((on) => !on);
-    this.loadProducts(this.searchTerm());
   }
 
   canAddToCart(product: any): boolean {
@@ -4109,7 +4119,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return 'Producto sin precio configurado';
     }
     if (!this.canAddToCart(product)) {
-      return 'Sin inventario. Activa el botón para cotizarlo';
+      return 'Sin inventario. Para cotizarlo enciende Filtros › Agregar sin inventario';
     }
     return '';
   }
@@ -4182,9 +4192,6 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return 'No se pudo cargar el catálogo. Revisa la sucursal.';
     }
     if (this.searchTerm().trim()) {
-      if (!this.noInventory && !this.allowWithoutInventory() && !this.catalogIsReadOnly()) {
-        return 'No hay productos que coincidan con tu búsqueda. Para ver los que no tienen inventario, enciende Filtros › Sin inventario.';
-      }
       return 'No hay productos que coincidan con tu búsqueda.';
     }
     if (this.catalogWarehouseId()) {
@@ -4346,12 +4353,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.loadCategoriesOnce();
 
-    const includeUnstocked = this.allowWithoutInventory();
     this.loading.set(true);
     this.posService
       .getPosInventorySummary({
         search: search.trim() || undefined,
-        include_unstocked: includeUnstocked,
+        // Al buscar sale todo lo que coincide, aunque nunca haya tenido inventario aquí.
+        include_unstocked: Boolean(search.trim()),
         warehouse_id: this.catalogWarehouseId() || undefined,
         billing_branch_id: this.catalogBranchId() || undefined,
         category_id: (this.categoryChipsOn && !search.trim() && this.selectedCategoryId()) || undefined,
@@ -4359,7 +4366,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       .subscribe({
         next: (summary) => {
-          if ((search ?? '') !== this.searchTerm() || includeUnstocked !== this.allowWithoutInventory()) {
+          if ((search ?? '') !== this.searchTerm()) {
             return;
           }
           this.applyInventorySummaryMeta(summary);
@@ -4394,7 +4401,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loading.set(false);
         },
         error: (error) => {
-          if ((search ?? '') !== this.searchTerm() || includeUnstocked !== this.allowWithoutInventory()) {
+          if ((search ?? '') !== this.searchTerm()) {
             return;
           }
           const recovery = normalizePosInventorySummary(error?.error);

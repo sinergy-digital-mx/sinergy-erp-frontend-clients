@@ -2,6 +2,12 @@
 
 
 
+## 2026-12-23 — Buscar muestra todo; el filtro solo permite agregar
+- Reemplaza lo de abajo: con texto en el buscador salen siempre todos los productos que coinciden, aunque nunca hayan tenido inventario en la sucursal. Sin texto, el catálogo queda igual.
+- El filtro ahora se llama «Agregar sin inventario» y no cambia lo que se ve: solo deja agregar en 0, para cotizar. Los de flete se agregan sin encenderlo.
+- Al hacer clic (o Enter) en uno que no se puede agregar, un aviso dice por qué y dónde encender el filtro.
+- Orden: código exacto, después los que tienen existencia y al final los que están en 0.
+
 ## 2026-12-23 — «Sin inventario» también muestra lo que nunca ha tenido inventario
 - El filtro solo dejaba agregar en 0 lo que ya salía en la búsqueda; los productos sin ningún lote en la sucursal no aparecían (los Kober nuevos).
 - Encendido manda `include_unstocked=true` a `pos/summary`: salen como «Sin stock» y solo se cotizan. Apagado, el catálogo queda igual.
