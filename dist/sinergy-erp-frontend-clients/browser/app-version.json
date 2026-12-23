@@ -1,26 +1,20 @@
 {
-  "version": "0.0.500",
-  "buildId": "0.0.500-1798053913074",
-  "builtAt": "2026-12-23T19:25:13.074Z",
+  "version": "0.0.501",
+  "buildId": "0.0.501-1798054657325",
+  "builtAt": "2026-12-23T19:37:37.325Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Tickets: los montos ya no se cortan ni bajan de renglón en impresoras de 42 caracteres, y el ticket de retiro sale solo con el efectivo retirado, la nota y las firmas",
+      "scope": "frontend",
+      "message": "Pago mixto: al recibir dólares y pesos el cambio sale bien, sin importar cuál se capture primero. El total se ve siempre arriba mientras cobras.",
       "module": "pos-cash",
-      "moduleLabel": "POS Caja",
-      "requires": [
-        "codes"
-      ]
+      "moduleLabel": "POS Caja"
     },
     {
       "scope": "frontend",
-      "message": "POS: la vista de lista trae la «i» junto al nombre para abrir la configuración del producto sin agregarlo",
-      "module": "pos",
-      "moduleLabel": "POS Ventas",
-      "requires": [
-        "codes"
-      ]
+      "message": "Vista previa del ticket: los importes ya no se cortan al siguiente renglón.",
+      "module": "pos-cash",
+      "moduleLabel": "POS Caja"
     }
   ]
 }

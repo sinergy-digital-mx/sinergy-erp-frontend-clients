@@ -52,6 +52,10 @@ export interface PosCollectForm {
   mixedCashUsd: number;
   mixedReceivedMxn: number;
   mixedReceivedUsd: number;
+  /** Mixto: lo que el efectivo debe cubrir cuando el cajero ya fijó su parte o la de los otros pagos. */
+  mixedCashDue: number | null;
+  /** «Recibió MXN» lo puso el sistema: copia de «Aplica» o el resto de la orden. */
+  mixedReceivedFill: 'applied' | 'rest' | null;
   mixedTransferPayments: MixedTransferPayment[];
   mixedCardPayments: MixedCardPayment[];
   mixedCheckMxn: number;
@@ -144,6 +148,8 @@ export function defaultCollectForm(orderTotal: number, usdExchangeRate?: number)
     mixedCashUsd: 0,
     mixedReceivedMxn: 0,
     mixedReceivedUsd: 0,
+    mixedCashDue: null,
+    mixedReceivedFill: null,
     mixedTransferPayments: [],
     mixedCardPayments: [],
     mixedCheckMxn: 0,
@@ -343,7 +349,7 @@ export function validateCollectForm(form: PosCollectForm, orderTotal: number): s
     if (form.mixedUsesCash && form.mixedCashMxn <= 0 && form.mixedCashUsd <= 0) {
       return 'Ingresa el monto en efectivo';
     }
-    if (form.mixedUsesCash && form.mixedCashUsd > 0 && form.usdExchangeRate <= 0) {
+    if (form.mixedUsesCash && (form.mixedCashUsd > 0 || form.mixedReceivedUsd > 0) && form.usdExchangeRate <= 0) {
       return 'Ingresa tipo de cambio';
     }
     if (form.mixedUsesTransfer) {
@@ -708,7 +714,7 @@ function buildCollectPayloadBody(
       ? {
           amount_cash_mxn: roundMoney(form.mixedCashMxn),
           received_cash_mxn: roundMoney(form.mixedReceivedMxn),
-          ...(form.mixedCashUsd > 0
+          ...(form.mixedCashUsd > 0 || form.mixedReceivedUsd > 0
             ? {
                 amount_cash_usd: roundMoney(form.mixedCashUsd),
                 received_cash_usd: roundMoney(form.mixedReceivedUsd),
@@ -1013,8 +1019,10 @@ export function setMixedAmount(form: PosCollectForm, part: MixedPartId, amount: 
   if (part === 'cash') {
     const usdMxn = mixedCashUsdInMxn(next);
     next.mixedCashMxn = roundMoney(Math.max(0, value - usdMxn));
+    next.mixedCashDue = value;
     if (next.mixedReceivedMxn < next.mixedCashMxn) {
       next.mixedReceivedMxn = next.mixedCashMxn;
+      next.mixedReceivedFill = 'rest';
     }
     return next;
   }
@@ -1156,16 +1164,15 @@ export function applyMixedRemainderToLast(
   const target = mixedRemainderTarget(form);
   const filled =
     !target || editedPart === target ? form : fillMixedMethodWithRemainder(form, orderTotal, target);
-  return absorbMixedExcessInCash(filled, orderTotal, editedPart);
+  return fitCashToOtherPayments(filled, orderTotal, editedPart);
 }
 
 /**
- * Si al capturar tarjeta, transferencia o cheque la suma se pasa del total, el exceso
- * se descuenta de lo que aplica el efectivo. Lo recibido no cambia, así que la
- * diferencia sale como cambio (ej. tarjeta 350 + efectivo 20 en una orden de 360.03:
- * el efectivo aplica 10.03 y se entregan 9.97 de cambio).
+ * El cajero capturó tarjeta, transferencia o cheque: el efectivo cubre lo que falta de la orden.
+ * Si ya había recibido más, la diferencia sale como cambio (ej. tarjeta 350 + efectivo 20 en una
+ * orden de 360.03: el efectivo aplica 10.03 y se entregan 9.97 de cambio).
  */
-export function absorbMixedExcessInCash(
+function fitCashToOtherPayments(
   form: PosCollectForm,
   orderTotal: number,
   editedPart: MixedPartId | null,
@@ -1173,12 +1180,123 @@ export function absorbMixedExcessInCash(
   if (!form.mixedUsesCash || !editedPart || editedPart === 'cash') {
     return form;
   }
-  const excess = roundMoney(mixedAppliedTotal(form) - orderTotal);
-  const cashMxn = form.mixedCashMxn;
-  if (excess <= 0.009 || cashMxn <= 0) {
+  const parts = mixedSelectedParts(form);
+  const received = form.mixedReceivedMxn > 0 || form.mixedReceivedUsd > 0;
+  if (parts.length !== 2 && !received && mixedCashAppliedMxn(form) <= 0) {
     return form;
   }
-  return { ...form, mixedCashMxn: roundMoney(Math.max(0, cashMxn - excess)) };
+  const others = parts
+    .filter((part) => part !== 'cash')
+    .reduce((sum, part) => sum + mixedAmountOf(form, part), 0);
+  const due = roundMoney(Math.max(0, orderTotal - others));
+  const applied = mixedCashAppliedMxn(form);
+  const typedApplied =
+    applied > 0 && (form.mixedReceivedFill === 'applied' || (!form.mixedReceivedFill && !received));
+  if (typedApplied) {
+    // «Aplica» lo escribió el cajero: solo baja si los pagos se pasan del total.
+    return due < applied ? settleMixedCash(form, due) : form;
+  }
+  return settleMixedCash(received ? form : { ...form, mixedReceivedFill: 'rest' }, due);
+}
+
+/**
+ * Reparte lo que debe cubrir el efectivo entre los pesos y los dólares recibidos, igual que en el pago
+ * solo en efectivo: primero pesos, luego dólares. Lo que sobra es cambio; lo que falta queda en pesos.
+ */
+export function settleMixedCash(form: PosCollectForm, due: number): PosCollectForm {
+  const fillsRest = form.mixedReceivedFill === 'rest';
+  const split = splitCashPayment(
+    due,
+    fillsRest ? 0 : form.mixedReceivedMxn,
+    form.mixedReceivedUsd,
+    form.usdExchangeRate,
+  );
+  const usdMxn = split.amountCashUsd > 0 ? split.amountCashUsd * form.usdExchangeRate : 0;
+  const missing = split.covers ? 0 : Math.max(0, due - split.amountCashMxn - usdMxn);
+  const cashMxn = roundMoney(split.amountCashMxn + missing);
+  return {
+    ...form,
+    mixedCashDue: due,
+    mixedCashMxn: cashMxn,
+    mixedCashUsd: split.amountCashUsd,
+    mixedReceivedMxn: fillsRest ? cashMxn : form.mixedReceivedMxn,
+  };
+}
+
+/**
+ * Lo que entregó el cliente en una moneda. Si la parte en efectivo ya está fija, se reparte de nuevo
+ * entre pesos y dólares; si no, el efectivo cubre lo recibido y el último método toma el resto.
+ */
+export function setMixedCashReceived(
+  form: PosCollectForm,
+  orderTotal: number,
+  currency: 'MXN' | 'USD',
+  amount: number,
+): PosCollectForm {
+  const next: PosCollectForm = { ...form };
+  if (currency === 'MXN') {
+    next.mixedReceivedMxn = roundMoney(Math.max(0, amount));
+    next.mixedReceivedFill = null;
+  } else {
+    next.mixedReceivedUsd = roundMoney(Math.max(0, amount));
+    // Los pesos que puso el sistema no los entregó el cliente: se quitan al capturar los dólares.
+    if (next.mixedReceivedFill && next.mixedCashUsd <= 0 && next.mixedReceivedUsd > 0) {
+      next.mixedReceivedMxn = 0;
+      next.mixedReceivedFill = null;
+    }
+  }
+  if (next.mixedCashDue != null) {
+    return settleMixedCash(next, next.mixedCashDue);
+  }
+  const target = mixedRemainderTarget(next);
+  const others = mixedSelectedParts(next)
+    .filter((part) => part !== 'cash' && part !== target)
+    .reduce((sum, part) => sum + mixedAmountOf(next, part), 0);
+  const received = roundMoney(
+    next.mixedReceivedMxn + next.mixedReceivedUsd * (Number(next.usdExchangeRate) || 0),
+  );
+  const applied = Math.min(received, roundMoney(Math.max(0, orderTotal - others)));
+  const settled = { ...settleMixedCash(next, applied), mixedCashDue: null };
+  return target && target !== 'cash' ? fillMixedMethodWithRemainder(settled, orderTotal, target) : settled;
+}
+
+/** El cajero escribió «Aplica»: esa es la parte en efectivo; «Recibió» la sigue mientras nadie lo capture. */
+export function setMixedCashApplied(
+  form: PosCollectForm,
+  currency: 'MXN' | 'USD',
+  amount: number,
+): PosCollectForm {
+  const next: PosCollectForm = { ...form };
+  if (currency === 'MXN') {
+    next.mixedCashMxn = amount;
+  } else {
+    next.mixedCashUsd = amount;
+    if (next.mixedReceivedUsd < amount) {
+      next.mixedReceivedUsd = amount;
+    }
+    if (next.mixedReceivedFill === 'rest' && next.mixedCashDue != null) {
+      // Los otros pagos ya están fijos: los pesos bajan lo que cubren los dólares.
+      next.mixedCashMxn = roundMoney(Math.max(0, next.mixedCashDue - mixedCashUsdInMxn(next)));
+      next.mixedReceivedMxn = next.mixedCashMxn;
+      return next;
+    }
+  }
+  if (next.mixedReceivedFill || next.mixedReceivedMxn < next.mixedCashMxn) {
+    next.mixedReceivedMxn = next.mixedCashMxn;
+    next.mixedReceivedFill = 'applied';
+  }
+  const applied = mixedCashAppliedMxn(next);
+  next.mixedCashDue = applied > 0 ? applied : null;
+  return next;
+}
+
+/** «Exacto» en dólares: los que cubren lo que no cubren los pesos recibidos. */
+export function mixedExactUsd(form: PosCollectForm): number {
+  if (form.mixedCashUsd > 0 && form.mixedReceivedFill) {
+    return form.mixedCashUsd;
+  }
+  const pesos = form.mixedReceivedFill ? 0 : form.mixedReceivedMxn;
+  return usdAmountCoveringMxn(Math.max(0, (form.mixedCashDue ?? 0) - pesos), form.usdExchangeRate);
 }
 
 export function collectAppliedTotal(form: PosCollectForm): number {

@@ -213,7 +213,8 @@
 }
 
 .thermal-receipt {
-  width: min(100%, 320px);
+  container-type: inline-size;
+  width: min(100%, 372px);
   background: #fff;
   color: #111827;
   font-family: 'Consolas', 'Courier New', Courier, monospace;
@@ -224,6 +225,8 @@
   border: 1px solid #e5e7eb;
 
   &__line {
+    // 48 caracteres por renglón aunque el equipo use Courier New (más ancha que Consolas).
+    font-size: min(0.72rem, calc(100cqw / 48 / 0.61));
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

@@ -141,7 +141,7 @@
 
   &__line {
     // Los 48 caracteres del papel caben en un renglón, también en el teléfono.
-    font-size: min(0.72rem, calc(100cqw / 48 / 0.56));
+    font-size: min(0.72rem, calc(100cqw / 48 / 0.61));
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

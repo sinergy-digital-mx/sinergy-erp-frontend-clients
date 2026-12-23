@@ -3,6 +3,14 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-23 — Pago mixto: cambio correcto con dólares y pesos, y total siempre a la vista
+- Petición: con tarjeta + efectivo en dólares y pesos no salía bien el cambio ($50 USD para $898.42 pedía los pesos y regresaba los $50 USD completos).
+- «Recibió MXN/USD» ahora reparte lo que cubre el efectivo (`setMixedCashReceived`, `settleMixedCash`): primero pesos, luego dólares, igual que en pago solo en efectivo. Lo que sobra es cambio; lo que falta se pide en pesos. No importa qué se capture primero.
+- Al capturar la tarjeta, el efectivo toma el resto; si el cajero escribió «Aplica», ese monto se respeta y solo baja si los pagos se pasan del total.
+- `received_cash_usd` se envía aunque los pesos ya cubran todo, para que el cambio en dólares quede en el corte.
+- El encabezado del cobro muestra el total (o «Por cobrar» si ya hay abonos); la fecha pasó junto al vendedor.
+- Vista previa del ticket: los importes ya no se parten en Mac. La letra se ajusta al ancho del papel y se quitó un espacio de más por renglón.
+
 ## 2026-12-22 — Facturas en dólares al tipo de cambio del día del pago
 - Petición: si pagan en pesos una factura en dólares, se usa el tipo de cambio del día del pago, no el de la factura.
 - «Saldo» y «Paga hoy» de esas órdenes son los dólares que se deben al tipo de cambio de hoy, con los dólares debajo; «Total» y «Abonado» siguen al de la factura. Abajo se ve el tipo de cambio usado.

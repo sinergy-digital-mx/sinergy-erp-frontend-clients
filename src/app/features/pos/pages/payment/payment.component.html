@@ -878,9 +878,13 @@
                 @if (isAdvanceSale(sale)) {
                   <span>Anticipo</span>
                 }
-                <time>{{ formatDate(sale.created_at) }}</time>
+                <!-- Siempre a la vista: el resumen de abajo se va al bajar a las formas de pago. -->
+                <span class="cobranza-drawer__total">
+                  {{ saleOrderTotal(sale) === saleTotal(sale) ? 'Total' : 'Por cobrar' }}
+                  <b>{{ saleTotal(sale) }}</b>
+                </span>
               </div>
-              <small>{{ sellerLabel(sale) }}</small>
+              <small>{{ formatDate(sale.created_at) }} · {{ sellerLabel(sale) }}</small>
             </div>
             <div class="cobranza-drawer__tools">
               <!-- Ver la orden (o la cotización del anticipo) completa sin salir del cobro. -->
@@ -1639,7 +1643,7 @@
                                   placeholder="0.00"
                                   class="cobranza-field__input--highlight"
                                   [ngModel]="moneyInputValue(collectForm().mixedReceivedMxn)"
-                                  (ngModelChange)="patchCollectForm({ mixedReceivedMxn: parseMoneyInput($event) })" />
+                                  (ngModelChange)="onMixedReceivedChange('MXN', $event)" />
                               </label>
                             </div>
                             <div class="cobranza-quick-btns">
@@ -1688,7 +1692,7 @@
                                   placeholder="0.00"
                                   class="cobranza-field__input--highlight"
                                   [ngModel]="moneyInputValue(collectForm().mixedReceivedUsd)"
-                                  (ngModelChange)="patchCollectForm({ mixedReceivedUsd: parseMoneyInput($event) })" />
+                                  (ngModelChange)="onMixedReceivedChange('USD', $event)" />
                               </label>
                             </div>
                             <div class="cobranza-quick-btns">

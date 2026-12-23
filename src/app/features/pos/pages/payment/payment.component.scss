@@ -1341,6 +1341,20 @@
   }
 }
 
+.cobranza-drawer__folio .cobranza-drawer__total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+
+  b {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 .cobranza-drawer__folio {
   display: flex;
   align-items: baseline;

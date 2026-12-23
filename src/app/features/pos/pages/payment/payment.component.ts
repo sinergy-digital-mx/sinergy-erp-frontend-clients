@@ -116,6 +116,9 @@ import {
   parseOrderTotal,
   PosCollectForm,
   mixedSelectedCount,
+  mixedExactUsd,
+  setMixedCashApplied,
+  setMixedCashReceived,
   mixedRemainderMxn,
   mixedRemainderTarget,
   mixedSelectedParts,
@@ -1571,6 +1574,10 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         next.mixedUsesCheck = false;
         next.mixedCashMxn = 0;
         next.mixedReceivedMxn = 0;
+        next.mixedCashUsd = 0;
+        next.mixedReceivedUsd = 0;
+        next.mixedCashDue = null;
+        next.mixedReceivedFill = null;
         next.mixedTransferPayments = [];
         next.mixedCardPayments = [];
         next.mixedCheckMxn = 0;
@@ -1588,11 +1595,11 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   patchCollectForm(patch: Partial<PosCollectForm>, editedMixed?: MixedPartId): void {
     this.collectForm.update((form) => {
       let next = { ...form, ...patch };
-      if (patch.mixedCashMxn != null && next.mixedReceivedMxn < next.mixedCashMxn) {
-        next.mixedReceivedMxn = next.mixedCashMxn;
+      if (patch.mixedCashMxn != null) {
+        next = setMixedCashApplied({ ...form, ...patch, mixedCashMxn: form.mixedCashMxn }, 'MXN', patch.mixedCashMxn);
       }
-      if (patch.mixedCashUsd != null && next.mixedReceivedUsd < next.mixedCashUsd) {
-        next.mixedReceivedUsd = next.mixedCashUsd;
+      if (patch.mixedCashUsd != null) {
+        next = setMixedCashApplied({ ...form, ...patch, mixedCashUsd: form.mixedCashUsd }, 'USD', patch.mixedCashUsd);
       }
       if (next.paymentMethod === 'mixed' && editedMixed) {
         next = applyMixedRemainderToLast(next, this.orderTotal(), editedMixed);
@@ -1742,6 +1749,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         next.amountCheckMxn = 0;
         next.amountCheckUsd = usdAmountCoveringMxn(this.orderTotal(), rate);
       }
+      if (next.paymentMethod === 'mixed' && next.mixedReceivedUsd > 0) {
+        return setMixedCashReceived(next, this.orderTotal(), 'USD', next.mixedReceivedUsd);
+      }
       return next;
     });
     this.syncCashFromBillCounts();
@@ -1822,16 +1832,26 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(0, Math.round((form.mixedCashUsd - form.mixedReceivedUsd) * 100) / 100);
   }
 
+  /** Lo que entregó el cliente en efectivo (mixto): reparte entre pesos y dólares y calcula el cambio. */
+  onMixedReceivedChange(currency: 'MXN' | 'USD', value: string | number | null): void {
+    this.setMixedReceived(currency, this.parseMoneyInput(value));
+  }
+
+  private setMixedReceived(currency: 'MXN' | 'USD', amount: number): void {
+    this.collectForm.update((form) => setMixedCashReceived(form, this.orderTotal(), currency, amount));
+    this.collectError.set(null);
+  }
+
   setExactCashReceived(currency: 'MXN' | 'USD' = 'MXN'): void {
     const form = this.collectForm();
     if (form.paymentMethod !== 'mixed') {
       return;
     }
     if (currency === 'USD') {
-      this.patchCollectForm({ mixedReceivedUsd: form.mixedCashUsd });
+      this.setMixedReceived('USD', mixedExactUsd(form));
       return;
     }
-    this.patchCollectForm({ mixedReceivedMxn: form.mixedCashMxn });
+    this.setMixedReceived('MXN', form.mixedCashMxn);
   }
 
   addReceivedCash(delta: number, currency: 'MXN' | 'USD' = 'MXN'): void {
@@ -1840,10 +1860,10 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     if (currency === 'USD') {
-      this.patchCollectForm({ mixedReceivedUsd: roundMoney(form.mixedReceivedUsd + delta) });
+      this.setMixedReceived('USD', form.mixedReceivedUsd + delta);
       return;
     }
-    this.patchCollectForm({ mixedReceivedMxn: roundMoney(form.mixedReceivedMxn + delta) });
+    this.setMixedReceived('MXN', form.mixedReceivedMxn + delta);
   }
 
   parseMoneyInput(value: string | number | null | undefined): number {
@@ -1869,6 +1889,8 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         next.mixedCashUsd = enabled ? next.mixedCashUsd : 0;
         next.mixedReceivedMxn = enabled ? Math.max(next.mixedReceivedMxn, next.mixedCashMxn) : 0;
         next.mixedReceivedUsd = enabled ? Math.max(next.mixedReceivedUsd, next.mixedCashUsd) : 0;
+        next.mixedCashDue = enabled ? next.mixedCashDue : null;
+        next.mixedReceivedFill = enabled ? next.mixedReceivedFill : null;
       }
       if (type === 'transfer') {
         next = enabled ? enableMixedTransfer(next) : disableMixedTransfer(next);
