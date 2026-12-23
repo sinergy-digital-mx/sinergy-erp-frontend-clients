@@ -2,6 +2,9 @@
 
 Vista móvil para el chofer: su envío asignado, las órdenes y el pre-reporte de cada entrega. API: `src/api/driver-portal/docs/API_DRIVER_PORTAL.md` (backend).
 
+## 2026-12-23 — Reposiciones
+- La parada de una reposición sale con folio `OSV-…-R1` y solo los productos que faltan. Se reporta igual, con su propia foto y firma. Sin cambios de pantalla.
+
 ## 2026-12-23 — Proceso de entrega por orden
 - Lista tipo app (`pages/driver-portal/`): fecha en español arriba (flechas o calendario), mapa fijo que se esconde con una flecha y abajo solo se mueve la lista. Pines y números: verde reportada, rojo pendiente. Los productos se ven al abrir la orden.
 - Orden aparte (`pages/driver-order/`, ruta `/driver-portal/:shippingId/orders/:stopId`): ver productos → «Iniciar entrega» → cada producto Completo / Parcial / Nada → foto y firma. Todo empieza en Completo. Parcial y Nada abren `components/delivery-reason-sheet/` con cantidad y motivo **de ese producto**. «No se entregó nada» pone un motivo a todos. El resultado de la orden sale de sus productos.

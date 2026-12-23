@@ -768,6 +768,20 @@ export class SalesOrderService {
       .pipe(catchError((error) => this.handleError(error)));
   }
 
+  /** El cliente ya no quiere la reposición pendiente: la orden cierra con lo entregado. */
+  cancelRedelivery(id: string): Observable<unknown> {
+    return this.http
+      .post<unknown>(`${this.baseUrl}/${id}/redelivery/cancel`, {})
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /** Sin factura vigente: baja del total lo que el cliente ya no quiso. */
+  applyDeliveryDrops(id: string): Observable<unknown> {
+    return this.http
+      .post<unknown>(`${this.baseUrl}/${id}/delivery-drops/apply`, {})
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
   /** Ventas pone la fecha de entrega (orden por faltante «por definir»). */
   setDeliveryDate(id: string, date: string): Observable<{ id: string; expected_delivery_date: string }> {
     return this.http

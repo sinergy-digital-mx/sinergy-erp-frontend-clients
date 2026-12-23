@@ -55,6 +55,11 @@ export class ControlDeskProcessSettingsComponent implements OnInit {
       label: 'Faltantes en otra orden',
       hint: 'Si al verificar falta producto, lo que no había pasa a una orden nueva relacionada que se aparta sola cuando llega inventario.',
     },
+    {
+      key: 'redelivery_on_return',
+      label: 'Entregar después lo que faltó',
+      hint: 'Si un producto no se entregó completo, Retorno de unidad pregunta si se lleva en otra entrega de la misma orden (folio -R1) o si el cliente ya no lo quiere y no se cobra.',
+    },
   ];
 
   readonly settings = signal<ControlDeskSettings>({ ...DEFAULT_CONTROL_DESK_SETTINGS });

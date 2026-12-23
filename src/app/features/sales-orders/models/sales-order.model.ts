@@ -1,3 +1,4 @@
+import type { StopDeliveryReason } from '../../logistics/models/delivery.model';
 import { PosSaleCollection } from '../../pos/models/pos-sale-collection.model';
 import { PosSaleReceipt, normalizePosSaleReceipt } from '../../pos/models/pos-receipt.model';
 import {
@@ -666,6 +667,45 @@ export interface SalesOrderDetailPayload {
   shipping?: SalesOrderShippingInfo;
   /** Relación por faltante (verificación de Mesa de Control). */
   backorder_links?: SalesOrderBackorderLinks;
+  /** Reposiciones y producto que el cliente ya no quiso (null si la orden no tiene). */
+  redeliveries?: SalesOrderDeliveries | null;
+}
+
+export interface SalesOrderDelivery {
+  /** 0 = entrega original; 1 = primera reposición (-R1). */
+  number: number;
+  folio: string;
+  status: 'open' | 'done' | 'cancelled';
+  result: 'delivered' | 'partial' | 'not_delivered' | null;
+  trip_id: string | null;
+  trip_folio: string | null;
+  trip_status: string | null;
+  shipping_date: string | null;
+  driver_name: string | null;
+  receiver_name: string | null;
+  reported_at: string | null;
+  lines: SalesOrderDeliveryLine[];
+}
+
+export interface SalesOrderDeliveryLine {
+  product_name: string;
+  uom_name: string | null;
+  quantity: number;
+  /** null = todavía no se reporta. */
+  delivered: number | null;
+  reason?: StopDeliveryReason | null;
+  reason_notes?: string | null;
+}
+
+export interface SalesOrderDeliveries {
+  deliveries: SalesOrderDelivery[];
+  open_number: number | null;
+  can_cancel_open: boolean;
+  dropped: { product_name: string; uom_name: string | null; quantity: number; amount: number; status: string }[];
+  customer_credit: number;
+  /** Importe facturado que falta acreditar con nota de crédito. */
+  credit_note_pending: number;
+  can_apply_drops: boolean;
 }
 
 export interface SalesOrderLinkRef {
@@ -691,6 +731,8 @@ export interface WaitingBackorder {
   customer_name: string;
   /** Fecha de entrega por definir: Ventas tiene que ponerla. */
   delivery_date_pending?: boolean;
+  /** redelivery = otra entrega de la misma orden (OSV-…-R1). */
+  kind?: 'shortage' | 'redelivery';
 }
 
 export function normalizeSalesOrderDiscountSummary(raw: unknown): SalesOrderDiscountSummary | null {

@@ -2,6 +2,13 @@
 
 Revisión del regreso del camión: aprobar el resultado de cada orden y cerrar el envío. API: `src/api/unit-returns/docs/API_UNIT_RETURNS.md` (backend).
 
+## 2026-12-23 — Ventana rehecha: la orden primero, luego sus productos
+- Por qué: se mezclaba el resultado de la orden con la decisión de cada producto y la tabla no cabía.
+- Órdenes a la izquierda y la orden abierta a la derecha; en celular, una pantalla a la vez y a pantalla completa. Sin tablas.
+- Orden: Entregada, Parcial o No entregada. Entregada no pregunta nada más. En Parcial, cada producto es Completo, Una parte o Nada.
+- `components/return-line-sheet/`: ventana chica con cuánto recibió, por qué no se entregó (merma pide cuánta) y «¿Se le lleva después?»: «Sí, en otra entrega» (se cobra igual) o «No, ya no lo quiere» (no se cobra). En No entregada se contesta una vez para toda la orden y se puede cambiar por producto.
+- «¿Se le lleva después?» solo sale con «Entregar después lo que faltó» encendido (Configuración → Proceso de Mesa de Control). Lógica en `utils/return-lines.util.ts`.
+
 ## 2026-12-23 — Iniciar retorno
 - Al abrir una unidad en ruta se ve lo que debe venir de regreso (bueno y merma) y las órdenes sin reporte. «Iniciar retorno» abre la revisión por orden; la lista la marca «Recibiendo».
 - Cada producto muestra el motivo del chofer y de ahí sale si se propone como bueno o merma.
