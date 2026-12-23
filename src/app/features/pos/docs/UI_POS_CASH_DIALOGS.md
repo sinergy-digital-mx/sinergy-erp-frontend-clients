@@ -4,6 +4,9 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-22 — Cobrar créditos: órdenes en dólares sin factura
+- El tipo de cambio del día aplica a toda orden en dólares, no solo a las ya facturadas (`usd_debt` sustituye a `usd_invoice`).
+
 ## 2026-12-22 — El resultado del corte ya no vuelve a mostrar el fondo
 - Petición: la tabla ponía «Saldo sin fondo» y luego «Debe haber con fondo», y parecía que el fondo se sumaba otra vez.
 - `cash-balance-table` (cierre y Caja esperada): Entró, parciales, gastos y **Saldo de caja**; al contar agrega **Contaste**, ya sin fondo, y un recuadro con la diferencia en pesos. El fondo solo se menciona al pie. Los ceros salen como «—».

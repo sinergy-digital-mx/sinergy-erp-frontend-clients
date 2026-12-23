@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-22 — Registrar pago: moneda y tipo de cambio del día
+- Petición: decir en qué moneda paga el cliente y convertir con el tipo de cambio del día del pago, igual que en «Cobrar créditos» de Caja.
+- `sales-order-payment-dialog`: botones Pesos / Dólares y saldo en esa moneda (`GET /sales-orders/:id/payments/quote?date=`). Al cambiar la fecha se vuelve a leer. Solo con el submódulo `pos_credit_payments`; las demás empresas lo ven como antes.
+- Cada pago convertido muestra «Recibido … · Tipo de cambio …». Los importes de la pestaña salen siempre en pesos: antes decían USD en las órdenes en dólares.
+
 ## 2026-12-12 — Botón Editar notas
 - Unas reglas globales de botón dejaban el lápiz afuera y el texto en una cajita. Ahora el botón tiene su propio estilo forzado: lápiz y «Editar» dentro del mismo botón.
 

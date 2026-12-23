@@ -1223,6 +1223,9 @@
                             <span>· Ref. {{ payment.reference_number }}</span>
                           }
                         </div>
+                        @if (paymentReceivedText(payment); as received) {
+                          <p class="pay-row__note">{{ received }}</p>
+                        }
                         @if (payment.notes) {
                           <p class="pay-row__note">{{ payment.notes }}</p>
                         }

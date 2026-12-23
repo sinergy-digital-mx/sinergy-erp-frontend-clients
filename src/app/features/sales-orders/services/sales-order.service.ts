@@ -24,6 +24,7 @@ import {
 } from '../models/sales-order.model';
 import {
   RegisterSalesOrderPaymentPayload,
+  SalesOrderPaymentQuote,
   RegisterSalesOrderPaymentResponse,
   SalesOrderPayment,
   SalesOrderPaymentDocument,
@@ -200,6 +201,10 @@ export class SalesOrderService {
         }),
         catchError((error) => this.handleError(error))
       );
+  }
+
+  getPaymentQuote(orderId: string, date: string): Observable<SalesOrderPaymentQuote> {
+    return this.http.get<SalesOrderPaymentQuote>(`${this.baseUrl}/${orderId}/payments/quote`, { params: { date } });
   }
 
   deletePayment(orderId: string, paymentId: string): Observable<void> {

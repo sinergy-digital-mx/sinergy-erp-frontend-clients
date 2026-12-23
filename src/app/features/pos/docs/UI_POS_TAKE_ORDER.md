@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-22 — Folios en renglones compactos
+- Petición: la ventana de Anticipos se veía enorme y desordenada (tarjetas y botones grandes, etiquetas repetidas).
+- Encabezado de 48px con las pestañas Anticipos / Copiar orden, buscador de 32px y un renglón por folio: cliente, folio con sus datos, importe y botones de 28px. La flecha abre los productos.
+- Se quita la palabra «Anticipo» repetida en cada folio; la venta ligada va junto al folio. El alto ya no cambia al pasar de pestaña. En celular es pantalla completa con botones para el dedo.
+
 ## 2026-12-22 — Flete por piezas
 - Submódulo `product_freight`: los productos con lista de flete traen el botón «Agregar flete» en el carrito. El vendedor decide; apagado por default.
 - El carrito arma un renglón «Flete» por lista y suma las piezas de todos los productos que la usan (`utils/pos-freight.util.ts`). Por tamaño cuenta piezas, no pies. Quitar el renglón lo apaga en sus productos.

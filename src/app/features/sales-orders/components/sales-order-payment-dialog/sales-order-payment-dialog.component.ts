@@ -1,5 +1,5 @@
 import { LucideAngularModule, Banknote, CreditCard, Landmark, ScrollText, Shuffle, Upload, Paperclip, Trash2, Plus, Wallet } from 'lucide-angular';
-import { Component, Inject, signal } from '@angular/core';
+import { Component, Inject, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
@@ -15,13 +15,19 @@ import {
   RegisterSalesOrderPaymentPayload,
   SalesOrderPaymentCurrency,
   SalesOrderPaymentMethod,
+  SalesOrderPaymentQuote,
 } from '../../models/sales-order-payment.model';
+
+import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { SalesOrderService } from '../../services/sales-order.service';
 
 export interface SalesOrderPaymentDialogData {
   remainingAmount: number;
   totalAmount: number;
   amountPaid?: number;
   currency?: SalesOrderPaymentCurrency;
+  /** Con este id se puede elegir la moneda y se convierte al tipo de cambio del día del pago. */
+  quoteOrderId?: string;
 }
 
 export interface SalesOrderPaymentDialogResult {
@@ -42,10 +48,56 @@ export class SalesOrderPaymentDialogComponent {
   fileError = signal<string | null>(null);
 
   form: FormGroup;
-  remainingAmount: number;
   totalAmount: number;
   amountPaid: number;
-  selectedCurrency: SalesOrderPaymentCurrency;
+  private readonly orders = inject(SalesOrderService);
+  private readonly remaining = signal(0);
+  private readonly currency = signal<SalesOrderPaymentCurrency>('MXN');
+  readonly quote = signal<SalesOrderPaymentQuote | null>(null);
+  readonly quoteError = signal('');
+  private quoteDate = '';
+
+  /** Saldo en la moneda elegida, al tipo de cambio del día del pago. */
+  get remainingAmount(): number {
+    const quote = this.quote();
+    if (!quote?.enabled) return this.remaining();
+    return this.roundMoney(Number(this.currency() === 'USD' ? quote.pending_usd : quote.pending_mxn) || 0);
+  }
+
+  get selectedCurrency(): SalesOrderPaymentCurrency {
+    return this.currency();
+  }
+
+  selectCurrency(currency: SalesOrderPaymentCurrency): void {
+    if (currency === this.currency()) return;
+    this.currency.set(currency);
+    this.form.get('currency')?.setValue(currency);
+    this.fillRemaining();
+  }
+
+  /** Saldo con el tipo de cambio de la fecha elegida. */
+  private loadQuote(date: string): void {
+    if (!this.data.quoteOrderId || !date || date === this.quoteDate) return;
+    this.quoteDate = date;
+    const wasFull = !this.quote() || this.parseLocalizedAmount(this.form.get('amount')?.value) === this.remainingAmount;
+    this.loading.set(true);
+    this.quoteError.set('');
+    this.orders.getPaymentQuote(this.data.quoteOrderId, date).subscribe({
+      next: (quote) => {
+        if (this.quoteDate !== date) return;
+        this.loading.set(false);
+        this.quote.set(quote);
+        if (wasFull) this.fillRemaining();
+        this.form.get('amount')?.updateValueAndValidity();
+      },
+      error: (error) => {
+        if (this.quoteDate !== date) return;
+        this.quoteDate = '';
+        this.loading.set(false);
+        this.quoteError.set(resolveHttpErrorMessage(error, 'No se pudo leer el tipo de cambio. Cambia la fecha o vuelve a abrir.'));
+      },
+    });
+  }
 
   readonly paymentMethods: Array<{ value: SalesOrderPaymentMethod; label: string; icon: any }> = [
     { value: 'cash', label: 'Efectivo', icon: Banknote },
@@ -84,12 +136,12 @@ export class SalesOrderPaymentDialogComponent {
     public dialogRef: MatDialogRef<SalesOrderPaymentDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: SalesOrderPaymentDialogData
   ) {
-    this.remainingAmount = this.roundMoney(Number(data.remainingAmount) || 0);
+    this.remaining.set(this.roundMoney(Number(data.remainingAmount) || 0));
     this.totalAmount = this.roundMoney(Number(data.totalAmount) || 0);
     this.amountPaid = this.roundMoney(
       Number(data.amountPaid ?? Math.max(this.totalAmount - this.remainingAmount, 0)) || 0
     );
-    this.selectedCurrency = data.currency ?? 'MXN';
+    this.currency.set(data.currency ?? 'MXN');
 
     const defaultAmount =
       this.remainingAmount > 0 ? this.remainingAmount.toFixed(2) : '';
@@ -100,10 +152,10 @@ export class SalesOrderPaymentDialogComponent {
         [
           Validators.required,
           this.amountFormatValidator(),
-          this.amountRangeValidator(0.01, this.remainingAmount),
+          this.amountRangeValidator(0.01),
         ],
       ],
-      payment_date: [new Date().toISOString().split('T')[0], [Validators.required]],
+      payment_date: [new Date().toLocaleDateString('en-CA'), [Validators.required]],
       payment_method: ['transfer' as SalesOrderPaymentMethod, [Validators.required]],
       currency: [this.selectedCurrency, [Validators.required]],
       reference_number: [''],
@@ -114,6 +166,8 @@ export class SalesOrderPaymentDialogComponent {
       this.updateReferenceValidators(method);
     });
     this.updateReferenceValidators(this.form.get('payment_method')?.value);
+    this.form.get('payment_date')?.valueChanges.subscribe((date) => this.loadQuote(date));
+    this.loadQuote(this.form.get('payment_date')?.value);
   }
 
   get isTransfer(): boolean {
@@ -132,7 +186,7 @@ export class SalesOrderPaymentDialogComponent {
   }
 
   canSubmit(): boolean {
-    if (this.loading() || this.fileError()) return false;
+    if (this.loading() || this.fileError() || this.quoteError()) return false;
 
     const amountControl = this.form.get('amount');
     const raw = String(amountControl?.value ?? '').trim();
@@ -253,11 +307,9 @@ export class SalesOrderPaymentDialogComponent {
     return 'Monto inválido';
   }
 
-  formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('es-MX', {
-      style: 'currency',
-      currency: this.form.get('currency')?.value || this.selectedCurrency,
-    }).format(amount);
+  formatCurrency(amount: number, currency: SalesOrderPaymentCurrency = this.selectedCurrency): string {
+    const text = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(amount);
+    return currency === 'USD' ? text.replace('$', 'USD ') : text;
   }
 
   private updateReferenceValidators(method: SalesOrderPaymentMethod): void {
@@ -297,7 +349,7 @@ export class SalesOrderPaymentDialogComponent {
     };
   }
 
-  private amountRangeValidator(min: number, max: number): ValidatorFn {
+  private amountRangeValidator(min: number): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       const raw = control.value;
       if (raw === null || raw === undefined || raw === '') return null;
@@ -308,7 +360,7 @@ export class SalesOrderPaymentDialogComponent {
       if (this.toCents(amount) < this.toCents(min)) {
         return { amountMin: true };
       }
-      if (this.toCents(amount) > this.toCents(max)) {
+      if (this.toCents(amount) > this.toCents(this.remainingAmount)) {
         return { amountMax: true };
       }
       return null;

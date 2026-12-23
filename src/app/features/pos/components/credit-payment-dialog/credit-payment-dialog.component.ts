@@ -106,7 +106,7 @@ export class CreditPaymentDialogComponent {
   });
   readonly received = computed(() => (this.receivedText().trim() ? toAmount(this.receivedText()) : null));
   readonly hasUsd = computed(() => this.orders().some((order) => order.pending_usd != null));
-  readonly hasUsdInvoice = computed(() => this.orders().some((order) => order.usd_invoice));
+  readonly hasUsdDebt = computed(() => this.orders().some((order) => order.usd_debt));
   readonly needsReference = computed(() => this.method() === 'transfer' || this.method() === 'check');
   readonly allSelected = computed(() => !!this.orders().length && this.selected().size === this.orders().length);
   readonly selectedTotal = computed(() =>

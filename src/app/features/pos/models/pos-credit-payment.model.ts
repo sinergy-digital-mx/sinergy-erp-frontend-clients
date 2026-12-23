@@ -35,7 +35,7 @@ export interface PosCreditOrderDetail {
   payments: Array<{ id: string; amount_mxn: number; payment_date: string; method_label: string; reference: string | null }>;
 }
 
-/** Orden a crédito con saldo. Si la factura es en dólares, `pending_mxn` son esos dólares al tipo de cambio del día. */
+/** Orden a crédito con saldo. Si la orden es en dólares, `pending_mxn` son esos dólares al tipo de cambio del día. */
 export interface PosCreditOrder {
   id: string;
   folio: string;
@@ -49,7 +49,8 @@ export interface PosCreditOrder {
   pending_mxn: number;
   exchange_rate: number | null;
   pending_usd: number | null;
-  usd_invoice: boolean;
+  /** La orden se debe en dólares. */
+  usd_debt: boolean;
   invoice: { folio: string; needs_complement: boolean } | null;
 }
 
@@ -83,7 +84,7 @@ export interface PosCreditPaymentResult {
     amount: number;
     amount_mxn: number;
     balance_mxn: number;
-    /** Solo si la factura es en dólares. */
+    /** Solo si la orden es en dólares. */
     balance_usd: number | null;
   }>;
   /** Lo que debe hoy el cliente en todas sus órdenes a crédito. */

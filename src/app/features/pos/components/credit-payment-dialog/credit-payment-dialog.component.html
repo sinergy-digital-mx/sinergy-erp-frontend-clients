@@ -155,12 +155,12 @@
                     </td>
                     <td class="c-date">{{ date(order.created_at) }}</td>
                     <td class="c-due" [class.is-bad]="order.overdue">{{ order.due_date ? date(order.due_date) : '—' }}</td>
-                    <td class="c-invoice">{{ !order.invoice ? 'Sin factura' : order.usd_invoice ? 'En dólares' : 'Facturada' }}</td>
+                    <td class="c-invoice">{{ order.invoice ? 'Facturada' : 'Sin factura' }}</td>
                     <td class="c-total is-num">{{ mxn(order.total_mxn) }}</td>
                     <td class="c-paid is-num">{{ order.paid_mxn > 0 ? mxn(order.paid_mxn) : '—' }}</td>
                     <td class="is-num">
                       <b>{{ mxn(order.pending_mxn) }}</b>
-                      @if (order.usd_invoice || currency() === 'USD') {
+                      @if (order.usd_debt || currency() === 'USD') {
                         <small>{{ order.pending_usd !== null ? money(order.pending_usd, 'USD') : 'Sin tipo de cambio' }}</small>
                       }
                     </td>
@@ -274,8 +274,8 @@
                 <button type="button" class="cx-link" (click)="autoDistribute()">Repartir otra vez desde la más vieja</button>
               } @else {
                 Se reparte desde la más vieja; puedes cambiar «Paga hoy».
-                @if (hasUsdInvoice() && dailyRate()) {
-                  Facturas en dólares al tipo de cambio de hoy: {{ dailyRate() }}.
+                @if (hasUsdDebt() && dailyRate()) {
+                  Órdenes en dólares al tipo de cambio de hoy: {{ dailyRate() }}.
                 }
               }
             </p>

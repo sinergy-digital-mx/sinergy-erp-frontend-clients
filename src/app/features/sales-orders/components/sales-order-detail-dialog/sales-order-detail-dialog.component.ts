@@ -92,6 +92,7 @@ import {
   SalesOrderPaymentDialogComponent,
   SalesOrderPaymentDialogResult,
 } from '../sales-order-payment-dialog/sales-order-payment-dialog.component';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../config/electronic-invoicing-permissions.config';
 import { SalesOrderInvoicingTabComponent } from '../sales-order-invoicing-tab/sales-order-invoicing-tab.component';
@@ -1657,11 +1658,20 @@ export class SalesOrderDetailDialogComponent {
     return 'status-pending';
   }
 
+  /** «Recibido USD 100.00 · Tipo de cambio 19.10», si el pago se convirtió. */
+  paymentReceivedText(payment: SalesOrderPayment): string {
+    if (payment.received_amount == null || !payment.exchange_rate) return '';
+    const amount = this.formatPaymentCurrency(payment.received_amount);
+    const received = payment.received_currency === 'USD' ? amount.replace('$', 'USD ') : amount;
+    return `Recibido ${received} · Tipo de cambio ${payment.exchange_rate}`;
+  }
+
   formatPaymentCurrency(value: number | string | undefined | null): string {
     const amount = this.parseNumber(value);
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
-      currency: this.getPaymentCurrency(),
+      // Los importes siempre están en pesos; la moneda de la orden es solo la del documento.
+      currency: 'MXN',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
@@ -1705,7 +1715,9 @@ export class SalesOrderDetailDialogComponent {
         remainingAmount: this.getRemainingAmount(),
         totalAmount: this.getOrderTotalForPayments(),
         amountPaid: this.getPaidAmount(),
-        currency: this.getPaymentCurrency(),
+        // Los importes de la orden siempre están en pesos.
+        currency: 'MXN',
+        quoteOrderId: this.authService.hasFeature(SUBMODULES.posCreditPayments) ? order.id : undefined,
       },
       disableClose: false,
     });

@@ -15,12 +15,36 @@
     <div class="so-modal__stack">
       <!-- Saldo de la orden en mosaicos. -->
       <div class="pd-tiles" role="status" aria-live="polite">
-        <div class="pd-tile"><span>Total</span><strong>{{ formatCurrency(totalAmount) }}</strong></div>
-        <div class="pd-tile pd-tile--paid"><span>Pagado</span><strong>{{ formatCurrency(amountPaid) }}</strong></div>
-        <div class="pd-tile pd-tile--due"><span>Pendiente</span><strong>{{ formatCurrency(remainingAmount) }}</strong></div>
+        <div class="pd-tile"><span>Total</span><strong>{{ formatCurrency(totalAmount, 'MXN') }}</strong></div>
+        <div class="pd-tile pd-tile--paid"><span>Pagado</span><strong>{{ formatCurrency(amountPaid, 'MXN') }}</strong></div>
+        <div class="pd-tile pd-tile--due"><span>{{ quote()?.usd_debt ? 'Por pagar' : 'Pendiente' }}</span><strong>{{ formatCurrency(remainingAmount) }}</strong></div>
       </div>
 
+      @if (quoteError()) {
+        <p class="so-modal__error" role="alert">{{ quoteError() }}</p>
+      }
+
       <form class="pd-form" [formGroup]="form" (ngSubmit)="submit()">
+        @if (quote(); as q) {
+          @if (q.enabled && q.pending_usd != null) {
+            <div class="so-modal__field">
+              <span class="so-modal__label">¿En qué moneda paga?</span>
+              <div class="pd-methods pd-methods--two" role="radiogroup" aria-label="Moneda del pago">
+                <button type="button" role="radio" class="pd-method" [class.pd-method--on]="selectedCurrency === 'MXN'"
+                        [attr.aria-checked]="selectedCurrency === 'MXN'" (click)="selectCurrency('MXN')"><span>Pesos</span></button>
+                <button type="button" role="radio" class="pd-method" [class.pd-method--on]="selectedCurrency === 'USD'"
+                        [attr.aria-checked]="selectedCurrency === 'USD'" (click)="selectCurrency('USD')"><span>Dólares</span></button>
+              </div>
+              @if (q.usd_debt) {
+                <p class="pd-rate">
+                  La orden es en dólares: debe {{ formatCurrency(q.pending_usd, 'USD') }}, que son
+                  {{ formatCurrency(q.pending_mxn || 0, 'MXN') }} al tipo de cambio del día del pago ({{ q.exchange_rate }}).
+                </p>
+              }
+            </div>
+          }
+        }
+
         <div class="so-modal__field">
           <label class="so-modal__label" for="amount">Monto <span class="so-modal__req">*</span></label>
           <div class="pd-amount">

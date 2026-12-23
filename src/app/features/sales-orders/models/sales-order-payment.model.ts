@@ -31,6 +31,10 @@ export interface SalesOrderPayment {
   payment_date: string;
   payment_method: SalesOrderPaymentMethod | string;
   currency?: SalesOrderPaymentCurrency | string;
+  /** Lo que entregó el cliente; `amount` es lo que baja del saldo. */
+  received_currency?: SalesOrderPaymentCurrency | null;
+  received_amount?: number | null;
+  exchange_rate?: number | null;
   reference_number?: string | null;
   notes?: string | null;
   source?: SalesOrderPaymentSource | string;
@@ -50,6 +54,18 @@ export interface SalesOrderPaymentsSummary {
   currency?: SalesOrderPaymentCurrency | string;
   credit_notes_total?: number | string;
   customer_credit?: number | string;
+}
+
+/** Saldo al tipo de cambio del día del pago. */
+export interface SalesOrderPaymentQuote {
+  /** `false`: la empresa no usa esta conversión. */
+  enabled: boolean;
+  /** La orden se debe en dólares. */
+  usd_debt?: boolean;
+  debt_rate?: number | null;
+  exchange_rate?: number | null;
+  pending_mxn?: number;
+  pending_usd?: number | null;
 }
 
 export interface RegisterSalesOrderPaymentPayload {

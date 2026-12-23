@@ -1,16 +1,34 @@
 {
-  "version": "0.0.491",
-  "buildId": "0.0.491-1798002201779",
-  "builtAt": "2026-12-23T05:03:21.779Z",
+  "version": "0.0.492",
+  "buildId": "0.0.492-1798004453512",
+  "builtAt": "2026-12-23T05:40:53.512Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cobrar créditos: si pagan en pesos una factura en dólares, se usa el tipo de cambio del día del pago",
+      "message": "Registrar pago: eliges si el cliente paga en pesos o dólares y se convierte con el tipo de cambio del día del pago. El complemento sale con lo que se recibió.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
+      "requires": [
+        "pos_credit_payments"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Cobrar créditos: las órdenes en dólares sin factura también se cobran al tipo de cambio del día.",
       "module": "pos-cash",
       "moduleLabel": "POS Caja",
       "requires": [
         "pos_credit_payments"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Folios: ventana de Anticipos y Copiar orden más compacta, con un renglón por folio y botones más chicos.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas",
+      "requires": [
+        "advance_payments"
       ]
     }
   ]

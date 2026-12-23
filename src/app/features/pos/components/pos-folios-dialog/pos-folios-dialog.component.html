@@ -1,11 +1,18 @@
 <section class="pos-folios">
   <header class="pos-folios__head">
-    <div>
-      <h2>{{ folioTitle() }}</h2>
-      <p>{{ folioHint() }}</p>
-    </div>
+    <h2>{{ showTabs() ? 'Folios' : folioTitle() }}</h2>
+    @if (showTabs()) {
+      <nav class="pos-folios__intent" aria-label="Qué buscar">
+        <button type="button" [class.is-on]="intent() === 'advance'" (click)="setIntent('advance')">
+          Anticipos
+        </button>
+        <button type="button" [class.is-on]="intent() === 'copy'" (click)="setIntent('copy')">
+          Copiar orden
+        </button>
+      </nav>
+    }
     <button type="button" class="pos-folios__close" (click)="close()" aria-label="Cerrar">
-      <lucide-icon [img]="X" />
+      <lucide-icon [img]="X" [size]="18" />
     </button>
   </header>
 
@@ -55,38 +62,27 @@
       </div>
     </div>
   } @else {
-    @if (data.mode === 'ventas' && advancesOn && !directSale) {
-      <nav class="pos-folios__intent" aria-label="Qué buscar">
-        <button type="button" [class.is-on]="intent() === 'advance'" (click)="setIntent('advance')">
-          Anticipos
-        </button>
-        <button type="button" [class.is-on]="intent() === 'copy'" (click)="setIntent('copy')">
-          Copiar orden
-        </button>
-      </nav>
-    }
-
-    <label class="pos-folios__search">
-      <input
-        type="search"
-        [placeholder]="intent() === 'copy' ? 'Folio o cliente' : 'Folio, cliente, empresa o RFC'"
-        [ngModel]="search()"
-        (ngModelChange)="onSearch($event)" />
-    </label>
-
-    @if (data.mode === 'ventas' && intent() === 'copy' && !directSale) {
-      <nav class="pos-folios__intent pos-folios__intent--sub" aria-label="Tipo de folio">
-        <button type="button" [class.is-on]="listKind() === 'sale'" (click)="setListKind('sale')">
-          Ventas
-        </button>
-        <button type="button" [class.is-on]="listKind() === 'quotation'" (click)="setListKind('quotation')">
-          Cotizaciones
-        </button>
-      </nav>
-    }
+    <div class="pos-folios__tools">
+      <div class="pos-folios__bar">
+        <input
+          type="search"
+          class="pos-folios__search capture-control"
+          aria-label="Buscar"
+          [placeholder]="intent() === 'copy' ? 'Folio o cliente' : 'Folio, cliente, empresa o RFC'"
+          [ngModel]="search()"
+          (ngModelChange)="onSearch($event)" />
+        @if (data.mode === 'ventas' && intent() === 'copy' && !directSale) {
+          <div class="pos-folios__seg" role="group" aria-label="Tipo de folio">
+            <button type="button" [class.is-on]="listKind() === 'sale'" (click)="setListKind('sale')">Ventas</button>
+            <button type="button" [class.is-on]="listKind() === 'quotation'" (click)="setListKind('quotation')">Cotizaciones</button>
+          </div>
+        }
+      </div>
+      <p class="pos-folios__hint">{{ folioHint() }}</p>
+    </div>
 
     @if (notice()) {
-      <p>{{ notice() }}</p>
+      <p class="pos-folios__notice" role="status">{{ notice() }}</p>
     }
     @if (error()) {
       <p class="pos-folios__error">{{ error() }}</p>
@@ -99,56 +95,80 @@
       <ul class="pos-folios__list">
         @for (row of rows(); track row.key) {
           <li class="pos-folios__card" [class.is-open]="openKey() === row.key">
-            <div class="pos-folios__top">
-              <button type="button" class="pos-folios__who" (click)="toggleLines(row)">
-                <span class="pos-folios__name">{{ row.companyName || row.personName || row.customerName }}</span>
-                @if (row.companyName && row.personName) {
-                  <span class="pos-folios__person">{{ row.personName }}</span>
-                }
-              </button>
-              @if (intent() === 'advance' && row.kind === 'quotation') {
-                <span class="pos-folios__badges">
-                  <span class="pos-folios__badge pos-folios__badge--advance">Anticipo</span>
-                  @if (row.saleFolio) {
-                    <span class="pos-folios__badge pos-folios__badge--sale">Venta {{ row.saleFolio }}</span>
-                  } @else if (row.hasSale) {
-                    <span class="pos-folios__badge pos-folios__badge--sale">Con venta</span>
-                  } @else {
-                    <span class="pos-folios__badge">Sin venta</span>
-                  }
-                </span>
-              } @else if (row.status) {
-                <span class="pos-folios__quiet">{{ row.status }}</span>
-              }
-            </div>
-            <div class="pos-folios__folio-row">
-              <span class="pos-folios__folio">{{ row.folio }}</span>
+            <div class="pos-folios__row">
               <button
                 type="button"
-                class="pos-folios__copy"
-                [class.is-done]="copiedFolio() === row.folio"
-                (click)="copyFolio(row.folio, $event)"
-                [attr.aria-label]="copiedFolio() === row.folio ? 'Copiado' : 'Copiar folio'"
-                [title]="copiedFolio() === row.folio ? 'Copiado' : 'Copiar folio'">
-                <lucide-icon [img]="copiedFolio() === row.folio ? Check : Copy" [size]="13" />
+                class="pos-folios__expand"
+                [attr.aria-expanded]="openKey() === row.key"
+                aria-label="Ver productos"
+                title="Ver productos"
+                (click)="toggleLines(row)">
+                <lucide-icon [img]="ChevronDown" [size]="15" />
               </button>
-              @if (row.paymentStatus) {
-                <span class="pos-folios__quiet">{{ row.paymentStatus }}</span>
-              }
-              @if (row.isCredit) {
-                <span class="pos-folios__quiet">Crédito</span>
-              }
-              <span class="pos-folios__money">
+              <div class="pos-folios__who">
+                <button type="button" class="pos-folios__name" (click)="toggleLines(row)">
+                  {{ row.companyName || row.personName || row.customerName }}
+                </button>
+                <div class="pos-folios__meta">
+                  <span class="pos-folios__folio">{{ row.folio }}</span>
+                  <button
+                    type="button"
+                    class="pos-folios__copy"
+                    [class.is-done]="copiedFolio() === row.folio"
+                    (click)="copyFolio(row.folio, $event)"
+                    [attr.aria-label]="copiedFolio() === row.folio ? 'Copiado' : 'Copiar folio'"
+                    [title]="copiedFolio() === row.folio ? 'Copiado' : 'Copiar folio'">
+                    <lucide-icon [img]="copiedFolio() === row.folio ? Check : Copy" [size]="12" />
+                  </button>
+                  @for (note of rowNotes(row); track $index) {
+                    <span class="pos-folios__note">{{ note }}</span>
+                  }
+                </div>
+              </div>
+              <div class="pos-folios__money">
                 @if (intent() === 'advance' && row.advanceRequested) {
                   {{ formatMoney(row.advanceRequested) }}
-                  <span>Anticipo</span>
                 } @else {
                   {{ formatMoney(row.total) }}
                   @if (row.pending != null && row.pending < row.total) {
-                    <span>Saldo {{ formatMoney(row.pending) }}</span>
+                    <small>Saldo {{ formatMoney(row.pending) }}</small>
                   }
                 }
-              </span>
+              </div>
+              <div class="pos-folios__btns">
+              @if (directSale && row.kind === 'sale') {
+                <!-- Venta directa: ver el ticket y reimprimirlo. -->
+                <button
+                  type="button"
+                  class="pos-folios__btn pos-folios__ticket"
+                  (click)="viewTicket(row)"
+                  aria-label="Ver ticket"
+                  title="Ver y reimprimir ticket">
+                  <lucide-icon [img]="Eye" [size]="14" />
+                  Ver ticket
+                </button>
+              }
+              @if (data.mode === 'ventas' && intent() === 'advance' && row.kind === 'quotation') {
+                <button
+                  type="button"
+                  class="pos-folios__btn pos-folios__cancel"
+                  [disabled]="cancellingId() === row.id"
+                  (click)="cancelAdvance(row)">
+                  {{ cancellingId() === row.id ? 'Cancelando…' : 'Cancelar' }}
+                </button>
+              }
+              @if (data.mode === 'ventas') {
+                <button
+                  type="button"
+                  class="pos-folios__btn"
+                  [disabled]="readingFor() === 'cart' && takingId() === row.id"
+                  (click)="takeToCart(row)">
+                  {{ readingFor() === 'cart' && takingId() === row.id ? 'Leyendo…' : intent() === 'advance' ? 'Continuar' : 'Copiar a carrito' }}
+                </button>
+              } @else {
+                <button type="button" class="pos-folios__btn" (click)="openAbono(row)">Abonar</button>
+              }
+              </div>
             </div>
             @if (cartAskKey() === row.key && cartAsk(); as pick) {
               <div class="pos-folios__ask">
@@ -164,52 +184,6 @@
                   </button>
                 }
                 <button type="button" class="pos-folios__ghost" (click)="cancelAsk()">Cancelar</button>
-              </div>
-            } @else {
-              <div class="pos-folios__actions">
-                <button
-                  type="button"
-                  class="pos-folios__expand"
-                  [attr.aria-expanded]="openKey() === row.key"
-                  (click)="toggleLines(row)">
-                  <lucide-icon [img]="ChevronDown" [size]="14" />
-                  Productos
-                </button>
-                <!-- Botones juntos a la derecha; «Productos» queda a la izquierda. -->
-                <div class="pos-folios__btns">
-                @if (directSale && row.kind === 'sale') {
-                  <!-- Venta directa: ver el ticket y reimprimirlo. -->
-                  <button
-                    type="button"
-                    class="pos-folios__copy-cart pos-folios__ticket"
-                    (click)="viewTicket(row)"
-                    aria-label="Ver ticket"
-                    title="Ver y reimprimir ticket">
-                    <lucide-icon [img]="Eye" [size]="15" />
-                    Ver ticket
-                  </button>
-                }
-                @if (data.mode === 'ventas' && intent() === 'advance' && row.kind === 'quotation') {
-                  <button
-                    type="button"
-                    class="pos-folios__copy-cart pos-folios__cancel"
-                    [disabled]="cancellingId() === row.id"
-                    (click)="cancelAdvance(row)">
-                    {{ cancellingId() === row.id ? 'Cancelando…' : 'Cancelar' }}
-                  </button>
-                }
-                @if (data.mode === 'ventas') {
-                  <button
-                    type="button"
-                    class="pos-folios__copy-cart"
-                    [disabled]="readingFor() === 'cart' && takingId() === row.id"
-                    (click)="takeToCart(row)">
-                    {{ readingFor() === 'cart' && takingId() === row.id ? 'Leyendo…' : intent() === 'advance' ? 'Continuar' : 'Copiar a carrito' }}
-                  </button>
-                } @else {
-                  <button type="button" class="pos-folios__copy-cart" (click)="openAbono(row)">Abonar</button>
-                }
-                </div>
               </div>
             }
             @if (openKey() === row.key) {

@@ -181,6 +181,23 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
     return company ? `${this.data.branchLabel} · ${company}` : this.data.branchLabel;
   }
 
+  /** Anticipos y Copiar orden van como pestañas en el encabezado. */
+  showTabs(): boolean {
+    return this.data.mode === 'ventas' && this.advancesOn && !this.directSale && !this.abonoRow();
+  }
+
+  /** Datos de apoyo junto al folio, en una sola línea. */
+  rowNotes(row: FolioRow): string[] {
+    const notes = [row.companyName ? row.personName : ''];
+    if (this.intent() === 'advance' && row.kind === 'quotation') {
+      notes.push(row.saleFolio ? `Venta ${row.saleFolio}` : row.hasSale ? 'Con venta' : 'Sin venta');
+    } else {
+      notes.push(row.status);
+    }
+    notes.push(row.paymentStatus, row.isCredit ? 'Crédito' : '');
+    return notes.filter(Boolean);
+  }
+
   folioTitle(): string {
     if (this.data.mode === 'caja') return 'Folios con saldo';
     if (this.directSale) return 'Ventas del día';
