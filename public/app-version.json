@@ -1,26 +1,20 @@
 {
-  "version": "0.0.508",
-  "buildId": "0.0.508-1798065405424",
-  "builtAt": "2026-12-23T22:36:45.424Z",
+  "version": "0.0.509",
+  "buildId": "0.0.509-1798066963745",
+  "builtAt": "2026-12-23T23:02:43.745Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Contabilidad estrena Balance general, Balanza e IVA del mes, con descarga a Excel en los dos primeros. Un clic en una cuenta abre su auxiliar con saldo inicial, saldo final y el saldo de cada movimiento.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad",
-      "requires": [
-        "general_ledger"
-      ]
+      "scope": "backend",
+      "message": "Cuentas por cobrar incluye las órdenes pendientes sin almacén asignado, que antes no aparecían.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     },
     {
       "scope": "backend",
-      "message": "El catálogo inicial de cuentas incluye activo fijo, depreciación, sueldos, IMSS e impuestos por pagar y retenidos.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad",
-      "requires": [
-        "general_ledger"
-      ]
+      "message": "Flujo de deuda muestra las órdenes pendientes de clientes con crédito activo, aunque la orden no se haya marcado a crédito.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     }
   ]
 }
