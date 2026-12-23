@@ -7,8 +7,15 @@
     @for (group of box.groups; track group.label) {
       <div class="cc-group" role="group" [attr.aria-label]="group.label">
         @for (value of group.values; track value) {
-          <label class="cc-row" [class.is-on]="count(box.currency, value) > 0">
+          <div class="cc-row" [class.is-on]="count(box.currency, value) > 0">
             <span class="cc-row__label">{{ label(box.currency, value) }}</span>
+            <span class="cc-step">
+              <button
+                type="button"
+                tabindex="-1"
+                [disabled]="!count(box.currency, value)"
+                [attr.aria-label]="'Quitar una pieza de ' + label(box.currency, value)"
+                (click)="step(box.currency, value, -1)">−</button>
             <input
               type="text"
               class="capture-control cc-input"
@@ -20,9 +27,15 @@
               [value]="count(box.currency, value) || ''"
               (input)="onCount(box.currency, value, $any($event.target))"
               (focus)="$any($event.target).select()"
-              (keydown)="onKey($event)" />
+              (keydown)="onKey($event, box.currency, value)" />
+              <button
+                type="button"
+                tabindex="-1"
+                [attr.aria-label]="'Agregar una pieza de ' + label(box.currency, value)"
+                (click)="step(box.currency, value, 1)">+</button>
+            </span>
             <span class="cc-row__amount">{{ count(box.currency, value) ? money(box.currency, value * count(box.currency, value)) : '—' }}</span>
-          </label>
+          </div>
         }
       </div>
     }
@@ -42,3 +55,4 @@
     </label>
   </section>
 }
+<p class="cc-help">Tab o Enter: siguiente · ↑ ↓: suma o resta una pieza</p>

@@ -36,7 +36,7 @@ export function cashCountAutoFocus(): string {
 
 /**
  * Contador de efectivo (corte parcial y cierre): pesos y dólares lado a lado con su total,
- * billetes, monedas y centavos. Cada fila muestra su importe; Enter o ↓ baja a la siguiente.
+ * billetes, monedas y centavos. Se captura escribiendo, con − / + o con ↑ / ↓; Tab o Enter pasan al siguiente.
  */
 @Component({
   selector: 'app-cash-count',
@@ -76,13 +76,23 @@ export class CashCountComponent {
     this.counts.update((map) => ({ ...map, [`${currency}-${value}`]: Number(digits) || 0 }));
   }
 
-  /** Enter y las flechas pasan de un billete a otro, como en Excel. */
-  onKey(event: KeyboardEvent): void {
-    const step = event.key === 'Enter' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
+  step(currency: CashCurrency, value: number, delta: number): void {
+    const key = `${currency}-${value}`;
+    this.counts.update((map) => ({ ...map, [key]: Math.max(0, (map[key] ?? 0) + delta) }));
+  }
+
+  /** ↑ / ↓ (o + / −) suman o restan una pieza. Enter pasa al siguiente campo, igual que Tab; con Shift regresa. */
+  onKey(event: KeyboardEvent, currency?: CashCurrency, value?: number): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const fields = Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('.cc-input'));
+      fields[fields.indexOf(event.target as HTMLInputElement) + (event.shiftKey ? -1 : 1)]?.focus();
+      return;
+    }
+    const delta = ['ArrowUp', '+'].includes(event.key) ? 1 : ['ArrowDown', '-'].includes(event.key) ? -1 : 0;
+    if (!delta || !currency || value == null) return;
     event.preventDefault();
-    const fields = Array.from(this.host.nativeElement.querySelectorAll<HTMLInputElement>('.cc-input'));
-    fields[fields.indexOf(event.target as HTMLInputElement) + step]?.focus();
+    this.step(currency, value, delta);
   }
 
   totalOf(currency: CashCurrency): number {

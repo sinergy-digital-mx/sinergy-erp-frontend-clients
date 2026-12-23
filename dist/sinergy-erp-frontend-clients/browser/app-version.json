@@ -1,14 +1,17 @@
 {
-  "version": "0.0.484",
-  "buildId": "0.0.484-1797993425735",
-  "builtAt": "2026-12-23T02:37:05.735Z",
+  "version": "0.0.485",
+  "buildId": "0.0.485-1797994431478",
+  "builtAt": "2026-12-23T02:53:51.478Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Corte parcial y corte del día: ventanas nuevas en horizontal. Cuentas pesos y dólares a la izquierda y ves el resultado a la derecha; Enter pasa al siguiente billete.",
+      "message": "Corte de caja: regresan los botones de más y menos, con flechas y Tab. Al registrar un parcial o cerrar el día, el ticket se imprime solo con todas las ventas. Un anticipo cuya venta ya se cobró deja de salir como pendiente.",
       "module": "pos-cash",
-      "moduleLabel": "POS Caja"
+      "moduleLabel": "POS Caja",
+      "requires": [
+        "advance_payments"
+      ]
     }
   ]
 }

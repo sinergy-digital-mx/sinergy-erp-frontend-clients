@@ -6,7 +6,10 @@ import { PosReceiptPreviewDialogComponent } from '../components/pos-receipt-prev
 import { PosReceiptPrintService } from './pos-receipt-print.service';
 import { POSService } from './pos.service';
 
-/** Imprimir cortes de caja: abre el ticket del corte global o de un parcial para revisarlo e imprimirlo. */
+/**
+ * Imprimir cortes de caja: abre el ticket del corte global o de un parcial para revisarlo e imprimirlo.
+ * Con `autoPrint` (al registrar o cerrar) sale directo a la impresora.
+ */
 @Injectable({ providedIn: 'root' })
 export class PosShiftPrintService {
   private readonly pos = inject(POSService);
@@ -14,7 +17,7 @@ export class PosShiftPrintService {
   private readonly toast = inject(ToastService);
   private readonly printer = inject(PosReceiptPrintService);
 
-  open(shiftId: string, partialNumber?: number | null): void {
+  open(shiftId: string, partialNumber?: number | null, autoPrint = false): void {
     this.pos.getDailyShiftTicket(shiftId, partialNumber).subscribe({
       next: (receipt) => {
         // Las copias guardadas son las de los tickets de venta: el corte sale en 1 y no las cambia.
@@ -30,6 +33,7 @@ export class PosShiftPrintService {
               title: partialNumber ? `Corte parcial #${partialNumber}` : 'Corte del día',
               receipt,
               copies: 1,
+              autoPrint,
             },
           })
           .afterClosed()

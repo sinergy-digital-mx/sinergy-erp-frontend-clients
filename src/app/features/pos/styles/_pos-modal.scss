@@ -341,11 +341,11 @@
   }
 }
 
-// Corte parcial y cierre: contar a la izquierda, resultado a la derecha. Abajo de 860px, una columna.
+// Corte parcial y cierre: contar a la izquierda, resultado a la derecha. Abajo de 940px, una columna.
 @mixin pos-shift-layout {
   .psl {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 350px;
     align-items: start;
     gap: 20px;
   }
@@ -377,7 +377,7 @@
     }
   }
 
-  @media (max-width: 859.98px) {
+  @media (max-width: 939.98px) {
     .psl {
       grid-template-columns: minmax(0, 1fr);
     }

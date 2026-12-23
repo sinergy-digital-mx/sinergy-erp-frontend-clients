@@ -41,12 +41,11 @@
 
 .cc-row {
   display: grid;
-  grid-template-columns: 62px 64px minmax(0, 1fr);
+  grid-template-columns: 58px 108px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   height: 32px;
   padding: 0 12px;
-  cursor: text;
 
   &__label {
     color: #334155;
@@ -77,6 +76,50 @@
   }
 }
 
+.cc-step {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 26px;
+  gap: 3px;
+
+  button {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      border-color: #6366f1;
+      background: #eef2ff;
+      color: #4338ca;
+    }
+
+    &:disabled {
+      color: #cbd5e1;
+      cursor: default;
+    }
+  }
+
+  .cc-input {
+    padding: 0 4px;
+    text-align: center;
+  }
+}
+
+.cc-help {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
 .cc-input {
   box-sizing: border-box;
   width: 100%;
@@ -105,13 +148,26 @@
 // Tablet y celular: más alto para el dedo; 16px evita el zoom del iPhone.
 @media (pointer: coarse), (max-width: 639.98px) {
   .cc-row {
-    grid-template-columns: 66px 84px minmax(0, 1fr);
+    grid-template-columns: 58px 136px minmax(0, 1fr);
     height: 42px;
   }
 
   .cc-input {
     height: 36px;
     font-size: 16px;
+  }
+
+  .cc-step {
+    grid-template-columns: 38px minmax(0, 1fr) 38px;
+
+    button {
+      height: 36px;
+      font-size: 18px;
+    }
+  }
+
+  .cc-help {
+    display: none;
   }
 }
 

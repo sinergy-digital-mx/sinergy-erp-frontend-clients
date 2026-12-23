@@ -31,6 +31,8 @@ export interface PosReceiptPreviewDialogData {
   useSalesOrderTicketApi?: boolean;
   /** Copias al abrir (si no, las guardadas en el equipo). Folios de venta directa usa 1. */
   copies?: number;
+  /** Imprime al abrir, sin esperar el botón (al registrar un parcial o cerrar el corte). */
+  autoPrint?: boolean;
 }
 
 @Component({
@@ -69,6 +71,7 @@ export class PosReceiptPreviewDialogComponent implements OnInit {
     const initial = normalizePosSaleReceipt(this.data.receipt);
     if (initial && hasReceiptPreview(initial)) {
       this.applyReceipt(initial);
+      if (this.data.autoPrint) void this.printTicket();
       return;
     }
 

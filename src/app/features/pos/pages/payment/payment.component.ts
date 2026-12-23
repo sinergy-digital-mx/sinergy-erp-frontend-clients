@@ -1109,7 +1109,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const drawer = this.shiftDrawer();
     const dialogRef = this.dialog.open(PartialShiftDialogComponent, {
-      width: '980px',
+      width: '1040px',
       autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
@@ -1137,7 +1137,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           this.toast.success('Corte parcial registrado');
           this.setDashboardTab('shifts');
           this.loadShiftDetail();
-          if (partial?.partial_number) this.printShift(shift.id, partial.partial_number);
+          if (partial?.partial_number) this.printShift(shift.id, partial.partial_number, true);
         },
         error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),
       });
@@ -1145,8 +1145,8 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Ticket del corte global o de un parcial. */
-  printShift(shiftId: string, partialNumber?: number): void {
-    this.shiftPrint.open(shiftId, partialNumber);
+  printShift(shiftId: string, partialNumber?: number, autoPrint = false): void {
+    this.shiftPrint.open(shiftId, partialNumber, autoPrint);
   }
 
   /** Salida de dinero (Gasto / Vale con comentario). Sin autorización; resta del saldo. */
@@ -1231,7 +1231,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '980px',
+      width: '1040px',
       autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
@@ -1253,7 +1253,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
           this.pendingSales.set([]);
           this.selectedSale.set(null);
           this.toast.success(this.closeShiftResultMessage(closed));
-          this.printShift(shift.id);
+          this.printShift(shift.id, undefined, true);
           this.refreshDailyShift();
         },
         error: (error) => this.toast.error(mapPosApiErrorMessage(error.error?.message)),

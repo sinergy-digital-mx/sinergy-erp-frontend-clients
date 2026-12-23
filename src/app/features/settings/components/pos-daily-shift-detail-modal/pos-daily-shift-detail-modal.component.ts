@@ -155,7 +155,7 @@ export class PosDailyShiftDetailModalComponent {
     const outflowUsd = parsePosMoney(drawer?.outflow_total_usd);
 
     const dialogRef = this.dialog.open(CloseDailyShiftDialogComponent, {
-      width: '980px',
+      width: '1040px',
       autoFocus: cashCountAutoFocus(),
       maxWidth: '95vw',
       maxHeight: '90vh',
@@ -195,7 +195,7 @@ export class PosDailyShiftDetailModalComponent {
         next: () => {
           this.closing.set(false);
           this.showSuccess('Corte cerrado correctamente');
-          this.shiftPrint.open(shift.id);
+          this.shiftPrint.open(shift.id, null, true);
           this.dialogRef.close({ closed: true });
         },
         error: (error) => {
