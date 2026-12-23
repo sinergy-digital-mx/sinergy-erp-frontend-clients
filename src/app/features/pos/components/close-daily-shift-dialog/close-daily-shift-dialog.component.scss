@@ -10,7 +10,7 @@
 }
 
 .cd-result {
-  padding: 4px 4px 6px;
+  padding: 4px 12px 12px;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
 }
@@ -25,5 +25,28 @@
     border-radius: 8px;
     background: #fffbeb;
     color: #92400e;
+  }
+}
+
+.cd-outside {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  > dt {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  dd {
+    margin: 0;
   }
 }

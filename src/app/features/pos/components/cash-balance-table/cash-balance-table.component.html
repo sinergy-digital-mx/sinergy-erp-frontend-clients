@@ -2,79 +2,55 @@
   <thead>
     <tr>
       <th></th>
-      <th class="num">Pesos</th>
-      <th class="num">Dólares</th>
+      <th>Pesos</th>
+      <th>Dólares</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td>+ Entró en efectivo</td>
-      <td class="num">{{ mxn(collected().mxn) }}</td>
-      <td class="num">{{ usd(collected().usd) }}</td>
+      <td>Entró en efectivo</td>
+      <td>{{ mxn(collected().mxn) }}</td>
+      <td>{{ usd(collected().usd) }}</td>
     </tr>
     <tr>
-      <td>− Retirado en parciales</td>
-      <td class="num">{{ mxn(removed().mxn) }}</td>
-      <td class="num">{{ usd(removed().usd) }}</td>
+      <td>Retirado en parciales</td>
+      <td>{{ mxn(-removed().mxn) }}</td>
+      <td>{{ usd(-removed().usd) }}</td>
     </tr>
     @if (hasOutflow()) {
       <tr>
-        <td>− Salidas (gastos y vales)</td>
-        <td class="num">{{ mxn(outflow().mxn) }}</td>
-        <td class="num">{{ usd(outflow().usd) }}</td>
+        <td>Gastos y vales</td>
+        <td>{{ mxn(-outflow().mxn) }}</td>
+        <td>{{ usd(-outflow().usd) }}</td>
       </tr>
     }
     <tr class="cbt__strong">
-      <td>= Saldo de caja <small>sin fondo</small></td>
-      <td class="num">{{ mxn(balance().mxn) }}</td>
-      <td class="num">{{ usd(balance().usd) }}</td>
+      <td>Saldo de caja</td>
+      <td>{{ mxn(balance().mxn) }}</td>
+      <td>{{ usd(balance().usd) }}</td>
     </tr>
-    @if (!counted()) {
-      <tr class="cbt__muted">
-        <td>Fondo de caja <small>no se entrega</small></td>
-        <td class="num">{{ mxn(fund().mxn) }}</td>
-        <td class="num">{{ usd(fund().usd) }}</td>
+    @if (delivered(); as e) {
+      <tr class="cbt__strong">
+        <td>Contaste</td>
+        <td>{{ mxn(e.mxn) }}</td>
+        <td>{{ usd(e.usd) }}</td>
       </tr>
-      <tr class="cbt__muted">
-        <td>Debe haber en caja <small>con fondo</small></td>
-        <td class="num">{{ mxn(expected().mxn) }}</td>
-        <td class="num">{{ usd(expected().usd) }}</td>
-      </tr>
-    }
-    @if (counted(); as c) {
-      <tr class="cbt__sep">
-        <td>Contado</td>
-        <td class="num">{{ mxn(c.mxn) }}</td>
-        <td class="num">{{ usd(c.usd) }}</td>
-      </tr>
-      <tr class="cbt__muted">
-        <td>− Fondo de caja <small>se queda</small></td>
-        <td class="num">{{ mxn(fund().mxn) }}</td>
-        <td class="num">{{ usd(fund().usd) }}</td>
-      </tr>
-      @if (delivered(); as e) {
-        <tr class="cbt__strong">
-          <td>= Se entrega <small>sin fondo</small></td>
-          <td class="num">{{ mxn(e.mxn) }}</td>
-          <td class="num">{{ usd(e.usd) }}</td>
-        </tr>
-      }
     }
   </tbody>
 </table>
-@if (rate()) {
-  <p class="cbt__total">
-    <span>Total en pesos <small>TC {{ rate() }}</small></span>
-    @if (delivered(); as e) {
-      <b>Se entrega {{ inMxn(e) }}</b>
-    } @else {
-      <b>Saldo {{ inMxn(balance()) }}</b>
-    }
+@if (difference(); as d) {
+  <p class="cbt__result" [attr.data-tone]="d.tone">
+    <span>Diferencia en pesos</span>
+    <b>{{ d.label }}</b>
+  </p>
+} @else if (rate()) {
+  <p class="cbt__result">
+    <span>Saldo en pesos <small>TC {{ rate() }}</small></span>
+    <b>{{ inMxn(balance()) }}</b>
   </p>
 }
-@if (difference(); as d) {
-  <p class="cbt__total cbt__diff">
-    <span>Diferencia <small>en pesos, sin fondo</small></span>
-    <span class="lp-status" [attr.data-tone]="d.tone">{{ d.label }}</span>
+@if (hasFund()) {
+  <p class="cbt__fund">
+    {{ counted() ? 'Ya se restó el fondo' : 'Sin contar el fondo' }} ({{ fundLabel() }}), que se queda en caja.
   </p>
 }

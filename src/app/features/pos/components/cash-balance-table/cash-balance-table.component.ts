@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { formatPosMoney, formatPosUsd, shiftDifference } from '../../models/pos-daily-shift.model';
+import { formatPosMixed, formatPosMoney, formatPosUsd, shiftDifference } from '../../models/pos-daily-shift.model';
 
 /** Datos del corte para la cuenta de caja (pesos y dólares por separado). */
 export interface CashBalanceData {
@@ -21,8 +21,8 @@ interface Pair {
 
 /**
  * La cuenta de la caja en una tabla Pesos | Dólares:
- * entró − retiros − salidas = saldo sin fondo; el fondo va aparte.
- * Con `counted` (cierre): contado − fondo = se entrega, y una sola diferencia en pesos contra el saldo.
+ * entró − retiros − salidas = saldo. Todo va sin el fondo, que solo se menciona al pie.
+ * Con `counted` (cierre): lo contado ya sin fondo y una sola diferencia en pesos contra el saldo.
  */
 @Component({
   selector: 'app-cash-balance-table',
@@ -48,11 +48,8 @@ export class CashBalanceTableComponent {
     mxn: round(this.collected().mxn - this.removed().mxn - this.outflow().mxn),
     usd: round(this.collected().usd - this.removed().usd - this.outflow().usd),
   }));
-  /** Lo que debe haber físicamente en la caja (con el fondo). */
-  readonly expected = computed<Pair>(() => ({
-    mxn: round(this.balance().mxn + this.fund().mxn),
-    usd: round(this.balance().usd + this.fund().usd),
-  }));
+  readonly hasFund = computed(() => this.fund().mxn > 0 || this.fund().usd > 0);
+  readonly fundLabel = computed(() => formatPosMixed(this.fund().mxn, this.fund().usd));
   readonly delivered = computed<Pair | null>(() => {
     const c = this.counted();
     return c ? { mxn: round(c.mxn - this.fund().mxn), usd: round(c.usd - this.fund().usd) } : null;
@@ -65,12 +62,13 @@ export class CashBalanceTableComponent {
       : null;
   });
 
+  /** Sin importe se pinta «—»: así solo resaltan los números que cuentan. */
   mxn(value: number): string {
-    return formatPosMoney(value);
+    return value ? signed(value, formatPosMoney) : '—';
   }
 
   usd(value: number): string {
-    return formatPosUsd(value);
+    return value ? signed(value, formatPosUsd) : '—';
   }
 
   /** Pesos + dólares × tipo de cambio. */
@@ -78,6 +76,10 @@ export class CashBalanceTableComponent {
     if (!pair) return '—';
     return formatPosMoney(pair.mxn + pair.usd * (this.rate() ?? 0));
   }
+}
+
+function signed(value: number, format: (value: number) => string): string {
+  return `${value < 0 ? '−' : ''}${format(Math.abs(value))}`;
 }
 
 function round(value: number): number {

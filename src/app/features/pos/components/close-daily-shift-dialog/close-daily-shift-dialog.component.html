@@ -21,7 +21,7 @@
 
     <div class="psl">
       <section class="psl__left">
-        <h3 class="psl__title">Cuenta todo el efectivo <small>con el fondo; se resta solo</small></h3>
+        <h3 class="psl__title">Cuenta todo el efectivo de la caja</h3>
         <app-cash-count (countChange)="count.set($event)"></app-cash-count>
       </section>
 
@@ -33,17 +33,19 @@
             Ver ventas ({{ salesCount() }})
           </button>
         }
-        @if (!counted()) {
-          <p class="cd-note">Aún no cuentas efectivo. Si cierras así, todo queda como faltante.</p>
-        }
         @if ((data.advanceCashMxn ?? 0) > 0) {
           <p class="cd-note">El efectivo incluye {{ mxn(data.advanceCashMxn ?? 0) }} de anticipos.</p>
         }
-        @if (hasOutside()) {
-          <p class="cd-note">
-            No se cuenta: transferencia {{ mxn(data.collectedTransferMxn) }} · tarjeta {{ mxn(data.collectedCardMxn) }}
-            · cheque {{ checkLabel() }} · crédito {{ mxn(data.collectedCreditMxn) }}
-          </p>
+        @if (outside().length) {
+          <dl class="cd-outside">
+            <dt>Cobrado sin efectivo</dt>
+            @for (item of outside(); track item.label) {
+              <div><dt>{{ item.label }}</dt><dd>{{ item.amount }}</dd></div>
+            }
+          </dl>
+        }
+        @if (!counted()) {
+          <p class="cd-note cd-note--warn">Falta contar el efectivo. Si cierras así, todo queda como faltante.</p>
         }
         <div class="pdm-field">
           <label class="pdm-label" for="close-notes">Notas (opcional)</label>

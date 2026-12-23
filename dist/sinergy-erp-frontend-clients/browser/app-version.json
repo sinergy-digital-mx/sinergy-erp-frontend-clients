@@ -1,12 +1,12 @@
 {
-  "version": "0.0.487",
-  "buildId": "0.0.487-1797995829868",
-  "builtAt": "2026-12-23T03:17:09.868Z",
+  "version": "0.0.488",
+  "buildId": "0.0.488-1797996271016",
+  "builtAt": "2026-12-23T03:24:31.016Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Corte parcial y final: «Ver ventas» abre una ventana aparte con buscador, para cortes con cientos de ventas.",
+      "message": "Cierre del corte: el resultado es más claro y ya no vuelve a mostrar el fondo en la cuenta; la diferencia sale en grande.",
       "module": "pos-cash",
       "moduleLabel": "POS Caja"
     }

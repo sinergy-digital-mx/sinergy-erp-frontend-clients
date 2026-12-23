@@ -64,13 +64,14 @@ export class CloseDailyShiftDialogComponent {
   readonly counted = computed(() =>
     this.count().denominations.length ? { mxn: this.count().mxn, usd: this.count().usd } : null,
   );
-  readonly hasOutside = computed(
-    () =>
-      this.data.collectedTransferMxn > 0 ||
-      this.data.collectedCardMxn > 0 ||
-      this.data.collectedCheckMxn > 0 ||
-      (this.data.collectedCheckUsd ?? 0) > 0 ||
-      this.data.collectedCreditMxn > 0,
+  /** Cobros que no son efectivo, solo los que tuvieron importe. */
+  readonly outside = computed(() =>
+    [
+      { label: 'Transferencia', value: this.data.collectedTransferMxn, amount: this.mxn(this.data.collectedTransferMxn) },
+      { label: 'Tarjeta', value: this.data.collectedCardMxn, amount: this.mxn(this.data.collectedCardMxn) },
+      { label: 'Cheque', value: this.data.collectedCheckMxn + (this.data.collectedCheckUsd ?? 0), amount: this.checkLabel() },
+      { label: 'Crédito', value: this.data.collectedCreditMxn, amount: this.mxn(this.data.collectedCreditMxn) },
+    ].filter((item) => item.value > 0),
   );
 
   private readonly dialog = inject(MatDialog);
