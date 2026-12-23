@@ -141,3 +141,12 @@
     transition: none;
   }
 }
+
+// Celular: las pestañas se deslizan si no caben.
+@media (max-width: 767px) {
+  .list-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

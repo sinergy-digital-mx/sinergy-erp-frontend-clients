@@ -100,7 +100,7 @@
         </div>
         @if (isDraft() && canEdit) {
           <div class="pv-tools">
-            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Vuelve a leer las compras recibidas y agrega productos nuevos">
+            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Vuelve a leer los costos de Compras y agrega productos nuevos">
               <i class="fi fi-rr-refresh" [class.pv-spin]="busy() === 'refresh'" aria-hidden="true"></i>
               <span class="pv-hide-sm">{{ busy() === 'refresh' ? 'Actualizando…' : 'Actualizar costos' }}</span>
             </button>
@@ -162,7 +162,7 @@
               </tr>
               <tr class="sub-head">
                 <th class="cost-head first" title="Costo base de la última versión publicada">Base ant.</th>
-                <th class="cost-head trend" title="Última compra recibida y su cambio contra la compra anterior">Últ. compra</th>
+                <th class="cost-head trend" title="Último costo que capturó Compras">Compras</th>
                 <th class="cost-head pc" title="Costo sobre el que se aplica el margen de cada lista · cambio contra el anterior">Costo base</th>
               </tr>
             </thead>
@@ -179,8 +179,13 @@
                   } @else {
                     <td class="cost prev is-none" title="No hay versión vigente con costo base para este producto. En cada lista se ve el precio actual del catálogo en gris (marcado “actual”).">Sin base</td>
                   }
-                  <td class="cost trend" [attr.data-tone]="row.trendTone">
-                    @if (isEditingCost(row.id)) {
+                  <td class="cost trend" [attr.data-tone]="row.purchaseCost == null ? row.trendTone : 'none'">
+                    @if (row.purchaseCost != null) {
+                      <span class="cell-btn cell-btn--pc" [title]="'Costo de Compras' + (row.purchaseCostAt ? ' · ' + row.purchaseCostAt : '')">
+                        <span class="trend-value is-purchase">{{ row.purchaseText }}</span>
+                        <span class="pc-unit">por {{ row.purchaseUnit }}</span>
+                      </span>
+                    } @else if (isEditingCost(row.id)) {
                       <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, $any($event.target).value)" (keydown)="onEditorKey($event)">
                     } @else {
                       <button type="button" class="cell-btn cell-btn--pc" [title]="trendTitle(row)" [disabled]="!canEditCells()" (click)="beginCost(row)">
@@ -191,14 +196,15 @@
                   </td>
                   <td class="cost pc" [class.is-manual]="row.averageManual">
                     <button type="button" class="cell-btn cell-btn--pc" data-edit-field="base" [attr.data-edit-row]="row.id"
-                      [title]="row.averageManual ? 'Costo base capturado a mano' : 'Costo base automático: el de la versión vigente o la última compra'"
+                      [title]="row.averageManual ? 'Costo ajustado en este borrador' : row.purchaseCost != null ? 'Costo de Compras' : 'Costo de la versión vigente o de la última orden de compra'"
                       [disabled]="!canEditCells()" (click)="openEditor(row, 'base')">
                       <span class="pc-value">
                         @if (row.averageManual) { <i class="fi fi-rr-lock pc-lock" aria-hidden="true"></i> }
                         {{ row.averageText }}
                       </span>
+                      @if (row.sourceText) { <span class="cost-source" [title]="'Sale de ' + row.rule?.source?.name + ' (' + row.rule?.source?.code + ')'">{{ row.sourceText }}</span> }
                       @if (row.rule?.cost_unit) { <span class="pc-unit">por {{ row.costUnit }}</span> }
-                      @if (row.changeTone !== 'none') {
+                      @if (row.changeTone === 'up' || row.changeTone === 'down') {
                         <span class="pc-delta" [attr.data-tone]="row.changeTone">{{ row.changeText }}</span>
                       }
                     </button>
@@ -249,18 +255,21 @@
 
               <div class="pv-card__costs">
                 <div><span>Base ant.</span><b>{{ row.previousAverageText }}</b></div>
-                <div class="trend" [attr.data-tone]="row.trendTone">
-                  <span>Últ. compra</span>
-                  @if (isEditingCost(row.id)) {
+                <div class="trend" [attr.data-tone]="row.purchaseCost == null ? row.trendTone : 'none'">
+                  <span>Compras</span>
+                  @if (row.purchaseCost != null) {
+                    <b>{{ row.purchaseText }}</b> <small>por {{ row.purchaseUnit }}</small>
+                  } @else if (isEditingCost(row.id)) {
                     <input class="pv-editor" inputmode="decimal" [value]="editing()!.initial" (blur)="commitCost(row, $any($event.target).value)" (keydown)="onEditorKey($event)">
                   } @else {
                     <button type="button" [disabled]="!canEditCells()" (click)="beginCost(row)">{{ row.cost1Text }}</button>
                   }
-                  @if (row.trendText) { <small class="trend-delta">{{ row.trendText }}</small> }
+                  @if (row.purchaseCost == null && row.trendText) { <small class="trend-delta">{{ row.trendText }}</small> }
                 </div>
                 <div class="is-pc">
                   <span>Costo base @if (row.averageManual) { <i class="fi fi-rr-lock" aria-hidden="true"></i> }</span>
                   <button type="button" data-edit-field="base" [attr.data-edit-row]="row.id" [disabled]="!canEditCells()" (click)="openEditor(row, 'base')">{{ row.averageText }}</button>
+                  @if (row.sourceText) { <small class="cost-source">{{ row.sourceText }}</small> }
                 </div>
               </div>
 

@@ -156,6 +156,10 @@ export interface VersionRow {
   /** Aviso de compras de la semana. */
   note?: string | null;
   rule?: ProductPriceRule | null;
+  /** Último costo de Compras en esta versión. */
+  purchase_cost?: { cost: number; updated_at: string | null } | null;
+  /** Costo del producto del que sale este (280 por caja). */
+  source_cost?: { cost: number | null; purchase_cost: number | null; unit: string } | null;
   /** Productos cuyo precio sale de este. */
   dependents?: Array<{ id: string; name: string; code: string }>;
   purchase_1: PurchaseRef | null;

@@ -123,7 +123,7 @@
 
 .ppe__body {
   display: grid;
-  grid-template-columns: 190px 1fr;
+  grid-template-columns: 212px 1fr;
   min-height: 0;
   // Solo con muchísimas listas o una pantalla muy baja.
   overflow-y: auto;
@@ -139,41 +139,43 @@
   background: #f8fafc;
 }
 
-.ppe__base {
+// Etiqueta a la izquierda, número a la derecha; todos los números en la misma columna.
+.ppe__row {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 1fr 82px;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  color: #334155;
 
-  > span {
+  output {
+    padding-right: 8px;
+    color: #0f172a;
     font-weight: 600;
+    text-align: right;
   }
 
-  small {
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 500;
-  }
-
-  input {
-    height: 30px;
+  .is-main {
     border-color: #93c5fd;
+  }
+}
+
+.ppe__total {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid #cbd5e1;
+  color: #0f172a;
+  font-weight: 600;
+
+  output {
     font-size: 14px;
   }
 }
 
-// Presentación del costo: "caja de 9.4 Kilo".
-.ppe__line {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #475569;
+.ppe__hint {
+  margin-top: -2px;
+  color: #64748b;
   font-size: 11px;
-  white-space: nowrap;
-
-  input {
-    flex: 1 1 46px;
-    width: 46px;
-    min-width: 0;
-  }
 }
 
 .ppe .is-text {
@@ -182,49 +184,41 @@
 }
 
 .ppe__memo {
+  display: grid;
+  gap: 4px;
   margin-top: auto;
-
-  input {
-    height: 26px;
-    border-color: #d1d5db;
-    font-size: 12px;
-  }
+  color: #334155;
 }
 
-.ppe__before {
+.ppe__facts {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 6px;
   color: #64748b;
   font-size: 11px;
-}
-
-.ppe__purchase {
-  display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid #e5e7eb;
 
   div {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-  }
-
-  dt {
-    color: #475569;
+    gap: 8px;
   }
 
   dd {
     margin: 0;
-    font-weight: 600;
+    padding-right: 8px;
+    color: #334155;
+    white-space: nowrap;
   }
 
-  .is-prior dd {
+  small {
     color: #64748b;
-    font-weight: 500;
+    font-size: 11px;
   }
-}
 
-.ppe__trend {
-  font-weight: 600;
+  .ppe__use {
+    margin-left: 4px;
+  }
 }
 
 .ppe__use {

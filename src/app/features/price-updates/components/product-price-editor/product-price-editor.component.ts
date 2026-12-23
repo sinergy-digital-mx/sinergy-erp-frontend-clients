@@ -14,6 +14,7 @@ import { ProductPriceChanges, ProductPriceRule, VersionList } from '../../models
 import {
   ViewRow,
   ViewSlot,
+  costFromSource,
   editorValue,
   formatMoney,
   parseAmount,
@@ -120,6 +121,41 @@ export class ProductPriceEditorComponent implements OnInit {
     return cost == null ? null : Number((cost * (this.rule()?.cost_divisor ?? 1)).toFixed(4));
   });
 
+  /** Unidad en la que se da el costo: la caja (propia o del producto de origen). */
+  readonly costUnit = computed(() => {
+    const own = this.presentationOpen() ? this.unitText().trim() || 'caja' : this.row().baseLabel;
+    return (this.source() ? this.row().sourceCost?.unit || 'caja' : own).toLowerCase();
+  });
+  readonly baseUnit = computed(() => this.row().baseLabel.toLowerCase());
+  readonly unitLabel = computed(() => plural(this.row().baseLabel));
+
+  readonly sourceLabel = computed(() => {
+    const operation = this.source()?.operation;
+    if (operation === 'add') return 'Se suma al precio $';
+    if (operation === 'multiply') return `${capital(plural(this.costUnit()))} por ${this.baseUnit()}`;
+    return `${this.unitLabel()} por ${this.costUnit()}`;
+  });
+
+  readonly sourceEditedValue = computed(() => {
+    const value = parseAmount(this.sourceText());
+    return !!this.source() && typeof value === 'number' && !same(value, this.source()!.value);
+  });
+
+  /** Costo de una unidad base: 280 por caja ÷ 9.4 = 29.79 por kilo. */
+  readonly unitCost = computed<number | null>(() => {
+    const source = this.source();
+    if (!source) {
+      const base = this.base();
+      return base == null ? null : base / (this.rule()?.cost_divisor ?? 1);
+    }
+    const origin = this.row().sourceCost?.cost;
+    const value = parseAmount(this.sourceText());
+    if (origin == null || typeof value !== 'number' || value <= 0) return this.row().average;
+    return costFromSource(origin, source.operation, value);
+  });
+
+  readonly purchaseDiffers = computed(() => !same(this.base(), this.row().purchaseCost));
+
   /** Costo base que se usaría al guardar. */
   readonly base = computed<number | null>(() => {
     const parsed = parseAmount(this.baseText());
@@ -156,6 +192,11 @@ export class ProductPriceEditorComponent implements OnInit {
     this.divisorText.set(String(row.rule?.cost_divisor ?? 1));
     this.presentationOpen.set(!!row.rule?.cost_unit || (row.rule?.cost_divisor ?? 1) !== 1);
     this.sourceText.set(String(row.rule?.source?.value ?? ''));
+  }
+
+  /** Costos a dos decimales: en la ventana interesa leerlos, no la fracción. */
+  money2(value: number | null): string {
+    return value == null ? '—' : formatMoney(Math.round(value * 100) / 100);
   }
 
   money(value: number | null): string {
@@ -411,6 +452,15 @@ export class ProductPriceEditorComponent implements OnInit {
   private baseFactor(): number {
     return this.row().uoms[0]?.factor ?? 1;
   }
+}
+
+function plural(word: string): string {
+  if (!word || word.endsWith('s')) return word;
+  return word + (/[aeiouáéíóú]$/i.test(word) ? 's' : 'es');
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function same(a: number | null, b: number | null): boolean {

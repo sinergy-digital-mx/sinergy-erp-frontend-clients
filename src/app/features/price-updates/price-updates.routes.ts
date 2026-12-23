@@ -32,6 +32,13 @@ export const PRICE_UPDATE_ROUTES: Routes = [
     data: { ...READ_DATA, title: 'Listas de precio' },
   },
   {
+    path: 'costs',
+    canActivate: [verduleriaPriceUpdateGuard, permissionGuard],
+    loadComponent: () =>
+      import('./pages/purchase-costs-page/purchase-costs-page.component').then((m) => m.PurchaseCostsPageComponent),
+    data: { permissions: [PRICE_UPDATE_PERMISSIONS.costs], title: 'Costos de compra' },
+  },
+  {
     path: ':id',
     canActivate: [verduleriaPriceUpdateGuard, permissionGuard],
     loadComponent: () =>

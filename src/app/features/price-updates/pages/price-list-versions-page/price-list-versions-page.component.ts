@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -23,7 +23,7 @@ type StatusFilter = VersionDisplayStatus | null;
 @Component({
   selector: 'app-price-list-versions-page',
   standalone: true,
-  imports: [PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
+  imports: [RouterLink, PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
   templateUrl: './price-list-versions-page.component.html',
   styleUrl: './price-list-versions-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +36,7 @@ export class PriceListVersionsPageComponent implements OnInit {
   readonly filter = signal<StatusFilter>(null);
   readonly showNew = signal(false);
   readonly canEdit: boolean;
+  readonly canCosts: boolean;
   readonly status = VERSION_STATUS;
 
   readonly current = computed(() => this.versions().find((row) => row.status === 'published') ?? null);
@@ -91,6 +92,7 @@ export class PriceListVersionsPageComponent implements OnInit {
     auth: AuthService,
   ) {
     this.canEdit = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.update);
+    this.canCosts = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.costs);
   }
 
   ngOnInit(): void {

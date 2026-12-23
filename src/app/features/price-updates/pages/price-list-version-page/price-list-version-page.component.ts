@@ -59,13 +59,16 @@ interface EditState {
 
 const VISIBLE_KEY = 'pu.visibleLists';
 
+/** Cada cuánto se leen los costos nuevos de Compras. */
+const POLL_MS = 60_000;
+
 const FILTER_LABELS: Record<SheetFilter, string> = {
   all: 'Todos',
   cost_changed: 'Costo base cambió',
   cost_up: 'Al alza',
   cost_down: 'A la baja',
   price_changed: 'Precio cambió',
-  no_purchase: 'Sin compra',
+  no_purchase: 'Sin costo',
   no_price: 'Sin precio',
 };
 
@@ -167,7 +170,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
         count: stats.price_changed,
         meta: `${this.version()?.changed_prices ?? 0} precios en total`,
       },
-      { key: 'no_purchase', label: 'Sin compra', count: stats.no_purchase, meta: 'Sin compras recibidas' },
+      { key: 'no_purchase', label: 'Sin costo', count: stats.no_purchase, meta: 'Compras no ha dado costo' },
       { key: 'no_price', label: 'Sin precio', count: stats.no_price, meta: 'Sin precio en ninguna lista' },
     ];
   });
@@ -183,6 +186,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   private searchTimer?: ReturnType<typeof setTimeout>;
   private skipCommit = false;
   private alive = true;
+  private pollTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly api: PriceListVersionService,
@@ -204,11 +208,13 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.loadDetail(true);
     // El scroll de la tabla no sube a window: se escucha en captura.
     document.addEventListener('scroll', this.onScrollCapture, true);
+    this.pollTimer = setInterval(() => this.pollCosts(), POLL_MS);
   }
 
   ngOnDestroy(): void {
     this.alive = false;
     clearTimeout(this.searchTimer);
+    clearInterval(this.pollTimer);
     document.removeEventListener('scroll', this.onScrollCapture, true);
   }
 
@@ -511,7 +517,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     let next: ViewRow = row;
     if (changes.average_cost !== undefined) {
       const average = changes.average_cost ?? rowAutomaticBase(row);
-      next = this.withBase(row, average, changes.average_cost != null);
+      next = this.withBase(row, average, average != null && !this.isPurchaseCost(row, average));
     }
     if (changes.note !== undefined) next = { ...next, note: changes.note ?? '' };
     const prices = [...next.prices];
@@ -524,6 +530,10 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     }
     this.replaceRow(refreshView({ ...next, prices }, this.visibleLists()));
     this.saveRow(row.id, changes, row);
+  }
+
+  private isPurchaseCost(row: ViewRow, cost: number): boolean {
+    return row.purchaseCost != null && Math.abs(row.purchaseCost - cost) <= 0.0001;
   }
 
   /** Cambia el costo base; solo si es distinto se recalculan las listas con margen (igual que el backend). */
@@ -553,7 +563,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     const rect = (cell.closest('td') ?? cell).getBoundingClientRect();
     // Una unidad o dos: cada una lleva precio y cambio.
     const uoms = this.editorRow()?.uoms.length ?? 1;
-    const width = Math.min(uoms > 1 ? 780 : 580, window.innerWidth - 16);
+    const width = Math.min(uoms > 1 ? 800 : 602, window.innerWidth - 16);
     const center = rect.left + rect.width / 2;
     const left = Math.min(Math.max(center - width / 2, 8), window.innerWidth - width - 8);
     const spaceBelow = window.innerHeight - rect.bottom - 18;
@@ -741,6 +751,14 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
           );
         },
       });
+  }
+
+  /** Compras captura mientras se revisa el borrador: sus costos entran solos a la hoja. */
+  private pollCosts(): void {
+    if (document.hidden || !this.isDraft() || this.tab() === 'sends' || this.busy() || this.sheetLoading()) return;
+    if (this.savingLists() || this.editing() || this.productEdit() || this.savingIds().size) return;
+    this.reloadRows();
+    this.refreshStats();
   }
 
   /** Recarga solo los conteos (después de guardar celdas). */

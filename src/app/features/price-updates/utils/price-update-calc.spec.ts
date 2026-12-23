@@ -1,4 +1,4 @@
-import { automaticBaseCost, commercialRound, costTrend, parseAmount, priceFromCost } from './price-update-calc';
+import { automaticBaseCost, commercialRound, costFromSource, costTrend, parseAmount, priceFromCost } from './price-update-calc';
 
 describe('price update calc', () => {
   it('uses the published base cost, then the last purchase', () => {
@@ -20,6 +20,12 @@ describe('price update calc', () => {
     expect(priceFromCost(350, 35, { cost_divisor: 24, rounding: 'cost_unit' })).toBe(19.7917);
     expect(priceFromCost(20, 15, null, 12, 1)).toBe(276);
     expect(commercialRound(202.5)).toBe(205);
+  });
+
+  it('takes the kilo cost from the box', () => {
+    expect(costFromSource(280, 'divide', 9.4)).toBe(29.7872);
+    expect(costFromSource(100, 'multiply', 2.2)).toBe(220);
+    expect(costFromSource(29.7872, 'add', 6)).toBe(29.7872);
   });
 
   it('accepts a division as in Excel', () => {

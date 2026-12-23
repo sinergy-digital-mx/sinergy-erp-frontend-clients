@@ -48,6 +48,16 @@ export interface ViewRow {
   average: number | null;
   averageManual: boolean;
   note: string;
+  /** Costo de Compras en esta versión y cuándo lo capturó. */
+  purchaseCost: number | null;
+  purchaseCostAt: string;
+  /** Costo del producto del que sale este: 280 por caja. */
+  sourceCost: { cost: number | null; unit: string } | null;
+  /** Lo que dio Compras tal cual: 280 por caja, también en el renglón del kilo. */
+  purchaseText: string;
+  purchaseUnit: string;
+  /** "÷ 9.4", bajo el costo base del kilo. */
+  sourceText: string;
   rule: ProductPriceRule | null;
   dependents: Array<{ id: string; name: string; code: string }>;
   /** Unidad en la que se captura el costo base: "caja" o la unidad base. */
@@ -133,11 +143,11 @@ export function productMargin(rule: ProductPriceRule | null, list: VersionList):
   return rule?.margins[list.id] ?? list.margin_percent;
 }
 
-/** Costo base automático en la presentación del costo (las compras vienen por unidad base). */
+/** Costo base sin ajuste: el de Compras y, si no hay, el vigente o la última orden (por unidad base). */
 export function rowAutomaticBase(row: ViewRow, lastCost: number | null = row.cost1): number | null {
   const divisor = row.rule?.cost_divisor ?? 1;
   const scale = (value: number | null) => (value == null ? null : round4(value * divisor));
-  return automaticBaseCost(row.previousAverage, scale(lastCost), scale(row.cost2));
+  return row.purchaseCost ?? automaticBaseCost(row.previousAverage, scale(lastCost), scale(row.cost2));
 }
 
 export function formatMoney(value: number | null): string {
@@ -171,6 +181,20 @@ export function shortDate(value: string | null | undefined): string {
   return `${MONTHS[Number(m) - 1]} ${Number(d)} ${y.slice(-2)}`;
 }
 
+/** "Dec 22 26" en la hora de quien lo ve (los timestamps llegan en UTC). */
+export function localShortDate(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${MONTHS[date.getMonth()]} ${date.getDate()} ${String(date.getFullYear()).slice(-2)}`;
+}
+
+/** Costo de un producto que sale de otro. El recargo fijo (+6) es de precio, no de costo. */
+export function costFromSource(cost: number, operation: 'divide' | 'multiply' | 'add', value: number): number {
+  if (operation === 'divide') return value > 0 ? round4(cost / value) : round4(cost);
+  return operation === 'multiply' ? round4(cost * value) : round4(cost);
+}
+
 export function validityText(from: string | null, to: string | null): string {
   if (from && to) return `${shortDate(from)} – ${shortDate(to)}`;
   if (from) return `Desde ${shortDate(from)}`;
@@ -192,6 +216,12 @@ export function toView(row: VersionRow, lists: VersionList[]): ViewRow {
     average: row.average_cost,
     averageManual: row.average_is_manual,
     note: row.note ?? '',
+    purchaseCost: row.purchase_cost?.cost ?? null,
+    purchaseCostAt: localShortDate(row.purchase_cost?.updated_at),
+    sourceCost: row.source_cost ?? null,
+    purchaseText: formatMoney(row.source_cost ? row.source_cost.purchase_cost : (row.purchase_cost?.cost ?? null)),
+    purchaseUnit: (row.source_cost?.unit || row.rule?.cost_unit || row.uoms[0]?.name || '').toLowerCase(),
+    sourceText: sourceText(row),
     rule: row.rule ?? null,
     dependents: row.dependents ?? [],
     costUnit: row.rule?.cost_unit || (row.uoms[0]?.name ?? 'unidad'),
@@ -314,6 +344,12 @@ export function applyMarginPrices(row: ViewRow, editableLists: VersionList[]): V
     }
   }
   return { ...row, prices };
+}
+
+function sourceText(row: VersionRow): string {
+  const source = row.rule?.source;
+  if (!source || source.operation === 'add') return '';
+  return `${source.operation === 'divide' ? '÷' : '×'} ${source.value}`;
 }
 
 function purchaseTitle(purchase: PurchaseRef | null, fallback: string): string {

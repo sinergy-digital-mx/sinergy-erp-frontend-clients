@@ -1,5 +1,22 @@
 # UI — Actualización de precios
 
+## 2026-12-22 — Costos de compra
+
+Motivo: Compras tiene su hoja con el último costo de cada producto (280 por caja) y Precios calcula a partir de ese dato. Antes solo se capturaba dentro del borrador y en el renglón del kilo no se veía de dónde salía.
+
+- Vista nueva **Costos de compra** (`/price-updates/costs`, permiso `price_updates:Costs`): costo, observaciones, costo anterior, quién y cuándo, e historial. Guarda al salir de la celda; Enter baja al siguiente producto.
+- El costo vive fuera de las versiones. Al guardarlo entra al borrador abierto y recalcula ese producto si el costo cambió. **Lo publicado no se mueve** y el siguiente borrador empieza con el último.
+- Un rango («250/290») no se acepta como costo: va en Observaciones.
+- En la hoja, la columna **Compras** muestra el dato tal cual (280 por caja, también en el kilo) y **Costo base** el resultado (29.7872, ÷ 9.4). El candado marca un costo ajustado solo en el borrador.
+- La hoja del borrador lee los costos nuevos cada 60 segundos, si no hay una ventana abierta.
+- «Sin compra» ahora es **Sin costo**: productos sin costo de Compras ni orden recibida.
+- Ventana del producto: el costo va siempre en el mismo orden (costo por caja, kilos por caja, costo por kilo) y abajo el anterior y el de Compras.
+
+## 2026-12-22 — Verdulería: precios del 13 al 19 de diciembre (datos)
+
+- Se cargaron en el borrador #1 los precios del Excel de Listas Generales: 832 precios cambiados. No se publicó.
+- 46 precios de 20 productos quedaron igual porque no tienen dato seguro en el archivo.
+
 ## 2026-12-22 — Precio como en el Excel de Listas Generales
 
 - El costo se captura **por la presentación de compras** (caja, docena, saco) y se indica cuánto trae: «caja de 24 Mazo». En la hoja sale «por caja» bajo el costo base.

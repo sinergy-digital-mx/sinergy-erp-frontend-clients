@@ -1,0 +1,189 @@
+<div class="list-page pc-page">
+  <app-page-header title="Costos de compra" subtitle="El último costo de cada producto">
+    <nav pageTabs class="list-tabs" aria-label="Secciones">
+      @if (canSeePrices) { <a routerLink="/price-updates">Versiones</a> }
+      <button type="button" class="is-on">Costos de compra</button>
+      @if (canSeePrices) { <a routerLink="/price-updates" [queryParams]="{ tab: 'guide' }">Cómo funciona</a> }
+    </nav>
+  </app-page-header>
+
+  <app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="loading()" (select)="applyFilter($event)"></app-stat-strip>
+
+  <div class="list-body pc-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <label class="pv-search">
+          <i class="fi fi-rr-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Buscar producto o código" aria-label="Buscar producto" [value]="search()" (input)="onSearch($any($event.target).value)" />
+        </label>
+        @if (search().trim() || filter() !== 'all') {
+          <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">
+            <i class="fi fi-rr-filter-slash" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+      @if (sheet(); as s) {
+        <span class="pc-target">
+          {{ s.draft_name ? 'Se guarda solo y entra al borrador ' + s.draft_name : 'Se guarda solo. No hay borrador abierto: lo toma el siguiente' }}
+        </span>
+      }
+    </div>
+
+    @if (!loading() && !rows().length) {
+      <div class="pc-empty">
+        <b>Sin productos</b>
+        <span>No hay productos con este filtro o búsqueda.</span>
+      </div>
+    } @else {
+      <div class="pc-grid lp-desktop-only" [class.is-loading]="loading()">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col">Se compra por</th>
+              <th scope="col" class="num">Costo</th>
+              <th scope="col" class="num">Anterior</th>
+              <th scope="col">Observaciones</th>
+              <th scope="col">Capturado</th>
+              <th scope="col"><span class="pc-sr">Historial</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr [class.is-missing]="row.cost == null">
+                <th scope="row">
+                  <span class="lp-cell__main">{{ row.name }}</span>
+                  <span class="lp-cell__sub">{{ row.code }}</span>
+                </th>
+                <td>
+                  <span class="pc-unit">{{ row.presentation }}</span>
+                  @if (row.linked) { <span class="lp-cell__sub" title="Se calcula de este costo">{{ row.linked }}</span> }
+                </td>
+                <td class="pc-cost">
+                  <input type="text" class="capture-control" inputmode="decimal" autocomplete="off" placeholder="0.00" data-cost-cell="cost"
+                    [attr.aria-label]="'Costo de ' + row.name" [class.is-invalid]="invalid()?.id === row.id"
+                    [value]="inputValue(row.cost)" (focus)="$any($event.target).select()"
+                    (blur)="saveCost(row, $any($event.target).value)" (keydown)="onKey($event, row, 'cost')" />
+                </td>
+                <td class="num">
+                  @if (row.previous_cost != null) {
+                    {{ money(row.previous_cost) }}
+                    @if (row.delta; as d) { <b class="pc-delta" [attr.data-tone]="d.tone">{{ d.text }}</b> }
+                  } @else { <span class="lp-muted">—</span> }
+                </td>
+                <td class="pc-note">
+                  <input type="text" class="capture-control" autocomplete="off" maxlength="160" data-cost-cell="note"
+                    [attr.aria-label]="'Observaciones de ' + row.name" [value]="row.note ?? ''"
+                    (blur)="saveNote(row, $any($event.target).value)" (keydown)="onKey($event, row, 'note')" />
+                </td>
+                <td class="pc-state" aria-live="polite">
+                  @if (invalid()?.id === row.id) {
+                    <span class="pc-error">{{ invalid()!.message }}</span>
+                  } @else if (saving().has(row.id)) {
+                    <span class="lp-muted">Guardando…</span>
+                  } @else if (row.updated) {
+                    <span>{{ row.updated }}@if (saved().has(row.id)) { <b class="pc-ok">Guardado</b> }</span>
+                    <span class="lp-cell__sub">{{ row.updated_by_name || 'Carga del Excel' }}</span>
+                  } @else { <span class="lp-muted">Sin capturar</span> }
+                </td>
+                <td class="pc-actions">
+                  @if (row.cost != null) {
+                    <button type="button" [attr.aria-label]="'Historial de ' + row.name" title="Historial" (click)="openHistory(row)">
+                      <i class="fi fi-rr-time-past" aria-hidden="true"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+                <tr class="is-skeleton"><td colspan="7"><span></span></td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pc-cards lp-mobile-only">
+        @for (row of rows(); track row.id) {
+          <article class="pc-card">
+            <div class="pc-card__name">
+              <b>{{ row.name }}</b>
+              <span>{{ row.code }} · {{ row.presentation }}@if (row.linked) { · {{ row.linked }} }</span>
+            </div>
+            <input type="text" class="capture-control pc-card__cost" inputmode="decimal" autocomplete="off" placeholder="0.00" data-cost-cell="cost"
+              [attr.aria-label]="'Costo de ' + row.name" [class.is-invalid]="invalid()?.id === row.id"
+              [value]="inputValue(row.cost)" (focus)="$any($event.target).select()"
+              (blur)="saveCost(row, $any($event.target).value)" (keydown)="onKey($event, row, 'cost')" />
+            <input type="text" class="capture-control pc-card__note" autocomplete="off" maxlength="160" placeholder="Observaciones" data-cost-cell="note"
+              [attr.aria-label]="'Observaciones de ' + row.name" [value]="row.note ?? ''"
+              (blur)="saveNote(row, $any($event.target).value)" (keydown)="onKey($event, row, 'note')" />
+            <div class="pc-card__foot">
+              @if (invalid()?.id === row.id) {
+                <span class="pc-error">{{ invalid()!.message }}</span>
+              } @else {
+                <span>{{ saving().has(row.id) ? 'Guardando…' : row.updated || 'Sin capturar' }}@if (saved().has(row.id)) { <b class="pc-ok">Guardado</b> }</span>
+              }
+              @if (row.previous_cost != null) {
+                <span>Antes {{ money(row.previous_cost) }} @if (row.delta; as d) { <b class="pc-delta" [attr.data-tone]="d.tone">{{ d.text }}</b> }</span>
+              }
+              @if (row.cost != null) { <button type="button" (click)="openHistory(row)">Historial</button> }
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (total() > 0) {
+        <footer class="pv-paging lp-desktop-only lp-flex">
+          <span class="pv-paging__summary"><strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> de {{ total() }} productos</span>
+          <div class="pv-paging__actions">
+            <label class="pv-paging__size">
+              <span>Por página</span>
+              <select [disabled]="loading()" (change)="setLimit($any($event.target).value)">
+                @for (size of pageSizes; track size) { <option [value]="size" [selected]="size === limit()">{{ size }}</option> }
+              </select>
+            </label>
+            <div class="pv-paging__nav" role="group" aria-label="Paginación">
+              <button type="button" aria-label="Página anterior" [disabled]="page() <= 1 || loading()" (click)="goTo(page() - 1)">
+                <i class="fi fi-rr-angle-small-left" aria-hidden="true"></i>
+              </button>
+              <span class="pv-paging__page">{{ page() }} <span>/ {{ pageCount() }}</span></span>
+              <button type="button" aria-label="Página siguiente" [disabled]="page() >= pageCount() || loading()" (click)="goTo(page() + 1)">
+                <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </footer>
+      }
+      @if (total() > limit()) {
+        <footer class="lp-cards__pager lp-mobile-only">
+          <button type="button" class="lp-btn" [disabled]="page() <= 1 || loading()" (click)="goTo(page() - 1)">‹ Anterior</button>
+          <span>{{ page() }} / {{ pageCount() }}</span>
+          <button type="button" class="lp-btn" [disabled]="page() >= pageCount() || loading()" (click)="goTo(page() + 1)">Siguiente ›</button>
+        </footer>
+      }
+    }
+  </div>
+</div>
+
+@if (history(); as h) {
+  <div class="pc-backdrop" (click)="closeHistory()"></div>
+  <aside class="pc-history" role="dialog" aria-modal="true" [attr.aria-label]="'Historial de ' + h.row.name">
+    <header>
+      <div>
+        <b>{{ h.row.name }}</b>
+        <span>{{ h.row.code }} · {{ h.row.presentation }}</span>
+      </div>
+      <button type="button" aria-label="Cerrar" (click)="closeHistory()">×</button>
+    </header>
+    <ol>
+      @for (log of h.logs ?? []; track $index) {
+        <li>
+          <b>{{ money(log.cost) }}</b>
+          <span>{{ date(log.created_at) }} · {{ log.created_by_name || 'Carga del Excel' }}</span>
+          @if (log.note) { <em>{{ log.note }}</em> }
+        </li>
+      }
+      @if (!h.logs) { <li class="lp-muted">Cargando…</li> }
+    </ol>
+  </aside>
+}

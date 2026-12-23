@@ -592,6 +592,7 @@
         { path: '/inventory', permissions: ['inventory:Read', 'inventory:ViewMenu'] },
         { path: '/products', permissions: ['products:ViewMenu', 'Product:ViewMenu'] },
         { path: '/price-updates', permissions: ['price_updates:ViewMenu', 'price_updates:Read'] },
+        { path: '/price-updates/costs', permissions: ['price_updates:Costs'] },
         { path: '/vendors', permissions: ['vendors:ViewMenu', 'Vendor:ViewMenu', 'vendors:Read', 'Vendor:Read'] },
         { path: '/sales-orders', permissions: ['salesOrders:Read', 'sales_orders:read', 'sales_orders:ViewMenu'] },
         { path: '/quotations', permissions: ['Quotation:Read', 'Quotation:ViewMenu', 'quotation:Read', 'quotation:ViewMenu'] },
@@ -640,7 +641,7 @@
         if (route.path === '/reporte-requerimiento' && !skipRealEstate) {
           continue;
         }
-        if (route.path === '/price-updates' && !isVerduleria(this.user_info?.tenant_id)) {
+        if (route.path.startsWith('/price-updates') && !isVerduleria(this.user_info?.tenant_id)) {
           continue;
         }
         if (route.path.startsWith('/settings') && !this.hasPermission(SETTINGS_PERMISSIONS.viewMenu)) {

@@ -161,7 +161,7 @@ const MENU_SECTIONS: MenuSection[] = [
         // Solo lo del día a día; Rastreo, Flota, Choferes, Rutas e Instrucciones están en las pestañas de Logística.
         itemIds: ['menu-logistics-trips', 'menu-planner', 'menu-logistics-returns'],
       },
-      { group: 'catalog', label: 'Catálogo', icon: Tags, itemIds: ['menu-products', 'menu-price-update'] },
+      { group: 'catalog', label: 'Catálogo', icon: Tags, itemIds: ['menu-products', 'menu-price-update', 'menu-purchase-costs'] },
     ],
   },
   {
@@ -444,6 +444,14 @@ export class Sidebar implements OnInit, OnDestroy {
       icon: Tags,
       id: 'menu-price-update',
       permission: PERMISSIONS.priceUpdates.viewMenu,
+      tenantId: VERDULERIA_ORGANIZATION_ID,
+    },
+    {
+      label: 'Costos de compra',
+      route: '/price-updates/costs',
+      icon: Tags,
+      id: 'menu-purchase-costs',
+      permission: PERMISSIONS.priceUpdates.costs,
       tenantId: VERDULERIA_ORGANIZATION_ID,
     },
     {

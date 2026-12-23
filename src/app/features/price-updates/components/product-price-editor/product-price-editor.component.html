@@ -17,67 +17,88 @@
   </header>
 
   <div class="ppe__body">
-    <!-- Izquierda: costo base y última compra -->
+    <!-- Izquierda: siempre en el mismo orden: costo de la caja, cuánto trae y costo por unidad -->
     <section class="ppe__cost">
-      <label class="ppe__base">
-        <span>Costo base <small>por {{ unitText().trim() || row().baseLabel }}</small></span>
-        <input
-          type="text"
-          class="capture-control"
-          inputmode="decimal"
-          autocomplete="off"
-          data-field="base"
-          [disabled]="!!source()"
-          [placeholder]="automaticBase() == null ? '0.00' : money(automaticBase())"
-          [value]="baseText()"
-          (input)="setBase($any($event.target).value)"
-          (keydown)="onBaseKey($event)" />
-      </label>
       @if (source(); as from) {
-        <label class="ppe__line" [title]="from.name + ' · ' + from.code">
-          <span>Sale de {{ from.code }} {{ from.operation === 'divide' ? '÷' : from.operation === 'multiply' ? '×' : '+ $' }}</span>
-          <input type="text" class="capture-control" inputmode="decimal" autocomplete="off" aria-label="Valor de la operación"
+        <div class="ppe__row" [title]="from.name + ' · ' + from.code">
+          <span>Costo por {{ costUnit() }}</span>
+          <output>{{ money2(row().sourceCost?.cost ?? null) }}</output>
+        </div>
+        <label class="ppe__row">
+          <span>{{ sourceLabel() }}</span>
+          <input type="text" class="capture-control" inputmode="decimal" autocomplete="off"
             [value]="sourceText()" (input)="setSource($any($event.target).value)" />
         </label>
-      } @else if (presentationOpen()) {
-        <div class="ppe__line">
-          <input type="text" class="capture-control is-text" autocomplete="off" maxlength="40" placeholder="caja" aria-label="Presentación del costo"
-            [value]="unitText()" (input)="unitText.set($any($event.target).value)" />
-          <span>de</span>
-          <input type="text" class="capture-control" inputmode="decimal" autocomplete="off" [attr.aria-label]="'Cuánto trae, en ' + row().baseLabel"
-            [value]="divisorText()" (input)="setDivisor($any($event.target).value)" />
-          <span>{{ row().baseLabel }}</span>
-        </div>
-      } @else if (!row().dependents.length) {
-        <button type="button" class="ppe__use" (click)="presentationOpen.set(true)">Capturar por caja o docena</button>
+        <small class="ppe__hint">El costo se cambia en {{ from.code }}</small>
+      } @else {
+        @if (presentationOpen()) {
+          <label class="ppe__row">
+            <span>Se compra por</span>
+            <input type="text" class="capture-control is-text" autocomplete="off" maxlength="40" placeholder="caja"
+              [value]="unitText()" (input)="unitText.set($any($event.target).value)" />
+          </label>
+        }
+        <label class="ppe__row">
+          <span>Costo por {{ costUnit() }}</span>
+          <input
+            type="text"
+            class="capture-control is-main"
+            inputmode="decimal"
+            autocomplete="off"
+            data-field="base"
+            [placeholder]="automaticBase() == null ? '0.00' : money(automaticBase())"
+            [value]="baseText()"
+            (input)="setBase($any($event.target).value)"
+            (keydown)="onBaseKey($event)" />
+        </label>
+        @if (presentationOpen()) {
+          <label class="ppe__row">
+            <span>{{ unitLabel() }} por {{ costUnit() }}</span>
+            <input type="text" class="capture-control" inputmode="decimal" autocomplete="off"
+              [value]="divisorText()" (input)="setDivisor($any($event.target).value)" />
+          </label>
+        } @else if (!row().dependents.length) {
+          <button type="button" class="ppe__use" (click)="presentationOpen.set(true)">Se compra por caja o docena</button>
+        }
       }
-      @if (baseDelta(); as d) {
-        <span class="ppe__before">Antes {{ money(row().previousAverage) }} <b [attr.data-tone]="d.tone">{{ d.text }}</b></span>
+      @if (source() || presentationOpen()) {
+        <div class="ppe__row ppe__total">
+          <span>Costo por {{ baseUnit() }}</span>
+          <output>{{ money2(unitCost()) }}</output>
+        </div>
       }
 
-      @if (row().cost1 != null) {
-        <dl class="ppe__purchase">
+      <dl class="ppe__facts">
+        @if (baseDelta(); as d) {
           <div>
-            <dt>Última compra</dt>
-            <dd>{{ row().cost1Text }}</dd>
+            <dt>Antes</dt>
+            <dd>{{ money2(row().previousAverage) }} <b [attr.data-tone]="d.tone">{{ d.text }}</b></dd>
           </div>
-          @if (row().cost2 != null) {
-            <div class="is-prior">
-              <dt>Compra anterior</dt>
-              <dd>{{ row().cost2Text }}</dd>
-            </div>
-          }
-        </dl>
-        @if (row().trendText) {
-          <span class="ppe__trend" [attr.data-tone]="row().trendTone">{{ row().trendLabel }}</span>
         }
-        @if (!source() && base() !== lastPurchase()) {
-          <button type="button" class="ppe__use" (click)="setBase('' + lastPurchase())">Usar última compra</button>
+        @if (!source() && row().purchaseCost != null) {
+          <div>
+            <dt>Compras @if (row().purchaseCostAt) { <small>{{ row().purchaseCostAt }}</small> }</dt>
+            <dd>
+              {{ money2(row().purchaseCost) }}
+              @if (purchaseDiffers()) {
+                <button type="button" class="ppe__use" (click)="setBase('' + row().purchaseCost)">Usar</button>
+              }
+            </dd>
+          </div>
+        } @else if (!source() && lastPurchase() != null) {
+          <div [title]="row().trendLabel">
+            <dt>Última orden</dt>
+            <dd>
+              {{ money2(lastPurchase()) }}
+              @if (base() !== lastPurchase()) {
+                <button type="button" class="ppe__use" (click)="setBase('' + lastPurchase())">Usar</button>
+              }
+            </dd>
+          </div>
         }
-      } @else {
-        <span class="ppe__before">Aún no hay compras de este producto.</span>
-      }
-      <label class="ppe__base ppe__memo">
+      </dl>
+
+      <label class="ppe__memo">
         <span>Nota de compras</span>
         <input type="text" class="capture-control is-text" autocomplete="off" maxlength="160" placeholder="Posible incremento"
           [value]="noteText()" (input)="noteText.set($any($event.target).value)" />
@@ -156,6 +177,8 @@
   <footer class="ppe__foot">
     @if (error()) {
       <span class="ppe__error" role="alert">{{ error() }}</span>
+    } @else if (sourceEditedValue()) {
+      <span class="ppe__note">Los precios se recalculan al guardar.</span>
     } @else if (row().dependents.length) {
       <span class="ppe__note">También cambia {{ dependentsText() }}.</span>
     } @else if (baseChanged() && hiddenLists()) {

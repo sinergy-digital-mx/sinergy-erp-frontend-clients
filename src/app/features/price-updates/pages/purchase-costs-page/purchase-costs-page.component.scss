@@ -1,0 +1,379 @@
+// Costos de compra. Escritorio: tabla con scroll propio. Abajo de 1280px: tarjetas.
+@use '../../styles/pu-sheet';
+
+:host {
+  display: block;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tone='up'] {
+  color: #be123c;
+}
+
+[data-tone='down'] {
+  color: #047857;
+}
+
+.pc-target {
+  color: #475569;
+  font-size: 0.76rem;
+}
+
+.pc-grid {
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px 10px 0 0;
+  background: #fff;
+
+  &.is-loading tbody {
+    opacity: 0.55;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8rem;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+    color: #64748b;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  tbody th,
+  td {
+    padding: 0.3rem 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+    font-weight: 400;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .lp-cell__main,
+  .lp-cell__sub {
+    display: block;
+  }
+
+  thead .num,
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  tbody tr:focus-within {
+    background: #eff6ff;
+  }
+}
+
+.pc-grid input,
+.pc-card input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+
+  &:focus {
+    border-color: #2563eb;
+    outline: 2px solid #dbeafe;
+  }
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+
+  &.is-invalid {
+    border-color: #e11d48;
+  }
+}
+
+.pc-cost {
+  width: 7.5rem;
+
+  input {
+    font-weight: 600;
+    text-align: right;
+  }
+}
+
+.pc-note {
+  width: 26%;
+}
+
+.pc-state {
+  width: 13rem;
+}
+
+.pc-delta {
+  margin-left: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.pc-ok {
+  margin-left: 0.35rem;
+  color: #047857;
+  font-weight: 600;
+}
+
+.pc-error {
+  color: #be123c;
+  font-weight: 600;
+}
+
+.pc-actions {
+  width: 1%;
+
+  button {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: #64748b;
+    cursor: pointer;
+
+    &:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+  }
+}
+
+.is-skeleton span {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: #eef2f6;
+}
+
+.pc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pc-empty {
+  display: grid;
+  gap: 0.25rem;
+  padding: 2.5rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #64748b;
+  font-size: 0.8rem;
+  text-align: center;
+
+  b {
+    color: #0f172a;
+  }
+}
+
+// ---------- Tarjetas ----------
+.pc-cards {
+  gap: 0.5rem;
+}
+
+.pc-card {
+  display: grid;
+  grid-template-columns: 1fr 7rem;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.78rem;
+
+  // 16px evita el zoom automático del iPhone.
+  input {
+    height: 38px;
+    font-size: 16px;
+  }
+}
+
+.pc-card__name {
+  min-width: 0;
+
+  b,
+  span {
+    display: block;
+  }
+
+  b {
+    font-size: 0.84rem;
+  }
+
+  span {
+    color: #64748b;
+  }
+}
+
+.pc-card__cost {
+  font-weight: 600 !important;
+  text-align: right;
+}
+
+.pc-card__note,
+.pc-card__foot {
+  grid-column: 1 / -1;
+}
+
+.pc-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  color: #64748b;
+
+  button {
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #1d4ed8;
+    font: inherit;
+    font-weight: 600;
+  }
+}
+
+// ---------- Historial ----------
+.pc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(15, 23, 42, 0.3);
+}
+
+.pc-history {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 100vw);
+  background: #fff;
+  box-shadow: -12px 0 32px rgba(15, 23, 42, 0.16);
+  font-size: 0.8rem;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+
+    span {
+      display: block;
+      color: #64748b;
+    }
+
+    button {
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 6px;
+      background: none;
+      color: #64748b;
+      font-size: 20px;
+      cursor: pointer;
+    }
+  }
+
+  ol {
+    margin: 0;
+    padding: 0.25rem 1rem;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 0.1rem 0.75rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    color: #64748b;
+
+    b {
+      color: #0f172a;
+      text-align: right;
+    }
+
+    em {
+      grid-column: 2;
+      color: #334155;
+      font-style: normal;
+    }
+  }
+}
+
+@media (min-width: 1280px) {
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pc-page,
+  .pc-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+
+    > * {
+      flex: none;
+    }
+  }
+
+  .pc-page > .pc-body {
+    flex: 1 1 auto;
+  }
+
+  .pc-body > .pc-grid {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .list-filters {
+    flex-wrap: wrap;
+  }
+
+  .pc-target {
+    flex: 1 1 100%;
+  }
+}
+
+// Celular: las pestañas se deslizan si no caben.
+@media (max-width: 767px) {
+  .list-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
