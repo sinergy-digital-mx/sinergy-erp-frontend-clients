@@ -1,12 +1,12 @@
 {
-  "version": "0.0.496",
-  "buildId": "0.0.496-1798047397824",
-  "builtAt": "2026-12-23T17:36:37.824Z",
+  "version": "0.0.497",
+  "buildId": "0.0.497-1798052437482",
+  "builtAt": "2026-12-23T19:00:37.482Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Punto de venta: los productos con lista de flete, como los Kober, ya se venden aunque no haya existencia, sin encender «Sin inventario». Los demás productos siguen igual.",
+      "message": "Punto de venta: el filtro «Sin inventario» ahora también muestra los productos que nunca han tenido inventario en la sucursal, para poder cotizarlos",
       "module": "pos",
       "moduleLabel": "POS Ventas",
       "requires": [

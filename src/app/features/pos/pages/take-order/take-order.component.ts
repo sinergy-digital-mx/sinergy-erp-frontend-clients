@@ -309,7 +309,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly formatStock = formatInventoryNumber;
   catalogWarehouseId = signal('');
   catalogFiltersOpen = signal(false);
-  /** Permite agregar productos con existencia 0. Esos renglones solo se pueden cotizar. */
+  /** Muestra también lo que nunca ha tenido inventario y deja agregarlo en 0. Esos renglones solo se cotizan. */
   allowWithoutInventory = signal(false);
   readonly catalogFiltersCount = computed(
     () => (this.catalogWarehouseId() ? 1 : 0) + (this.allowWithoutInventory() ? 1 : 0),
@@ -1874,6 +1874,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         this.posService
           .getPosInventorySummary({
             product_id: line.productId,
+            // Ya está en el carrito: no se quita por no tener lotes en la sucursal.
+            include_unstocked: true,
             warehouse_id: this.catalogWarehouseId() || undefined,
             billing_branch_id: this.authService.getBillingBranchId() || undefined,
             limit: 20,
@@ -4073,6 +4075,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   toggleAllowWithoutInventory(): void {
     this.allowWithoutInventory.update((on) => !on);
+    this.loadProducts(this.searchTerm());
   }
 
   canAddToCart(product: any): boolean {
@@ -4179,6 +4182,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       return 'No se pudo cargar el catálogo. Revisa la sucursal.';
     }
     if (this.searchTerm().trim()) {
+      if (!this.noInventory && !this.allowWithoutInventory() && !this.catalogIsReadOnly()) {
+        return 'No hay productos que coincidan con tu búsqueda. Para ver los que no tienen inventario, enciende Filtros › Sin inventario.';
+      }
       return 'No hay productos que coincidan con tu búsqueda.';
     }
     if (this.catalogWarehouseId()) {
@@ -4340,10 +4346,12 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.loadCategoriesOnce();
 
+    const includeUnstocked = this.allowWithoutInventory();
     this.loading.set(true);
     this.posService
       .getPosInventorySummary({
         search: search.trim() || undefined,
+        include_unstocked: includeUnstocked,
         warehouse_id: this.catalogWarehouseId() || undefined,
         billing_branch_id: this.catalogBranchId() || undefined,
         category_id: (this.categoryChipsOn && !search.trim() && this.selectedCategoryId()) || undefined,
@@ -4351,7 +4359,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       })
       .subscribe({
         next: (summary) => {
-          if ((search ?? '') !== this.searchTerm()) {
+          if ((search ?? '') !== this.searchTerm() || includeUnstocked !== this.allowWithoutInventory()) {
             return;
           }
           this.applyInventorySummaryMeta(summary);
@@ -4386,7 +4394,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loading.set(false);
         },
         error: (error) => {
-          if ((search ?? '') !== this.searchTerm()) {
+          if ((search ?? '') !== this.searchTerm() || includeUnstocked !== this.allowWithoutInventory()) {
             return;
           }
           const recovery = normalizePosInventorySummary(error?.error);

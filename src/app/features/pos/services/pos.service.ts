@@ -1392,6 +1392,8 @@ export class POSService {
     warehouse_id?: string;
     billing_branch_id?: string;
     category_id?: string;
+    /** Incluye productos que nunca han tenido lotes en la sucursal (existencia 0). */
+    include_unstocked?: boolean;
     page?: number;
     limit?: number;
   }): Observable<PosInventorySummaryResponse> {
@@ -1407,6 +1409,9 @@ export class POSService {
     }
     if (params?.category_id?.trim()) {
       httpParams = httpParams.set('category_id', params.category_id.trim());
+    }
+    if (params?.include_unstocked) {
+      httpParams = httpParams.set('include_unstocked', 'true');
     }
     if (params?.page != null) {
       httpParams = httpParams.set('page', String(params.page));

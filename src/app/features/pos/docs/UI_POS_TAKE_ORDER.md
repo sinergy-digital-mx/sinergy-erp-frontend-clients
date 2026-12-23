@@ -2,6 +2,12 @@
 
 
 
+## 2026-12-23 — «Sin inventario» también muestra lo que nunca ha tenido inventario
+- El filtro solo dejaba agregar en 0 lo que ya salía en la búsqueda; los productos sin ningún lote en la sucursal no aparecían (los Kober nuevos).
+- Encendido manda `include_unstocked=true` a `pos/summary`: salen como «Sin stock» y solo se cotizan. Apagado, el catálogo queda igual.
+- Si la búsqueda no encuentra nada con el filtro apagado, el mensaje dice dónde encenderlo.
+- Al cambiar de carrito, esos renglones ya no se quitan por no tener lotes.
+
 ## 2026-12-23 — Vender con flete sin existencia
 - Un producto con lista de flete activa se agrega y se vende aunque esté en 0, sin encender «Sin inventario». El renglón conserva la etiqueta «Sin inventario».
 - Los demás productos sin inventario siguen siendo solo para cotizar.

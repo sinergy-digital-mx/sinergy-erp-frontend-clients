@@ -479,7 +479,7 @@
                 class="pos-no-stock-toggle"
                 [class.pos-no-stock-toggle--on]="allowWithoutInventory()"
                 [attr.aria-pressed]="allowWithoutInventory()"
-                title="Agregar productos sin inventario. Esos renglones solo se pueden cotizar."
+                title="Mostrar y agregar productos sin inventario. Esos renglones solo se pueden cotizar."
                 [disabled]="catalogIsReadOnly()"
                 (click)="toggleAllowWithoutInventory()">
                 Sin inventario
