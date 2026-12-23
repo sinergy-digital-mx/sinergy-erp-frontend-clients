@@ -39,3 +39,21 @@ export function buildShiftSalesGroups(shift: PosDailyShiftDetail): ShiftSalesGro
 export function shiftSalesCount(shift: PosDailyShiftDetail | null | undefined): number {
   return (shift?.segments ?? []).reduce((sum, segment) => sum + segment.entries.length, 0);
 }
+
+/** Busca por folio, cliente o forma de pago; sin texto regresa todo. */
+export function filterShiftSales(groups: ShiftSalesGroup[], query: string): ShiftSalesGroup[] {
+  const text = normalize(query);
+  if (!text) return groups;
+  return groups
+    .map((group) => ({
+      ...group,
+      entries: group.entries.filter((entry) => normalize(`${entry.folio} ${entry.customer_name} ${entry.method_label}`).includes(text)),
+      outflows: [],
+      partial: null,
+    }))
+    .filter((group) => group.entries.length);
+}
+
+function normalize(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}

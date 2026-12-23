@@ -4,6 +4,10 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-22 — Las ventas del corte van en su propia ventana
+- «Ver ventas (n)» abre `shift-sales-dialog` encima del conteo, porque un corte puede traer cientos. Buscador por folio, cliente o forma de pago; encabezado y total fijos. Al buscar, el total es el de las ventas encontradas.
+- Sustituye a `shift-sales-list`, que tomaba el lugar del conteo.
+
 ## 2026-12-22 — Ver las ventas del corte al contar
 - Corte parcial y final: botón «Ver ventas (n)» bajo el resultado. La lista toma el lugar del conteo (sin perder lo contado) y «Volver a contar» regresa.
 - `shift-sales-list`: ventas por parcial con cliente, pago, total y efectivo; resta salidas y parciales hasta llegar a «Hay en caja», sin fondo. Sustituye al recuadro plegable del parcial.

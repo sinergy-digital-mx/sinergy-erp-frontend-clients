@@ -1,10 +1,10 @@
-import { Component, Inject, signal, computed } from '@angular/core';
+import { Component, Inject, signal, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { PosDailyShiftDetail, formatPosMoney, formatPosUsd } from '../../models/pos-daily-shift.model';
 import { CashCountComponent, CashCountValue } from '../cash-count/cash-count.component';
-import { ShiftSalesListComponent } from '../shift-sales-list/shift-sales-list.component';
+import { ShiftSalesDialogComponent } from '../shift-sales-dialog/shift-sales-dialog.component';
 import { shiftSalesCount } from '../../utils/shift-sales-groups.util';
 
 export interface PartialShiftDialogData {
@@ -26,7 +26,7 @@ export interface PartialShiftDialogResult {
 @Component({
   selector: 'app-partial-shift-dialog',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, CashCountComponent, ShiftSalesListComponent],
+  imports: [FormsModule, LucideAngularModule, CashCountComponent],
   templateUrl: './partial-shift-dialog.component.html',
   styleUrl: './partial-shift-dialog.component.scss',
 })
@@ -48,8 +48,7 @@ export class PartialShiftDialogComponent {
   });
   /** Se avisa, pero no se bloquea: el efectivo contado es el que manda. */
   readonly exceeds = computed(() => (this.remaining()?.mxn ?? 0) < 0 || (this.remaining()?.usd ?? 0) < 0);
-  /** La lista ocupa el lugar del conteo; lo contado no se pierde. */
-  readonly showSales = signal(false);
+  private readonly dialog = inject(MatDialog);
   readonly salesCount = computed(() => shiftSalesCount(this.data.shift));
 
   constructor(
@@ -70,10 +69,9 @@ export class PartialShiftDialogComponent {
     return formatPosUsd(value);
   }
 
-  toggleSales(section: HTMLElement): void {
-    this.showSales.update((open) => !open);
-    // En celular la lista queda arriba del botón: se sube a verla.
-    section.scrollIntoView({ block: 'start' });
+  /** Se abre encima: lo contado se queda como está. */
+  openSales(): void {
+    if (this.data.shift) ShiftSalesDialogComponent.open(this.dialog, this.data.shift);
   }
 
   cancel(): void {

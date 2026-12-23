@@ -1,12 +1,12 @@
 {
-  "version": "0.0.486",
-  "buildId": "0.0.486-1797995279195",
-  "builtAt": "2026-12-23T03:07:59.195Z",
+  "version": "0.0.487",
+  "buildId": "0.0.487-1797995829868",
+  "builtAt": "2026-12-23T03:17:09.868Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Corte parcial y final: botón «Ver ventas» con las ventas, salidas y retiros que suman lo que hay en caja.",
+      "message": "Corte parcial y final: «Ver ventas» abre una ventana aparte con buscador, para cortes con cientos de ventas.",
       "module": "pos-cash",
       "moduleLabel": "POS Caja"
     }

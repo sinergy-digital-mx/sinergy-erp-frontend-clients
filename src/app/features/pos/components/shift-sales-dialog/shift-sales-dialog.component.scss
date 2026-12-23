@@ -1,17 +1,30 @@
-:host {
-  display: block;
+@use '../../styles/pos-dialog-sheet' as sheet;
+
+@include sheet.pos-modal('app-shift-sales-dialog');
+
+.ss-search {
+  flex-shrink: 0;
+  padding: 10px 20px;
+  border-bottom: 1px solid #e5e7eb;
+
+  @media (max-width: 639.98px) {
+    padding: 10px 16px;
+  }
+}
+
+// La tabla va de orilla a orilla; encabezado y total quedan fijos al bajar.
+.pdm__body.ss-body {
   container-type: inline-size;
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  color: #0f172a;
+  min-height: 200px;
+  padding: 0;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 th,
@@ -20,9 +33,16 @@ td {
   padding: 0 10px;
   border-bottom: 1px solid #f1f5f9;
   text-align: left;
+
+  &:first-child {
+    padding-left: 20px;
+  }
 }
 
 thead th {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
   background: #f8fafc;
   color: #64748b;
   font-size: 12px;
@@ -49,13 +69,17 @@ b {
   white-space: nowrap;
 }
 
+.is-num:last-child {
+  padding-right: 20px;
+}
+
 .is-cash {
   font-weight: 600;
 }
 
 .is-clip {
   overflow: hidden;
-  max-width: 130px;
+  max-width: 240px;
   color: #475569;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -83,6 +107,9 @@ b {
 }
 
 tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   height: 36px;
   border-bottom: 0;
   background: #eef2ff;
@@ -90,24 +117,14 @@ tfoot td {
   font-weight: 600;
 }
 
-// Se ajusta al ancho de la lista, no al de la pantalla.
-@container (max-width: 600px) {
-  th,
-  td {
-    padding: 0 7px;
-  }
-
+// Se ajusta al ancho de la ventana.
+@container (max-width: 700px) {
   .is-clip {
-    max-width: 90px;
-  }
-
-  .is-left .is-num,
-  tfoot .is-num {
-    white-space: normal;
+    max-width: 150px;
   }
 }
 
-@container (max-width: 480px) {
+@container (max-width: 560px) {
   .is-wide {
     display: none;
   }
@@ -115,6 +132,14 @@ tfoot td {
   th,
   td {
     padding: 4px 8px;
+
+    &:first-child {
+      padding-left: 16px;
+    }
+  }
+
+  .is-num:last-child {
+    padding-right: 16px;
   }
 
   td small {

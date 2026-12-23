@@ -20,23 +20,17 @@
     }
 
     <div class="psl">
-      <section class="psl__left" #left>
-        @if (showSales() && data.shift) {
-          <h3 class="psl__title">Ventas de este corte <small>solo el efectivo suma a la caja</small></h3>
-          <app-shift-sales-list [shift]="data.shift"></app-shift-sales-list>
-        }
-        <div class="psl__count" [hidden]="showSales()">
-          <h3 class="psl__title">Cuenta todo el efectivo <small>con el fondo; se resta solo</small></h3>
-          <app-cash-count (countChange)="count.set($event)"></app-cash-count>
-        </div>
+      <section class="psl__left">
+        <h3 class="psl__title">Cuenta todo el efectivo <small>con el fondo; se resta solo</small></h3>
+        <app-cash-count (countChange)="count.set($event)"></app-cash-count>
       </section>
 
       <section class="psl__right" aria-live="polite">
         <h3 class="psl__title">Resultado</h3>
         <app-cash-balance-table class="cd-result" [data]="data" [counted]="counted()"></app-cash-balance-table>
         @if (salesCount()) {
-          <button type="button" class="psl__sales" [attr.aria-expanded]="showSales()" (click)="toggleSales(left)">
-            {{ showSales() ? 'Volver a contar' : 'Ver ventas (' + salesCount() + ')' }}
+          <button type="button" class="psl__sales" (click)="openSales()">
+            Ver ventas ({{ salesCount() }})
           </button>
         }
         @if (!counted()) {

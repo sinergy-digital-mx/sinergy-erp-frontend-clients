@@ -1,0 +1,93 @@
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">Ventas del corte ({{ count }})</h2>
+      <p class="pdm__sub">Solo el efectivo suma a la caja</p>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="ss-search">
+    <input
+      #search
+      class="pdm-input"
+      type="search"
+      aria-label="Buscar venta"
+      placeholder="Buscar por folio, cliente o forma de pago"
+      [value]="query()"
+      (input)="query.set(search.value); body.scrollTop = 0" />
+  </div>
+
+  <div class="pdm__body ss-body" #body>
+    <table>
+      <thead>
+        <tr>
+          <th>Venta</th>
+          <th class="is-wide">Cliente</th>
+          <th>Pago</th>
+          <th class="is-wide is-num">Total</th>
+          <th class="is-num">Efectivo</th>
+        </tr>
+      </thead>
+      @for (group of groups(); track group.number) {
+        <tbody>
+          @if (hasPartials) {
+            <tr class="is-group"><th colspan="3" scope="rowgroup">{{ group.number != null ? 'Hasta el parcial #' + group.number : 'Después del último parcial' }}</th><td class="is-wide" colspan="2"></td></tr>
+          }
+          @for (entry of group.entries; track $index) {
+            <tr>
+              <td class="is-folio"><b>{{ entry.folio || '—' }}</b><small>{{ time(entry.at) }}</small></td>
+              <td class="is-wide is-clip">{{ entry.customer_name || '—' }}</td>
+              <td>{{ entry.kind === 'advance' ? 'Anticipo · ' : '' }}{{ entry.method_label || '—' }}</td>
+              <td class="is-wide is-num">{{ mxn(entry.total_mxn) }}</td>
+              <td class="is-num is-cash">{{ cash(entry.cash_mxn, entry.cash_usd) }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="3" class="is-muted">Sin ventas</td><td class="is-wide" colspan="2"></td></tr>
+          }
+          @for (outflow of group.outflows; track outflow.id) {
+            <tr class="is-out">
+              <td colspan="2">− {{ outflow.reason_label }}: {{ outflow.comment }}</td>
+              <td class="is-wide" colspan="2"></td>
+              <td class="is-num">−{{ outflow.currency === 'USD' ? cash(0, outflow.amount) : mxn(outflow.amount) }}</td>
+            </tr>
+          }
+          @if (group.partial; as partial) {
+            <tr class="is-out">
+              <td colspan="2">− Parcial #{{ group.number }} <small>{{ time(partial.at) }}</small></td>
+              <td class="is-wide" colspan="2"></td>
+              <td class="is-num">−{{ cash(partial.mxn, partial.usd) }}</td>
+            </tr>
+            <tr class="is-left">
+              <td colspan="2">Quedó en caja</td>
+              <td class="is-wide" colspan="2"></td>
+              <td class="is-num">{{ total(group.balance) }}</td>
+            </tr>
+          }
+        </tbody>
+      }
+      @if (searching() && !found().count) {
+        <tbody><tr><td colspan="3" class="is-muted">Ninguna venta coincide</td><td class="is-wide" colspan="2"></td></tr></tbody>
+      }
+      <tfoot>
+        <tr>
+          @if (searching()) {
+            <td colspan="2">Efectivo de {{ found().count }} venta(s)</td>
+            <td class="is-wide" colspan="2"></td>
+            <td class="is-num">{{ total(found()) }}</td>
+          } @else {
+            <td colspan="2">= Hay en caja <small>sin fondo</small></td>
+            <td class="is-wide" colspan="2"></td>
+            <td class="is-num">{{ total(balance) }}</td>
+          }
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--primary" (click)="close()">Volver al conteo</button>
+  </div>
+</div>
