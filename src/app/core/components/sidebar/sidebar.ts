@@ -877,12 +877,14 @@ export class Sidebar implements OnInit, OnDestroy {
       error: () => undefined,
     });
     this.backorderSub = this.realtime
-      .on<{ id: string; folio: string; parent_folio: string }>('sales-order:backorder')
+      .on<{ id: string; folio: string; parent_folio: string; kind?: string }>('sales-order:backorder')
       .subscribe((event) => {
         if (!this.canSeeBackorders()) return;
         this.backorderNotice.refresh();
         this.showBackorderToast(
-          `${event.folio} lleva lo que faltó de ${event.parent_folio}. Ponle fecha de entrega.`,
+          event.kind === 'redelivery'
+            ? `${event.folio}: falta entregar parte de la orden. Ponle fecha de entrega.`
+            : `${event.folio} lleva lo que faltó de ${event.parent_folio}. Ponle fecha de entrega.`,
           event.id,
         );
       });

@@ -1,0 +1,96 @@
+@let data = deliveries();
+<section class="sod">
+  @if (data.credit_note_pending > 0) {
+    <p class="sod__alert">
+      Falta la nota de crédito por {{ data.credit_note_pending | currency }}: el cliente ya no quiso producto que está facturado.
+    </p>
+  }
+  @if (data.can_apply_drops) {
+    <p class="sod__alert">
+      La factura ya no está vigente. Puedes bajar del total lo que el cliente no quiso.
+      @if (canEdit()) {
+        <button type="button" class="sod__btn" [disabled]="saving()" (click)="applyDrops()">Bajar del total</button>
+      }
+    </p>
+  }
+  @if (data.customer_credit > 0) {
+    <p class="sod__note">Pagó {{ data.customer_credit | currency }} de más por lo que no se entregó; queda a su favor.</p>
+  }
+
+  <ol class="sod-list">
+    @for (row of rows(); track row.number) {
+      <li class="sod-item" [attr.data-tone]="row.tone">
+        <header>
+          <h3>{{ row.title }}</h3>
+          <span class="sod-item__result">{{ row.label }}</span>
+        </header>
+        <p class="sod-item__meta">
+          <span>{{ row.folio }}</span>
+          @if (row.shipping_date) { <span>{{ row.shipping_date | date: 'MMM d yy' }}</span> }
+          @if (row.driver_name) { <span>{{ row.driver_name }}</span> }
+          @if (row.receiver_name) { <span>Recibió {{ row.receiver_name }}</span> }
+        </p>
+
+        @if (row.pending.length) {
+          <ul class="sod-lines">
+            @for (line of row.pending; track $index) {
+              <li><span>{{ line.product_name }}</span><b>{{ line.quantity }} {{ line.uom_name }}</b></li>
+            }
+          </ul>
+        }
+        @if (row.short.length) {
+          <ul class="sod-lines">
+            @for (line of row.short; track $index) {
+              <li>
+                <span>
+                  {{ line.product_name }}
+                  @if (reasonOf(line); as why) { <small>{{ why }}</small> }
+                </span>
+                <b class="is-short">{{ line.delivered ? line.delivered + ' de ' + line.quantity : 'Nada de ' + line.quantity }} {{ line.uom_name }}</b>
+              </li>
+            }
+          </ul>
+        }
+        @if (row.complete.length) {
+          @if (row.short.length) {
+            <button type="button" class="sod__more" [attr.aria-expanded]="isOpen(row.number)" (click)="toggle(row.number)">
+              {{ isOpen(row.number) ? 'Ocultar' : 'Ver' }} {{ row.complete.length }} {{ row.complete.length === 1 ? 'producto completo' : 'productos completos' }}
+            </button>
+          }
+          @if (!row.short.length || isOpen(row.number)) {
+            <ul class="sod-lines">
+              @for (line of row.complete; track $index) {
+                <li><span>{{ line.product_name }}</span><b>{{ line.quantity }} {{ line.uom_name }}</b></li>
+              }
+            </ul>
+          }
+        }
+
+        @if (row.status === 'open' && row.number === data.open_number && data.can_cancel_open && canEdit()) {
+          <div class="sod-item__actions">
+            @if (confirming()) {
+              <span>Se cancela esta entrega y no se cobra lo que falta.</span>
+              <button type="button" class="sod__btn" [disabled]="saving()" (click)="confirming.set(false)">No</button>
+              <button type="button" class="sod__btn sod__btn--danger" [disabled]="saving()" (click)="cancelRedelivery()">
+                {{ saving() ? 'Guardando…' : 'Sí, cancelar entrega' }}
+              </button>
+            } @else {
+              <button type="button" class="sod__btn" (click)="confirming.set(true)">Ya no lo quiere</button>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ol>
+
+  @if (data.dropped.length) {
+    <div class="sod-dropped">
+      <h3>El cliente ya no lo quiso</h3>
+      <ul class="sod-lines">
+        @for (line of data.dropped; track $index) {
+          <li><span>{{ line.product_name }}<small>{{ line.quantity }} {{ line.uom_name }}</small></span><b>−{{ line.amount | currency }}</b></li>
+        }
+      </ul>
+    </div>
+  }
+</section>

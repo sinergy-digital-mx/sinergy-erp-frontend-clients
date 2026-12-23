@@ -2,6 +2,12 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-23 — Entregas de la orden
+- `sales-order-deliveries` en la pestaña Envío: línea de tiempo (Primera, Segunda… entrega) con fecha, chofer, quién recibió, qué faltó y por qué. Lo completo va escondido en «Ver N productos completos». Al final, lo que el cliente ya no quiso con su importe. Solo sale si hubo otra entrega o producto rechazado.
+- «Ya no lo quiere» cancela la entrega pendiente (si no va en un viaje). Avisa si falta la nota de crédito; si la factura se canceló, permite bajar la diferencia del total.
+- Etiquetas arriba: «Falta otra entrega (R1)» y «Falta nota de crédito $…». La lista incluye estas entregas en el aviso de pendientes.
+- Al facturar no se mandan las líneas que quedaron en 0.
+
 ## 2026-12-22 — Registrar pago: moneda y tipo de cambio del día
 - Petición: decir en qué moneda paga el cliente y convertir con el tipo de cambio del día del pago, igual que en «Cobrar créditos» de Caja.
 - `sales-order-payment-dialog`: botones Pesos / Dólares y saldo en esa moneda (`GET /sales-orders/:id/payments/quote?date=`). Al cambiar la fecha se vuelve a leer. Solo con el submódulo `pos_credit_payments`; las demás empresas lo ven como antes.

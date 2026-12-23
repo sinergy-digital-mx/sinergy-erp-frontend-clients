@@ -56,7 +56,7 @@
     @let waiting = waitingBackorders();
     <div class="so-backorders" role="status">
       <span class="so-backorders__dot" aria-hidden="true"></span>
-      <strong>{{ waiting.length }} {{ waiting.length === 1 ? 'orden por faltante espera' : 'órdenes por faltante esperan' }} inventario</strong>
+      <strong>{{ waiting.length }} {{ waiting.length === 1 ? 'entrega pendiente' : 'entregas pendientes' }} por lo que faltó</strong>
       @if (waitingWithoutDate(); as noDate) {
         <span class="so-backorders__pending">{{ noDate }} sin fecha de entrega</span>
       }
@@ -71,7 +71,7 @@
               <b>{{ item.folio }}</b>
               <span>{{ item.customer_name }}</span>
               @if (item.backorder_of_folio) {
-                <small>de {{ item.backorder_of_folio }}</small>
+                <small>{{ item.kind === 'redelivery' ? 'otra entrega' : 'de ' + item.backorder_of_folio }}</small>
               }
               @if (item.delivery_date_pending) {
                 <small class="so-backorders__nodate">Sin fecha</small>

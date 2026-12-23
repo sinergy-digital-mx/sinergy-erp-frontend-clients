@@ -120,6 +120,8 @@ export interface ControlDeskSettings {
   realtime: boolean;
   /** Faltante al verificar → otra OV relacionada con lo que no había. */
   backorder_on_shortage: boolean;
+  /** Retorno de unidad: reponer en otra entrega o bajar el total. */
+  redelivery_on_return: boolean;
 }
 
 export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
@@ -128,6 +130,7 @@ export const DEFAULT_CONTROL_DESK_SETTINGS: ControlDeskSettings = {
   storage_positions: false,
   realtime: false,
   backorder_on_shortage: false,
+  redelivery_on_return: false,
 };
 
 /** Envío planeado del Planificador (agrupa órdenes de un día). */
@@ -158,6 +161,8 @@ export interface WarehouseControlJob {
   status: WarehouseControlJobStatus | string;
   has_shortage?: boolean;
   sales_order_id?: string;
+  /** Reposición en curso (el folio ya trae -R1). */
+  redelivery_number?: number | null;
   sales_order?: { id?: string; general_status?: string; folio?: string; total?: number | string | null };
   expected_delivery_date?: string | null;
   /** Día del planificador: placement, o la fecha tentativa si no está acomodada. */

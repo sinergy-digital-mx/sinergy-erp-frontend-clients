@@ -25,7 +25,7 @@ export const DELIVERY_REASON_LABELS: Record<StopDeliveryReason, string> = {
 };
 
 export const DELIVERY_REASON_SHORT: Record<StopDeliveryReason, string> = {
-  customer_rejected_good: 'Cliente no lo quiere',
+  customer_rejected_good: 'No lo quiso',
   damaged: 'Merma',
   missing: 'No venía',
   customer_absent: 'No había nadie',
@@ -41,6 +41,9 @@ export interface ShippingDeliveryProgress {
   approved: number;
   pending_approval: number;
 }
+
+/** Lo que no se entregó: se repone en otra entrega o ya no lo quiere. */
+export type PendingAction = 'redeliver' | 'drop';
 
 export interface DeliveryLine {
   line_id: string | null;
@@ -59,6 +62,10 @@ export interface DeliveryLine {
   returned_damaged_quantity: number | null;
   restocked_quantity: number;
   waste_status: 'pending' | 'registered' | null;
+  pending_action: PendingAction | null;
+  /** Motivo de quien revisó el retorno. */
+  approved_reason: StopDeliveryReason | null;
+  approved_notes: string | null;
 }
 
 export interface DeliveryStop {
@@ -66,6 +73,8 @@ export interface DeliveryStop {
   stop_sequence: number;
   sales_order_id: string;
   folio: string | null;
+  /** 1 = primera reposición (el folio ya trae -R1). */
+  redelivery_number?: number | null;
   order_status: string | null;
   customer_name: string | null;
   customer_phone: string | null;
@@ -107,6 +116,8 @@ export interface DeliveryShipment {
   return_notes: string | null;
   progress: ShippingDeliveryProgress;
   stops: DeliveryStop[];
+  /** La organización decide por producto qué se repone. */
+  redelivery_enabled?: boolean;
   /** Solo al cerrar: avisos de inventario / merma. */
   warnings?: string[];
 }
@@ -155,6 +166,9 @@ export interface ApproveStopPayload {
     delivered_quantity: number;
     returned_good_quantity: number;
     returned_damaged_quantity: number;
+    pending_action?: PendingAction | null;
+    reason?: StopDeliveryReason | null;
+    reason_notes?: string | null;
   }>;
 }
 

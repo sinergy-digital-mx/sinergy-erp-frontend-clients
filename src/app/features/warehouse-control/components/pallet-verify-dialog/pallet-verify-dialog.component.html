@@ -93,6 +93,9 @@
     }
   </div>
 
+  @if (shortInRedelivery() && !tasksWithIssues().length) {
+    <p class="pv-short__note">Sale con lo que hay. Lo que faltó queda pendiente para la siguiente entrega.</p>
+  }
   <!-- Faltante: lo que no había pasa a otra orden relacionada (solo con «Faltantes en otra orden»). -->
   @if (hasBackorder() && !tasksWithIssues().length) {
     <section class="pv-short">

@@ -83,6 +83,18 @@
             Faltante de {{ parent.folio }}
           </button>
         }
+        @if (deliveries(); as d) {
+          @if (d.open_number) {
+            <span class="backorder-tag backorder-tag--child" style="cursor: default" title="Falta entregar parte de esta orden; se surte en Mesa de Control">
+              Falta otra entrega (R{{ d.open_number }})
+            </span>
+          }
+          @if (d.credit_note_pending > 0) {
+            <span class="backorder-tag backorder-tag--pending" title="El cliente ya no quiso producto que está facturado">
+              Falta nota de crédito {{ formatPaymentCurrency(d.credit_note_pending) }}
+            </span>
+          }
+        }
         @if (order()!.delivery_date_pending) {
           <span class="backorder-tag backorder-tag--pending" title="Ventas tiene que poner la fecha de entrega (Entrega estimada)">Fecha por definir</span>
         }
@@ -1519,6 +1531,14 @@
 
           @if (activeTabIndex() === 5 && order()) {
             <div class="tab-content-wrapper">
+              @if (deliveries(); as d) {
+                <app-sales-order-deliveries
+                  [orderId]="order()!.id"
+                  [deliveries]="d"
+                  [canEdit]="canEditDeliveries()"
+                  (changed)="onDeliveriesChanged()"
+                />
+              }
               <app-sales-order-shipping-tab
                 [salesOrderId]="order()!.id"
                 [shipping]="shippingInfo()"

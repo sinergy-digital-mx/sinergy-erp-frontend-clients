@@ -175,9 +175,10 @@ export class UnitReturnsComponent {
 
   open(row: UnitReturnRow): void {
     const ref = this.dialog.open(UnitReturnDialogComponent, {
+      panelClass: 'unit-return-panel',
       width: '1100px',
-      maxWidth: '98vw',
-      maxHeight: '96vh',
+      maxWidth: '100vw',
+      maxHeight: '100dvh',
       data: { shippingId: row.id },
     });
     ref.afterClosed().subscribe((result) => {

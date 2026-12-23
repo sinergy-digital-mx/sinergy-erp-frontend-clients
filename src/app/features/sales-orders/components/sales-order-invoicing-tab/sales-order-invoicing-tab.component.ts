@@ -373,7 +373,8 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
       data: {
         orderId: this.orderId,
         order,
-        lineItems: this.lineItems,
+        // Lo que el cliente ya no quiso queda en 0: no va en la factura.
+        lineItems: this.lineItems.filter((item) => Number(item.quantity) > 0),
         finkokConfig: this.finkokConfig(),
         validationIssues: this.validationIssues(),
         canStamp: this.canStampInvoice(),

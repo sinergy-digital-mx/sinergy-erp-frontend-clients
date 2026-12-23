@@ -97,7 +97,11 @@ export class PalletVerifyDialogComponent {
     return `Almacén: faltan ${this.fmt(Math.max(0, taskLineSalesOrderedQty(line) - picked))}`;
   }
 
-  readonly hasBackorder = computed(() => this.backorderEnabled() && this.shortLines().length > 0);
+  readonly hasBackorder = computed(
+    () => this.backorderEnabled() && !this.job.redelivery_number && this.shortLines().length > 0,
+  );
+  /** Reposición: lo que falte se va en la siguiente entrega de la misma orden, no en otra orden. */
+  readonly shortInRedelivery = computed(() => !!this.job.redelivery_number && this.shortLines().length > 0);
 
   constructor() {
     this.service.getSettings().subscribe({

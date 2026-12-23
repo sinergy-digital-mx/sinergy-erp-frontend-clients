@@ -1,0 +1,80 @@
+// Complementa la hoja del chofer (delivery-reason-sheet): motivos en dos columnas y «¿Se le lleva después?».
+$border: #e5e7eb;
+$ink: #0f172a;
+$accent: #2563eb;
+
+.rls-reasons > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+
+  button {
+    min-height: 44px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+}
+
+.rls-damaged {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: #334155;
+  font-size: 0.84rem;
+
+  input {
+    flex: 0 0 84px;
+    height: 44px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $ink;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+.rls-next {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  > span {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $ink;
+    text-align: left;
+    cursor: pointer;
+
+    b {
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    small {
+      color: #64748b;
+      font-size: 0.78rem;
+    }
+
+    &.is-on {
+      border-color: $accent;
+      background: #eff6ff;
+
+      b {
+        color: #1d4ed8;
+      }
+    }
+  }
+}

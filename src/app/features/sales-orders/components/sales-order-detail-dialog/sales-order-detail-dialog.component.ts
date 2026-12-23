@@ -22,6 +22,7 @@ import {
   SalesOrderInvoice,
   SalesOrderLineItem,
   SalesOrderBackorderLinks,
+  SalesOrderDeliveries,
   SalesOrderShippingInfo,
   TicketReciboResponse,
   isForShippingFlag,
@@ -97,6 +98,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../config/electronic-invoicing-permissions.config';
 import { SalesOrderInvoicingTabComponent } from '../sales-order-invoicing-tab/sales-order-invoicing-tab.component';
 import { SalesOrderInvoiceEmailTabComponent } from '../sales-order-invoice-email-tab/sales-order-invoice-email-tab.component';
+import { SalesOrderDeliveriesComponent } from '../sales-order-deliveries/sales-order-deliveries.component';
 import { SalesOrderShippingTabComponent } from '../sales-order-shipping-tab/sales-order-shipping-tab.component';
 import { SalesOrderCreditTabComponent } from '../sales-order-credit-tab/sales-order-credit-tab.component';
 import { CreateSalesOrderModalComponent } from '../create-sales-order-modal/create-sales-order-modal.component';
@@ -192,6 +194,7 @@ import { StampingEnvironmentService } from '../../../settings/services/stamping-
     SpinnerComponent,
     SalesOrderInvoicingTabComponent,
     SalesOrderInvoiceEmailTabComponent,
+    SalesOrderDeliveriesComponent,
     SalesOrderShippingTabComponent,
     SalesOrderCreditTabComponent,
     SalesOrderControlDeskTabComponent,
@@ -214,6 +217,16 @@ export class SalesOrderDetailDialogComponent {
   /** Relación por faltante: «Faltante de OSV-x» / «Faltante en OSV-y». */
   private readonly backorderNotice = inject(BackorderNoticeService);
   backorderLinks = signal<SalesOrderBackorderLinks | null>(null);
+  /** Entregas de la orden cuando tuvo reposición o producto que ya no quiso. */
+  deliveries = signal<SalesOrderDeliveries | null>(null);
+  readonly canEditDeliveries = computed(
+    () => this.authService.hasAdminRole() || this.authService.hasPermission(SALES_ORDER_PERMISSIONS.update),
+  );
+
+  onDeliveriesChanged(): void {
+    this.backorderNotice.refresh();
+    this.loadOrder(true);
+  }
   holdingStock = signal(false);
   loading = signal(true);
   shippingSaving = signal(false);
@@ -578,6 +591,7 @@ export class SalesOrderDetailDialogComponent {
           payload?.shipping ?? payload?.header?.shipping ?? null
         );
         this.backorderLinks.set(payload?.backorder_links ?? null);
+        this.deliveries.set(payload?.redeliveries ?? null);
         this.loading.set(false);
         this.refreshing.set(false);
         this.loadInvoiceSummaryIfAllowed();

@@ -8,6 +8,10 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-23 — Reposiciones
+- La tarima de una reposición dice `OSV-…-R1` y solo trae lo que falta. Si no sale completa, se verifica con lo que hay y lo demás pasa a la siguiente reposición (no se crea otra orden).
+- Interruptor «Entregar después lo que faltó» en Configuración → Proceso de Mesa de Control (apagado por defecto).
+
 ## 2026-12-11 — Almacén y verificador con estilo de app
 
 - Celular/tablet: lista de tarimas como app (mosaico con la tarima, cliente, folio, avance y ›), título grande del almacén con el día arriba y pestañas «Por surtir / Surtidas».

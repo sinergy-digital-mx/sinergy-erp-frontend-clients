@@ -39,6 +39,7 @@ export class ControlDeskSettingsService {
       storage_positions: data['storage_positions'] === true,
       realtime: data['realtime'] === true,
       backorder_on_shortage: data['backorder_on_shortage'] === true,
+      redelivery_on_return: data['redelivery_on_return'] === true,
     };
   }
 }

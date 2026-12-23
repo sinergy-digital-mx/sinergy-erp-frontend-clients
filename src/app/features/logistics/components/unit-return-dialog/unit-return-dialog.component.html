@@ -1,220 +1,221 @@
-<!-- Retorno de unidad: revisión por orden y cierre del envío. -->
-<div class="urd">
-  <header class="urd-head">
-    <div class="urd-head__title">
-      <span class="urd-head__main">Retorno de unidad</span>
+<!-- Retorno de unidad: lista de órdenes a la izquierda, la orden abierta a la derecha (en celular, una pantalla a la vez). -->
+<div class="ur" [class.is-detail]="detailOpen()">
+  <header class="ur-head">
+    @if (detailOpen()) {
+      <button type="button" class="ur-back" aria-label="Volver a las órdenes" (click)="detailOpen.set(false)">‹</button>
+    }
+    <div class="ur-head__title">
+      <strong>Retorno de unidad</strong>
       @if (shipment(); as s) {
-        <span class="urd-head__sub">
-          @if (s.folio) { {{ s.folio }} · }
-          {{ s.truck_placa || s.truck_name || 'Unidad' }} · {{ s.driver_name || 'Sin chofer' }} ·
+        <span>
+          {{ s.truck_placa || s.truck_name || 'Unidad' }} · {{ s.driver_name || 'Sin chofer' }} · {{ s.folio }} ·
           {{ s.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}
         </span>
       }
     </div>
-    @if (shipment(); as s) {
-      <span class="lp-status" [attr.data-tone]="isOpen() ? 'warn' : 'good'">{{ isOpen() ? s.status : 'Cerrado' }}</span>
-    }
-    <button type="button" class="lp-btn" (click)="dismiss()">Cerrar</button>
+    <button type="button" class="ur-x" aria-label="Cerrar" (click)="dismiss()">✕</button>
   </header>
 
   @if (loading()) {
-    <p class="urd-empty">Cargando…</p>
+    <p class="ur-empty">Cargando…</p>
   } @else if (shipment(); as s) {
-    @let p = progress();
-    <div class="urd-progress">
-      <span class="urd-progress__bar" aria-hidden="true"><span [style.width.%]="p.percent"></span></span>
-      <span class="urd-progress__label">{{ p.label }} entregadas · {{ s.progress.approved }}/{{ s.progress.total }} aprobadas</span>
-    </div>
-
     @if (warnings().length) {
-      <div class="urd-warn" role="status">
+      <div class="ur-warn" role="status">
         @for (w of warnings(); track $index) { <p>{{ w }}</p> }
       </div>
     }
 
     @if (s.status === 'Creado') {
-      <p class="urd-empty">El viaje todavía no sale a ruta.</p>
-    }
-    @if (awaitingStart()) {
-      <!-- Paso 1: llegó la unidad -->
-      <section class="urd-arrival">
-        <div>
-          <h3>Debe venir en la unidad</h3>
-          @if (returning().length) {
-            <ul>
-              @for (item of returning(); track item.key) {
-                <li>
-                  <span>{{ item.name }}</span>
-                  <span>
-                    @if (item.good) { {{ item.good }} {{ item.uom }} }
-                    @if (item.damaged) { <em>{{ item.damaged }} {{ item.uom }} merma</em> }
-                  </span>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p>El chofer no reportó producto de regreso.</p>
-          }
-          @if (unreported().length) {
-            <p class="urd-arrival__warn">
-              {{ unreported().length === 1 ? 'Una orden sin reporte del chofer' : unreported().length + ' órdenes sin reporte del chofer' }}. Revísalas con cuidado.
-            </p>
-          }
-        </div>
+      <p class="ur-empty">El viaje todavía no sale a ruta.</p>
+    } @else if (awaitingStart()) {
+      <section class="ur-arrival">
+        <h3>¿Qué debe venir en la unidad?</h3>
+        @if (returning().length) {
+          <ul>
+            @for (item of returning(); track item.key) {
+              <li>
+                <span>{{ item.name }}</span>
+                <b>
+                  @if (item.good) { {{ item.good }} {{ item.uom }} }
+                  @if (item.damaged) { <em>{{ item.damaged }} {{ item.uom }} merma</em> }
+                </b>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>El chofer no reportó producto de regreso.</p>
+        }
+        @if (unreported(); as n) {
+          <p class="ur-arrival__warn">{{ n === 1 ? 'Una orden no tiene' : n + ' órdenes no tienen' }} reporte del chofer.</p>
+        }
         @if (canUpdate()) {
-          <button type="button" class="lp-btn lp-btn--primary" [disabled]="starting()" (click)="startReturn()">
-            {{ starting() ? 'Iniciando…' : 'Iniciar retorno' }}
-          </button>
+          <button type="button" class="ur-main" [disabled]="busy()" (click)="startReturn()">{{ busy() ? 'Iniciando…' : 'Ya llegó, revisar' }}</button>
         }
       </section>
-    } @else if (s.status !== 'Creado') {
-    <div class="urd-stops">
-      @for (stop of s.stops; track stop.id) {
-        @let d = draftOf(stop.id);
-        <section class="urd-stop" [class.is-approved]="!!stop.approved_status">
-          <div class="urd-stop__head">
-            <span class="urd-stop__seq">{{ stop.stop_sequence }}</span>
-            <div class="urd-stop__who">
-              <span class="urd-stop__name">{{ stop.customer_name || 'Cliente' }}</span>
-              <span class="urd-stop__sub">{{ stop.folio }} · {{ stop.order_status }}</span>
-            </div>
-            @if (stop.approved_status) {
-              <span class="lp-status" [attr.data-tone]="statusTones[stop.approved_status]">Aprobada: {{ statusLabels[stop.approved_status] }}</span>
-            } @else if (stop.delivery_status) {
-              <span class="lp-status" [attr.data-tone]="statusTones[stop.delivery_status]">Chofer: {{ statusLabels[stop.delivery_status] }}</span>
-            } @else {
-              <span class="lp-status" data-tone="neutral">Sin reporte del chofer</span>
-            }
-          </div>
-
-          <!-- Pre-reporte del chofer -->
-          @if (stop.delivery_status) {
-            <div class="urd-report">
-              <div class="urd-report__text">
-                <span>Reportó {{ stop.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}</span>
-                @if (stop.delivery_receiver_name) { <span>Recibió: {{ stop.delivery_receiver_name }}</span> }
-                @if (stop.delivery_reason) { <span>Motivo: {{ reasonShort[stop.delivery_reason] }}</span> }
-                @if (stop.delivery_notes) { <span class="urd-report__notes">"{{ stop.delivery_notes }}"</span> }
-              </div>
-              <div class="urd-report__evidence">
-                @if (stop.delivery_photo_url) {
-                  <a [href]="stop.delivery_photo_url" target="_blank" rel="noopener"><img [src]="stop.delivery_photo_url" alt="Foto de la entrega" /></a>
-                }
-                @if (stop.delivery_signature_url) {
-                  <a [href]="stop.delivery_signature_url" target="_blank" rel="noopener"><img class="is-signature" [src]="stop.delivery_signature_url" alt="Firma del cliente" /></a>
-                }
-              </div>
-            </div>
+    } @else {
+      <div class="ur-body">
+        <nav class="ur-list" aria-label="Órdenes del viaje">
+          <p class="ur-list__count">{{ s.stops.length - pendingCount() }} de {{ s.stops.length }} revisadas</p>
+          @for (item of s.stops; track item.id) {
+            <button type="button" class="ur-item" [class.is-on]="item.id === selectedId()" [class.is-done]="!!item.approved_status" (click)="open(item)">
+              <span class="ur-item__mark" aria-hidden="true">{{ item.approved_status ? '✓' : item.stop_sequence }}</span>
+              <span class="ur-item__who">
+                <b>{{ item.customer_name || 'Cliente' }}</b>
+                <small>{{ item.folio }}</small>
+              </span>
+              @if (item.approved_status ?? item.delivery_status; as st) {
+                <span class="ur-tag" [attr.data-tone]="statusTones[st]">{{ statusLabels[st] }}</span>
+              } @else {
+                <span class="ur-tag">Sin reporte</span>
+              }
+            </button>
+          } @empty {
+            <p class="ur-empty">Este envío no tiene órdenes.</p>
           }
+        </nav>
 
-          @if (d) {
-            @if (!stop.approved_status && isOpen()) {
-              <div class="urd-results" role="radiogroup" aria-label="Resultado aprobado">
-                @for (option of results; track option) {
-                  <button
-                    type="button"
-                    role="radio"
-                    class="urd-result"
-                    [attr.data-tone]="statusTones[option]"
-                    [class.is-on]="d.status === option"
-                    [attr.aria-checked]="d.status === option"
-                    (click)="setStatus(stop, option)"
-                  >{{ statusLabels[option] }}</button>
+        @if (stop(); as o) {
+          @if (draft(); as d) {
+            <section class="ur-order">
+              <div class="ur-order__scroll">
+                <div class="ur-order__head">
+                  <h3>{{ o.customer_name || 'Cliente' }}</h3>
+                  <span>{{ o.folio }} · {{ d.lines.length }} {{ d.lines.length === 1 ? 'producto' : 'productos' }}</span>
+                </div>
+
+                @if (o.delivery_status) {
+                  <div class="ur-driver">
+                    <p>
+                      El chofer dice: <b>{{ statusLabels[o.delivery_status] }}</b>
+                      @if (o.delivery_receiver_name) { · recibió {{ o.delivery_receiver_name }} }
+                      · {{ o.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}
+                      @if (o.delivery_notes) { <span>{{ o.delivery_notes }}</span> }
+                    </p>
+                    @if (o.delivery_photo_url) {
+                      <a [href]="o.delivery_photo_url" target="_blank" rel="noopener"><img [src]="o.delivery_photo_url" alt="Foto de la entrega" /></a>
+                    }
+                    @if (o.delivery_signature_url) {
+                      <a [href]="o.delivery_signature_url" target="_blank" rel="noopener"><img class="is-signature" [src]="o.delivery_signature_url" alt="Firma del cliente" /></a>
+                    }
+                  </div>
+                }
+
+                <h4>¿Cómo se entregó la orden?</h4>
+                <div class="ur-results" role="radiogroup" aria-label="Cómo se entregó la orden">
+                  @for (option of results; track option.value) {
+                    <button
+                      type="button"
+                      role="radio"
+                      [attr.data-tone]="statusTones[option.value]"
+                      [class.is-on]="d.status === option.value"
+                      [attr.aria-checked]="d.status === option.value"
+                      [disabled]="!editable()"
+                      (click)="setStatus(option.value)"
+                    >
+                      <b>{{ option.label }}</b>
+                      <small>{{ option.hint }}</small>
+                    </button>
+                  }
+                </div>
+
+                @if (d.status === 'partial' || d.status === 'not_delivered') {
+                  <div class="ur-products__head">
+                    <h4>{{ d.status === 'partial' ? '¿Qué recibió de cada producto?' : 'Productos que regresan' }}</h4>
+                    @if (d.status === 'not_delivered' && editable()) {
+                      <button type="button" class="ur-link" (click)="askOrder()">Cambiar todos</button>
+                    }
+                  </div>
+                  <ul class="ur-products">
+                    @for (line of d.lines; track line.sales_order_detail_id; let i = $index) {
+                      @let st = lineStatus(line);
+                      <li [class.is-missing]="st !== 'delivered'">
+                        <div class="ur-product">
+                          <span class="ur-product__name">
+                            {{ line.product_name }}
+                            <small>Pidió {{ line.ordered }} {{ line.uom_name }}</small>
+                          </span>
+                          @if (d.status === 'partial') {
+                            @if (editable()) {
+                              <div class="ur-seg" role="radiogroup" [attr.aria-label]="'Qué recibió de ' + line.product_name">
+                                @for (option of amounts; track option.value) {
+                                  <button
+                                    type="button"
+                                    role="radio"
+                                    [attr.data-value]="option.value"
+                                    [class.is-on]="st === option.value"
+                                    [attr.aria-checked]="st === option.value"
+                                    (click)="choose(i, option.value)"
+                                  >{{ option.label }}</button>
+                                }
+                              </div>
+                            } @else if (st === 'delivered') {
+                              <span class="ur-tag" data-tone="good">Completo</span>
+                            }
+                          }
+                        </div>
+                        @if (st !== 'delivered') {
+                          @if (isAnswered(line)) {
+                            <div class="ur-answer">
+                              <p>
+                                <b>{{ line.delivered > 0 ? 'Recibió ' + line.delivered + ', faltaron ' + returnedOf(line) : 'No recibió nada' }}</b>
+                                @if (reasonOf(line)) { <span>{{ reasonOf(line) }}@if (line.damaged && line.damaged < returnedOf(line)) { ({{ line.damaged }} de {{ returnedOf(line) }}) }</span> }
+                                @if (line.action === 'redeliver') { <span class="is-next">Se le lleva después</span> }
+                                @if (line.action === 'drop') { <span class="is-drop">Ya no lo quiere, no se cobra</span> }
+                              </p>
+                              @if (editable()) { <button type="button" class="ur-link" (click)="choose(i, st)">Cambiar</button> }
+                            </div>
+                          } @else {
+                            <button type="button" class="ur-ask" (click)="choose(i, st)">
+                              <span>
+                                {{ line.delivered > 0 ? 'Recibió ' + line.delivered + ', faltaron ' + returnedOf(line) : 'No recibió nada' }}@if (reasonOf(line)) { · {{ reasonOf(line) }} }
+                              </span>
+                              <b>¿Se le lleva después?</b>
+                            </button>
+                          }
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+
+                @if (editable() && d.status) {
+                  <input type="text" class="ur-notes" maxlength="2000" placeholder="Nota (opcional)" aria-label="Nota" [value]="d.notes" (input)="setNotes($any($event.target).value)" />
+                } @else if (o.approval_notes) {
+                  <p class="ur-note">{{ o.approval_notes }}</p>
                 }
               </div>
-            }
 
-            <table class="urd-lines">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th class="num">Pedido</th>
-                  <th class="num">Chofer</th>
-                  <th class="num">Entregado</th>
-                  <th class="num">Regresa bueno</th>
-                  <th class="num">Merma</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (line of d.lines; track line.sales_order_detail_id; let i = $index) {
-                  <tr [class.is-diff]="hasDifference(line)">
-                    <td>
-                      <span class="lp-cell__main">{{ line.product_name }}</span>
-                      @if (line.uom_name) { <span class="lp-cell__sub">{{ line.uom_name }}</span> }
-                      @if (line.reason) { <span class="urd-line__why">{{ line.reason }}</span> }
-                    </td>
-                    <td class="num">{{ line.ordered }}</td>
-                    <td class="num">{{ line.reported_delivered ?? '—' }}</td>
-                    @if (!stop.approved_status && isOpen() && d.status === 'partial') {
-                      <td class="num"><input type="number" min="0" step="any" [max]="line.ordered" [value]="line.delivered" [attr.aria-label]="'Entregado de ' + line.product_name" (change)="setLine(stop.id, i, 'delivered', $any($event.target).value)" /></td>
-                    } @else {
-                      <td class="num">{{ line.delivered }}</td>
-                    }
-                    @if (!stop.approved_status && isOpen() && d.status !== 'delivered') {
-                      <td class="num"><input type="number" min="0" step="any" [value]="line.good" [attr.aria-label]="'Regresa bueno de ' + line.product_name" (change)="setLine(stop.id, i, 'good', $any($event.target).value)" /></td>
-                      <td class="num"><input type="number" min="0" step="any" [value]="line.damaged" [attr.aria-label]="'Merma de ' + line.product_name" (change)="setLine(stop.id, i, 'damaged', $any($event.target).value)" /></td>
-                    } @else {
-                      <td class="num">{{ line.good }}</td>
-                      <td class="num">{{ line.damaged }}</td>
-                    }
-                  </tr>
-                } @empty {
-                  <tr><td colspan="6" class="urd-empty">Sin productos.</td></tr>
-                }
-              </tbody>
-            </table>
-
-            @if (isOpen() && canUpdate()) {
-              <div class="urd-stop__actions">
-                @if (!stop.approved_status) {
-                  <input
-                    type="text"
-                    class="urd-notes"
-                    maxlength="2000"
-                    placeholder="Nota de revisión (opcional)"
-                    aria-label="Nota de revisión"
-                    [value]="d.notes"
-                    (input)="setNotes(stop.id, $any($event.target).value)"
-                  />
-                  <button type="button" class="lp-btn lp-btn--primary" [disabled]="busyStopId() === stop.id" (click)="approve(stop)">
-                    {{ busyStopId() === stop.id ? 'Guardando…' : 'Aprobar' }}
-                  </button>
-                } @else {
-                  @if (stop.approval_notes) { <span class="urd-stop__note">{{ stop.approval_notes }}</span> }
-                  <button type="button" class="lp-btn" [disabled]="busyStopId() === stop.id" (click)="reopen(stop)">Reabrir</button>
-                }
-              </div>
-            }
+              @if (isOpen() && canUpdate()) {
+                <footer class="ur-foot">
+                  @if (o.approved_status) {
+                    <span>Ya está revisada.</span>
+                    <button type="button" class="ur-second" [disabled]="busy()" (click)="reopen()">Corregir</button>
+                  } @else {
+                    <button type="button" class="ur-main" [disabled]="busy() || !!missing()" (click)="approve()">
+                      {{ busy() ? 'Guardando…' : missing() ?? (pendingCount() > 1 ? 'Aprobar y seguir' : 'Aprobar') }}
+                    </button>
+                  }
+                </footer>
+              }
+            </section>
           }
-        </section>
-      } @empty {
-        <p class="urd-empty">Este envío no tiene órdenes.</p>
+        }
+      </div>
+
+      @if (isOpen() && canUpdate() && pendingCount() === 0) {
+        <footer class="ur-close">
+          <input type="text" class="ur-notes" maxlength="2000" placeholder="Nota del cierre (opcional)" aria-label="Nota del cierre" [value]="closeNotes()" (input)="closeNotes.set($any($event.target).value)" />
+          <button type="button" class="ur-main" [disabled]="busy()" (click)="closeShipment()">{{ busy() ? 'Cerrando…' : 'Terminar y liberar unidad' }}</button>
+        </footer>
+      } @else if (s.returned_at) {
+        <footer class="ur-close">
+          <span>Cerrado {{ s.returned_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}@if (s.return_notes) { · {{ s.return_notes }} }</span>
+        </footer>
       }
-    </div>
-    }
-
-    @if (isOpen() && canUpdate() && !!s.return_started_at) {
-      <footer class="urd-foot">
-        <input
-          type="text"
-          class="urd-notes"
-          maxlength="2000"
-          placeholder="Nota del cierre (opcional)"
-          aria-label="Nota del cierre"
-          [value]="closeNotes()"
-          (input)="closeNotes.set($any($event.target).value)"
-        />
-        <span class="urd-foot__hint">
-          {{ pendingCount() ? 'Faltan ' + pendingCount() + ' por aprobar' : 'Lo bueno regresa al inventario; la merma se registra' }}
-        </span>
-        <button type="button" class="lp-btn lp-btn--primary" [disabled]="closing() || pendingCount() > 0" (click)="closeShipment()">
-          {{ closing() ? 'Cerrando…' : 'Cerrar envío y liberar unidad' }}
-        </button>
-      </footer>
-    } @else if (s.returned_at) {
-      <footer class="urd-foot">
-        <span class="urd-foot__hint">Cerrado {{ s.returned_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}@if (s.return_notes) { · {{ s.return_notes }} }</span>
-      </footer>
     }
   }
 </div>
+
+@if (editing(); as e) {
+  <app-return-line-sheet [data]="e.data" (confirmed)="applyAnswer($event)" (closed)="editing.set(null)" />
+}
