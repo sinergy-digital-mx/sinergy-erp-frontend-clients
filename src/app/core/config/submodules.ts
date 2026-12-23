@@ -21,6 +21,8 @@ export const SUBMODULES = {
   posNoInventory: 'pos_no_inventory',
   /** Venta directa (hijo de Punto de venta): sin caja ni cortes; Registrar venta cobra en efectivo e imprime. */
   posDirectSale: 'pos_direct_sale',
+  /** Cobro de créditos (hijo de Punto de venta): en Caja, un solo pago para varias órdenes a crédito. */
+  posCreditPayments: 'pos_credit_payments',
   /** Catálogo en cuadrícula (hijo de Punto de venta): el POS abre en tarjetas con foto en lugar de lista. */
   posCatalogCards: 'pos_catalog_cards',
   /** Botones de categoría (hijo de Punto de venta): fila deslizable de categorías arriba del catálogo. */

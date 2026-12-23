@@ -1,14 +1,17 @@
 {
-  "version": "0.0.488",
-  "buildId": "0.0.488-1797996271016",
-  "builtAt": "2026-12-23T03:24:31.016Z",
+  "version": "0.0.489",
+  "buildId": "0.0.489-1797998971406",
+  "builtAt": "2026-12-23T04:09:31.406Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cierre del corte: el resultado es más claro y ya no vuelve a mostrar el fondo en la cuenta; la diferencia sale en grande.",
+      "message": "Caja: nuevo botón «Cobrar créditos». Registra un solo pago para varias órdenes a crédito, imprime un recibo con lo abonado y lo que queda de cada una, y timbra un solo complemento de pago para sus facturas.",
       "module": "pos-cash",
-      "moduleLabel": "POS Caja"
+      "moduleLabel": "POS Caja",
+      "requires": [
+        "pos_credit_payments"
+      ]
     }
   ]
 }

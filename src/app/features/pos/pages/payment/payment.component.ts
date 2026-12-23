@@ -33,11 +33,14 @@ import {
   Truck,
   Info,
   Hash,
+  HandCoins,
 } from 'lucide-angular';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PosConfirmDialogComponent } from '../../components/pos-confirm-dialog/pos-confirm-dialog.component';
 import { SellerCodeDialogComponent } from '../../components/seller-code-dialog/seller-code-dialog.component';
+import { CreditPaymentDialogComponent } from '../../components/credit-payment-dialog/credit-payment-dialog.component';
+import { SUBMODULES } from '../../../../core/config/submodules';
 import { PosFoliosDialogComponent } from '../../components/pos-folios-dialog/pos-folios-dialog.component';
 import { POS_PERMISSIONS } from '../../config/permissions.config';
 import { ExchangeRateService } from '../../../../core/services/exchange-rate.service';
@@ -305,6 +308,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Printer = Printer;
   private readonly shiftPrint = inject(PosShiftPrintService);
   readonly Hash = Hash;
+  readonly HandCoins = HandCoins;
   readonly Eye = Eye;
   readonly Landmark = Landmark;
   readonly Pencil = Pencil;
@@ -771,6 +775,21 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         onAbonoRecorded: () => this.refreshFromHeader(),
       },
     });
+  }
+
+  /** Un solo pago para varias órdenes a crédito (submódulo pos_credit_payments). */
+  canCollectCredits(): boolean {
+    return this.authService.hasFeature(SUBMODULES.posCreditPayments);
+  }
+
+  openCreditPayments(): void {
+    if (!this.posState.hasOpenShiftRecord()) {
+      this.toast.error('Abre el corte del día para cobrar créditos.');
+      return;
+    }
+    this.ensureCashier((cashierId) =>
+      CreditPaymentDialogComponent.open(this.dialog, { cashierId, onRegistered: () => this.refreshFromHeader() }),
+    );
   }
 
   terminalLabel(): string {

@@ -1,3 +1,10 @@
+import {
+  PosCreditCustomer,
+  PosCreditOrder,
+  PosCreditPaymentResult,
+  PosCreditPaymentRow,
+  RegisterPosCreditPayment,
+} from '../models/pos-credit-payment.model';
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
@@ -1243,6 +1250,50 @@ export class POSService {
         payment_status?: string;
       }),
     );
+  }
+
+  /** Clientes con créditos por pagar; busca por nombre, RFC o folio. */
+  getCreditCustomers(search: string): Observable<PosCreditCustomer[]> {
+    return this.http
+      .get(`${this.API_URL}/credit-payments/customers`, { params: { ...this.creditBranchParams(), ...(search && { search }) } })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res)?.customers ?? []));
+  }
+
+  /** Órdenes a crédito con saldo del cliente, la más vieja primero. */
+  getCreditOrders(customerId: number): Observable<PosCreditOrder[]> {
+    return this.http
+      .get(`${this.API_URL}/credit-payments/customers/${customerId}/orders`, { params: this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res)?.orders ?? []));
+  }
+
+  /** Un solo pago para varias órdenes a crédito. */
+  registerCreditPayment(data: RegisterPosCreditPayment): Observable<PosCreditPaymentResult> {
+    return this.http
+      .post(`${this.API_URL}/credit-payments`, { ...data, ...this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as PosCreditPaymentResult));
+  }
+
+  getCreditPayments(): Observable<PosCreditPaymentRow[]> {
+    return this.http
+      .get(`${this.API_URL}/credit-payments`, { params: this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res)?.payments ?? []));
+  }
+
+  getCreditPayment(id: string): Observable<PosCreditPaymentResult> {
+    return this.http
+      .get(`${this.API_URL}/credit-payments/${id}`, { params: this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as PosCreditPaymentResult));
+  }
+
+  retryCreditComplement(id: string): Observable<PosCreditPaymentResult> {
+    return this.http
+      .post(`${this.API_URL}/credit-payments/${id}/complement`, {}, { params: this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as PosCreditPaymentResult));
+  }
+
+  private creditBranchParams(): Record<string, string> {
+    const branchId = this.auth.getBillingBranchId();
+    return branchId ? { billing_branch_id: branchId } : {};
   }
 
   /** Categorías para los botones del catálogo (submódulo pos_category_chips). */

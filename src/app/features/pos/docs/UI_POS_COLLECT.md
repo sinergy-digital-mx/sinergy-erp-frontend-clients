@@ -3,6 +3,13 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-22 — Cobrar créditos: un pago para varias órdenes
+- Petición (minuta, punto 4): el cliente llega a pagar varias órdenes en un solo pago.
+- Botón «Cobrar créditos» junto a «Folios», solo con el submódulo `pos_credit_payments` y corte abierto. Ventana `credit-payment-dialog`: busca por cliente, RFC o folio, marca órdenes, recibe pesos o dólares.
+- `credit-payment.util.ts` reparte desde la más vieja; cada abono se puede cambiar a mano. En efectivo lo que sobra es cambio; en otra forma de pago no deja cobrar. Transferencia y cheque piden referencia.
+- Al cobrar imprime un solo recibo (`PosShiftPrintService.preview`). «Últimos cobros» reimprime o vuelve a timbrar un complemento que falló.
+- Los saldos van en pesos aunque la orden sea en dólares. Reintentar tras un corte de red no cobra dos veces (`request_id`).
+
 ## 2026-12-19 — Vista previa del ticket con columnas alineadas
 - La regla global de tipografía (Geist con `!important`) pisaba la letra monoespaciada de la vista previa y los importes quedaban chuecos. Nueva clase global `.font-mono` excluida de esa regla; la usan las líneas del ticket en la vista previa y en el diálogo de cobro.
 - `decodeTicketText` lee `¡ ¿ ñ Ñ` de la página PC850 del ticket.

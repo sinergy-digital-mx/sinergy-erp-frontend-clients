@@ -72,6 +72,17 @@
           <lucide-icon [img]="Hash" class="pos-ic pos-ic--btn" />
           <span class="pos-tickets-btn__label">Folios</span>
         </button>
+        @if (canCollectCredits()) {
+          <button
+            type="button"
+            class="pos-session-bar__icon-btn pos-tickets-btn"
+            (click)="openCreditPayments()"
+            title="Un solo pago para varias órdenes a crédito"
+            aria-label="Cobrar créditos">
+            <lucide-icon [img]="HandCoins" class="pos-ic pos-ic--btn" />
+            <span class="pos-tickets-btn__label">Cobrar créditos</span>
+          </button>
+        }
         <button
           type="button"
           class="pos-session-bar__icon-btn"

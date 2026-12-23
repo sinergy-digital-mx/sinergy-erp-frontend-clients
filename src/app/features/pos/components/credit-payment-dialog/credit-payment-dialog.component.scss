@@ -1,0 +1,408 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
+@include sheet.pos-modal('app-credit-payment-dialog');
+@include sheet.pos-shift-layout;
+
+.pdm {
+  font-variant-numeric: tabular-nums;
+}
+
+.pdm__heading {
+  flex: 1 1 auto;
+}
+
+.cp-back {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  margin-left: -8px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.cp-alert {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 20px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.cp-search {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid #e5e7eb;
+
+  .psl__sales {
+    flex-shrink: 0;
+  }
+}
+
+.psl__sales:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pdm__body.cp-flush {
+  min-height: 260px;
+  padding: 0;
+}
+
+.cp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: -2px;
+  }
+
+  &__main {
+    min-width: 0;
+
+    b {
+      display: block;
+      overflow: hidden;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__amount {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+}
+
+small {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.cp-empty {
+  margin: 0;
+  padding: 32px 20px;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  height: 44px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+}
+
+th {
+  height: 30px;
+  border-bottom-color: #e5e7eb;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+b {
+  font-weight: 600;
+}
+
+td small {
+  display: block;
+}
+
+.is-check {
+  width: 32px;
+  padding-left: 4px;
+
+  input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: #4f46e5;
+    cursor: pointer;
+  }
+}
+
+.is-folio {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.is-branch {
+  color: #475569;
+}
+
+.is-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.is-amount {
+  width: 122px;
+
+  .pdm-input:not(#x-none) {
+    height: 30px !important;
+    min-height: 30px !important;
+    text-align: right;
+
+    &.is-over {
+      border-color: #dc2626 !important;
+    }
+  }
+}
+
+.is-on td {
+  background: #f5f7ff;
+}
+
+.is-paid {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.is-warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.is-error {
+  color: #b91c1c;
+}
+
+.is-muted {
+  color: #94a3b8;
+}
+
+.cp-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #f1f5f9;
+
+  button {
+    flex: 1 1 auto;
+    height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &.is-active {
+      background: #fff;
+      color: #3730a3;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #6366f1;
+    }
+  }
+}
+
+.cp-received {
+  display: flex;
+  gap: 8px;
+
+  .pdm-input:not(#x-none) {
+    font-size: 16px !important;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .psl__sales {
+    flex-shrink: 0;
+  }
+}
+
+.cp-sum {
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  font-size: 13px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .is-strong {
+    color: #3730a3;
+    font-weight: 600;
+
+    dd {
+      font-size: 18px;
+    }
+  }
+
+  .is-change {
+    color: #b45309;
+    font-weight: 600;
+  }
+}
+
+.cp-hint {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.cp-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4338ca;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cp-blocker {
+  margin-right: auto;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.cp-done {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+
+  &__total {
+    margin: 0;
+    color: #3730a3;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  &__balance,
+  &__ok {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  &__ok {
+    color: #15803d;
+  }
+
+  &__warn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 13px;
+
+    p {
+      margin: 0;
+    }
+
+    small {
+      display: block;
+      color: inherit;
+    }
+
+    button {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@media (max-width: 639.98px) {
+  .is-wide {
+    display: none;
+  }
+
+  .cp-search,
+  .cp-row {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  th,
+  td {
+    padding: 4px;
+  }
+
+  .is-amount {
+    width: 104px;
+  }
+
+  .is-folio {
+    white-space: normal;
+  }
+
+  .cp-seg button {
+    height: 36px;
+  }
+
+  .pdm__footer {
+    flex-wrap: wrap;
+  }
+
+  .cp-blocker {
+    flex-basis: 100%;
+  }
+
+  .cp-done__warn {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

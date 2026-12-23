@@ -1,0 +1,283 @@
+<div class="pdm">
+  <div class="pdm__header">
+    @if (step() === 'orders' || step() === 'recent') {
+      <button type="button" class="cp-back" aria-label="Regresar a clientes" (click)="back()">
+        <lucide-icon [img]="ArrowLeft" [size]="18"></lucide-icon>
+      </button>
+    }
+    <div class="pdm__heading">
+      @switch (step()) {
+        @case ('customers') {
+          <h2 class="pdm__title">Cobrar créditos</h2>
+          <p class="pdm__sub">Un solo pago para una o varias órdenes del cliente</p>
+        }
+        @case ('orders') {
+          <h2 class="pdm__title">{{ customer()?.customer_name }}</h2>
+          <p class="pdm__sub">Marca lo que paga y escribe cuánto recibiste</p>
+        }
+        @case ('recent') {
+          <h2 class="pdm__title">Últimos cobros</h2>
+          <p class="pdm__sub">Para reimprimir el recibo o timbrar el complemento</p>
+        }
+        @case ('done') {
+          <h2 class="pdm__title">Cobro {{ result()?.folio }}</h2>
+          <p class="pdm__sub">{{ result()?.customer_name }}</p>
+        }
+      }
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="cp-alert" role="alert">{{ error() }}</p>
+  }
+
+  @switch (step()) {
+    @case ('customers') {
+      <div class="cp-search">
+        <input
+          #search
+          class="pdm-input"
+          type="search"
+          aria-label="Buscar cliente o folio"
+          placeholder="Buscar por cliente, RFC o folio"
+          [value]="query()"
+          (input)="query.set(search.value)" />
+        <button type="button" class="psl__sales" [disabled]="loading()" (click)="openRecent()">Últimos cobros</button>
+      </div>
+      <div class="pdm__body cp-flush">
+        @for (row of customers(); track row.customer_id) {
+          <button type="button" class="cp-row" [disabled]="loading()" (click)="openCustomer(row)">
+            <span class="cp-row__main">
+              <b>{{ row.customer_name }}</b>
+              <small>{{ row.orders_count }} {{ row.orders_count === 1 ? 'orden' : 'órdenes' }} · desde {{ date(row.oldest_at) }}</small>
+            </span>
+            <span class="cp-row__amount">{{ mxn(row.pending_mxn) }}</span>
+          </button>
+        } @empty {
+          <p class="cp-empty">{{ customers() === null ? 'Buscando…' : query().trim() ? 'Ningún crédito coincide' : 'No hay créditos por cobrar' }}</p>
+        }
+      </div>
+    }
+
+    @case ('orders') {
+      <div class="pdm__body">
+        <div class="psl">
+          <section class="psl__left cp-orders">
+            <table>
+              <thead>
+                <tr>
+                  <th class="is-check">
+                    <input type="checkbox" aria-label="Marcar todas" [checked]="allSelected()" (change)="toggleAll()" />
+                  </th>
+                  <th>Orden</th>
+                  <th class="is-wide">Sucursal</th>
+                  <th class="is-num">Saldo</th>
+                  <th class="is-num">Abona{{ currency() === 'USD' ? ' USD' : '' }}</th>
+                  <th class="is-num is-wide">Queda</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of orders(); track order.id) {
+                  <tr [class.is-on]="selected().has(order.id)">
+                    <td class="is-check">
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Pagar ' + order.folio"
+                        [checked]="selected().has(order.id)"
+                        (change)="toggle(order.id)" />
+                    </td>
+                    <td class="is-folio" (click)="toggle(order.id)">
+                      <b>{{ order.folio }}</b>
+                      <small>{{ date(order.created_at) }} · {{ order.invoice ? 'Facturada' : 'Sin factura' }}</small>
+                    </td>
+                    <td class="is-wide is-branch">{{ order.branch_name || '—' }}</td>
+                    <td class="is-num">
+                      {{ mxn(order.pending_mxn) }}
+                      @if (currency() === 'USD') {
+                        <small>{{ order.pending_usd != null ? money(order.pending_usd) : 'Sin tipo de cambio' }}</small>
+                      }
+                    </td>
+                    <td class="is-num is-amount">
+                      <input
+                        #amount
+                        class="pdm-input"
+                        [class.is-over]="isOver(order)"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder="0.00"
+                        [attr.aria-label]="'Abono a ' + order.folio"
+                        [value]="amountText(order.id)"
+                        (input)="setAmount(order.id, amount.value)" />
+                      @if (isOver(order)) {
+                        <small class="is-error">Máx. {{ money(currency() === 'USD' ? order.pending_usd ?? 0 : order.pending_mxn) }}</small>
+                      }
+                    </td>
+                    <td class="is-num is-wide">
+                      @if (selected().has(order.id)) {
+                        @if (remaining(order) === 0) {
+                          <span class="is-paid">Liquidada</span>
+                        } @else {
+                          {{ mxn(remaining(order)) }}
+                        }
+                      } @else {
+                        <span class="is-muted">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <section class="psl__right">
+            @if (hasUsd()) {
+              <div class="cp-seg" role="group" aria-label="Moneda recibida">
+                <button type="button" [class.is-active]="currency() === 'MXN'" [attr.aria-pressed]="currency() === 'MXN'" (click)="setCurrency('MXN')">Pesos</button>
+                <button type="button" [class.is-active]="currency() === 'USD'" [attr.aria-pressed]="currency() === 'USD'" (click)="setCurrency('USD')">Dólares</button>
+              </div>
+            }
+            <div class="cp-seg cp-seg--methods" role="group" aria-label="Forma de pago">
+              @for (option of methods; track option.id) {
+                <button type="button" [class.is-active]="method() === option.id" [attr.aria-pressed]="method() === option.id" (click)="method.set(option.id)">{{ option.label }}</button>
+              }
+            </div>
+            <div class="pdm-field">
+              <label class="pdm-label" for="cp-received">Recibido{{ currency() === 'USD' ? ' en dólares' : '' }}</label>
+              <div class="cp-received">
+                <input
+                  id="cp-received"
+                  #receivedInput
+                  class="pdm-input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0.00"
+                  [value]="receivedText()"
+                  (input)="receivedText.set(receivedInput.value)" />
+                <button type="button" class="psl__sales" [disabled]="!selected().size" (click)="payAll()">Paga todo</button>
+              </div>
+            </div>
+            @if (method() !== 'cash') {
+              <div class="pdm-field">
+                <label class="pdm-label" for="cp-reference">Referencia{{ needsReference() ? '' : ' (opcional)' }}</label>
+                <input
+                  id="cp-reference"
+                  #referenceInput
+                  class="pdm-input"
+                  type="text"
+                  maxlength="100"
+                  [value]="reference()"
+                  (input)="reference.set(referenceInput.value)" />
+              </div>
+            }
+
+            <dl class="cp-sum" aria-live="polite">
+              <div><dt>Debe en lo marcado ({{ selected().size }})</dt><dd>{{ money(selectedTotal()) }}</dd></div>
+              <div class="is-strong"><dt>Se abona</dt><dd>{{ money(distribution().applied) }}</dd></div>
+              @if (method() === 'cash' && distribution().leftover > 0) {
+                <div class="is-change"><dt>Cambio</dt><dd>{{ money(distribution().leftover) }}</dd></div>
+              }
+            </dl>
+            @if (manualText().size && received() !== null) {
+              <button type="button" class="cp-link" (click)="autoDistribute()">Repartir desde la más vieja</button>
+            } @else {
+              <p class="cp-hint">Se reparte desde la más vieja. Puedes cambiar cada abono.</p>
+            }
+          </section>
+        </div>
+      </div>
+      <div class="pdm__footer">
+        @if (blocker()) {
+          <span class="cp-blocker">{{ blocker() }}</span>
+        }
+        <button type="button" class="pdm__btn pdm__btn--ghost" [disabled]="saving()" (click)="back()">Regresar</button>
+        <button type="button" class="pdm__btn pdm__btn--primary" [disabled]="saving() || !!blocker()" (click)="register()">
+          @if (saving()) {
+            <span class="pdm__spinner" aria-hidden="true"></span> Cobrando…
+          } @else {
+            Cobrar {{ distribution().applied > 0 ? money(distribution().applied) : '' }}
+          }
+        </button>
+      </div>
+    }
+
+    @case ('recent') {
+      <div class="pdm__body cp-flush">
+        @for (row of recent(); track row.id) {
+          <button type="button" class="cp-row" [disabled]="loading()" (click)="openPayment(row.id)">
+            <span class="cp-row__main">
+              <b>{{ row.folio }} · {{ row.customer_name }}</b>
+              <small>
+                {{ date(row.created_at) }} · {{ row.method_label }} · {{ row.orders_count }}
+                {{ row.orders_count === 1 ? 'orden' : 'órdenes' }}
+                @if (needsComplement(row)) {
+                  · <span class="is-warn">Falta complemento</span>
+                }
+              </small>
+            </span>
+            <span class="cp-row__amount">{{ money(row.amount, row.currency) }}</span>
+          </button>
+        } @empty {
+          <p class="cp-empty">Todavía no hay cobros de créditos</p>
+        }
+      </div>
+    }
+
+    @case ('done') {
+      @if (result(); as payment) {
+        <div class="pdm__body cp-done">
+          <p class="cp-done__total">
+            {{ money(payment.amount, payment.currency) }}
+            @if (payment.currency === 'USD') {
+              <small>= {{ mxn(payment.amount_mxn) }}</small>
+            }
+          </p>
+          <table>
+            <thead><tr><th>Orden</th><th class="is-num">Abono</th><th class="is-num">Queda</th></tr></thead>
+            <tbody>
+              @for (line of payment.lines; track line.sales_order_id) {
+                <tr>
+                  <td><b>{{ line.folio }}</b></td>
+                  <td class="is-num">{{ mxn(line.amount_mxn) }}</td>
+                  <td class="is-num">
+                    @if (line.balance_mxn > 0) {
+                      {{ mxn(line.balance_mxn) }}
+                    } @else {
+                      <span class="is-paid">Liquidada</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="cp-done__balance">Saldo del cliente: <b>{{ mxn(payment.customer_balance_mxn) }}</b></p>
+          @for (complement of payment.complements; track complement.id) {
+            <p class="cp-done__ok">Complemento de pago timbrado: <b>{{ complement.folio }}</b></p>
+          }
+          @if (needsComplement(payment)) {
+            <div class="cp-done__warn" role="alert">
+              <p>
+                El cobro ya quedó registrado, pero falta timbrar el complemento de pago.
+                @if (payment.complement_error) {
+                  <small>{{ payment.complement_error }}</small>
+                }
+              </p>
+              <button type="button" class="psl__sales" [disabled]="saving()" (click)="retryComplement(payment.id)">
+                {{ saving() ? 'Timbrando…' : 'Timbrar otra vez' }}
+              </button>
+            </div>
+          }
+        </div>
+        <div class="pdm__footer">
+          <button type="button" class="pdm__btn pdm__btn--ghost" (click)="printReceipt(payment)">Imprimir recibo</button>
+          <button type="button" class="pdm__btn pdm__btn--ghost" (click)="another()">Cobrar otro</button>
+          <button type="button" class="pdm__btn pdm__btn--primary" (click)="close()">Listo</button>
+        </div>
+      }
+    }
+  }
+</div>
