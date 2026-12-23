@@ -1,23 +1,17 @@
 {
-  "version": "0.0.502",
-  "buildId": "0.0.502-1798057857471",
-  "builtAt": "2026-12-23T20:30:57.471Z",
+  "version": "0.0.503",
+  "buildId": "0.0.503-1798062363038",
+  "builtAt": "2026-12-23T21:46:03.038Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Retorno de unidad rediseñado: primero cómo se entregó la orden y, si faltó algo, qué recibió de cada producto, por qué y si se le lleva después o ya no lo quiere.",
-      "module": "logistics",
-      "moduleLabel": "Logística",
+      "message": "Módulo Contabilidad: catálogo de cuentas, pólizas y estado de resultados por razón social.",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad",
       "requires": [
-        "shippings"
+        "general_ledger"
       ]
-    },
-    {
-      "scope": "frontend",
-      "message": "La orden muestra cada entrega: qué llevó, qué faltó, por qué y quién recibió. Lo que faltó puede ir en otra entrega de la misma orden (R1) o quitarse del total.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
     }
   ]
 }
