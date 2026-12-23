@@ -1,5 +1,12 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-23 — Lista según las reglas de la organización
+
+- Las columnas salen de `rules` (`GET creation-settings`): sin `list_branch` se quita Sucursal (queda como filtro), sin `list_scope` se quita Inventario/Servicios, `list_notes` agrega Notas y `list_created_time` pone «Dec 3 4:32 PM» bajo el folio.
+- `min_order_amount`: la orden que no lo cubre lleva «Bajo mínimo». Solo avisa.
+- Filtro Factura: con o sin factura (`invoiced`), también en el Excel.
+- Sin reglas (las demás organizaciones) la lista queda igual.
+
 ## 2026-12-12 — Ojo de ticket junto al folio
 - En la tabla, junto al folio va el ojo que abre la vista previa del ticket (`app-order-ticket-button`) sin abrir la orden. También se agregó en Órdenes del cliente y en Órdenes por vendedor (Zona Norte).
 

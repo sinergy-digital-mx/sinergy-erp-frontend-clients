@@ -2,6 +2,12 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-23 — Modificar orden y cambiar la hora de entrega
+
+- Con `full_edit` el botón Agregar producto pasa a «Modificar orden» (abre la ventana de captura) y se quitan las acciones por renglón.
+- Lápiz en Entrega estimada: cambia fecha y hora (`PATCH :id/delivery-date`) mientras no esté entregada ni cancelada. No mueve el día en el Planificador.
+- Cantidad 0 se muestra «Por pesar».
+
 ## 2026-12-23 — Entregas de la orden
 - `sales-order-deliveries` en la pestaña Envío: línea de tiempo (Primera, Segunda… entrega) con fecha, chofer, quién recibió, qué faltó y por qué. Lo completo va escondido en «Ver N productos completos». Al final, lo que el cliente ya no quiso con su importe. Solo sale si hubo otra entrega o producto rechazado.
 - «Ya no lo quiere» cancela la entrega pendiente (si no va en un viaje). Avisa si falta la nota de crédito; si la factura se canceló, permite bajar la diferencia del total.

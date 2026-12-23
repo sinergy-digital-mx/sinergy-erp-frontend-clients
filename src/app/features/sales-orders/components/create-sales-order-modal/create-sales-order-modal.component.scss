@@ -493,3 +493,50 @@ input.oc-note-input {
   font-weight: 400;
   color: #94a3b8;
 }
+
+// ---------- Por pesar, mínimo de orden e historial (reglas de la organización) ----------
+.oc-toweigh {
+  display: block;
+  margin-top: 2px;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.oc-history {
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover {
+    color: #0f172a;
+  }
+
+  &--card {
+    min-height: 32px;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+}
+
+.oc-flag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &--warn {
+    background: #fef3c7;
+    color: #92400e;
+  }
+}

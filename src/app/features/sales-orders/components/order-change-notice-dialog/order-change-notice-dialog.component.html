@@ -1,0 +1,46 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Guardar cambios de {{ data.folio }}</h2>
+      <p class="so-modal__subtitle">Ya está en Mesa de Control: almacén los ve al momento.</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" (click)="close()">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
+
+  <div class="so-modal__body">
+    <ul class="ocn-changes">
+      @for (change of data.changes; track $index) {
+        <li>{{ change }}</li>
+      }
+    </ul>
+
+    <label class="ocn-switch">
+      <span>Avisar en un grupo de WhatsApp</span>
+      <input type="checkbox" [checked]="notify()" (change)="notify.set($any($event.target).checked)" />
+    </label>
+
+    @if (notify()) {
+      <div class="so-modal__field">
+        <label class="so-modal__label" for="ocn-group">Grupo</label>
+        <select id="ocn-group" (change)="groupId.set($any($event.target).value)">
+          <option value="" [selected]="!groupId()">{{ loading() ? 'Cargando grupos…' : 'Elige el grupo' }}</option>
+          @for (group of groups(); track group.id) {
+            <option [value]="group.id" [selected]="group.id === groupId()">{{ group.name }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (error(); as message) {
+      <p class="so-modal__alert" role="alert">{{ message }} Puedes guardar sin avisar.</p>
+    }
+  </div>
+
+  <div class="so-modal__footer">
+    <button type="button" class="so-modal__btn so-modal__btn--ghost" (click)="close()">Seguir editando</button>
+    <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="notify() && !groupId()" (click)="save()">
+      {{ notify() ? 'Guardar y avisar' : 'Guardar sin avisar' }}
+    </button>
+  </div>
+</div>

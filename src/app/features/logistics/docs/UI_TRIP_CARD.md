@@ -2,6 +2,11 @@
 
 Tarjeta de cada viaje en la vista Logística (`pages/logistics-board/`, abajo de 1280px).
 
+## 2026-12-23 — Encabezado a la mitad y tiempo entre puntos
+
+- Dos renglones: viaje, mercancía, entregadas y acciones; abajo una franja con Sale de, Chofer, Camión y Carta porte.
+- Entre puntos se lee «≈ 15 min · 6.5 km» y arriba el total manejando. Lo da la ruta que ya traza el mapa (`legMinutes`), sin tráfico ni tiempo de descarga.
+
 ## 2026-12-19 — El itinerario no se vacía al timbrar la carta porte
 - Al timbrar, el servidor regresa el viaje sin `transfers`; `applyShipping` lo reemplazaba y el itinerario (traspasos) quedaba vacío hasta recargar. Ahora conserva paradas y traspasos del viaje en pantalla si la respuesta no los trae. Los datos nunca se borraron.
 

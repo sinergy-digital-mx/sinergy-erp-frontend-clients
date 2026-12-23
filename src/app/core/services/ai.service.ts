@@ -96,6 +96,8 @@ export interface AiOrderTurnResult {
   lines: AiOrderLine[];
   /** Fecha de entrega que pidió el usuario (AAAA-MM-DD) o null. */
   delivery_date?: string | null;
+  /** Hora de entrega que pidió el usuario (HH:mm) o null. */
+  delivery_time?: string | null;
 }
 
 /** Acción que propone el Asistente IA; se confirma en la pantalla. */

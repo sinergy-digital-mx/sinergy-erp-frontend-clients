@@ -1,0 +1,71 @@
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+// Trae su propio aspecto (los estilos de cada formulario no cruzan al componente).
+// Quien lo usa ajusta la medida con --tf-height / --tf-font / --tf-radius.
+.tf__box:not(#x-none) {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--tf-height, 34px);
+  min-height: var(--tf-height, 34px);
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: var(--tf-radius, 8px);
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: var(--tf-font, 13px);
+
+  &:focus {
+    outline: none;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  }
+
+  &:disabled {
+    background: #f9fafb;
+    color: #6b7280;
+  }
+}
+
+.tf__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: max(100%, 130px);
+  max-height: 224px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+
+  button {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #111827;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: #f3f4f6;
+    }
+
+    &.is-active {
+      background: #111827;
+      color: #fff;
+    }
+  }
+}

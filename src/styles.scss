@@ -76,6 +76,13 @@ body.has-app-chrome {
     color-scheme: dark;
   }
 
+  /* Lo oscuro es solo para la barra del sistema: la app y los modales van en claro. Sin esto
+     el texto sin color propio sale blanco sobre blanco (avisos, nombres con enlace). */
+  :where(body.has-app-chrome > *) {
+    color-scheme: light;
+    color: CanvasText;
+  }
+
   /* Celular: color de la marca arriba (detrás del reloj y la barra) y gris abajo, del color
      del contenido, por si iOS mide la app instalada más corta que la pantalla.
      El color base (`background-color`) TIENE que ser el de la marca: iOS 26+ pone un velo

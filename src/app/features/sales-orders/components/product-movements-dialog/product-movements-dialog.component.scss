@@ -1,0 +1,86 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-product-movements-dialog', 640px);
+
+.so-modal__body.pm-body {
+  min-height: 220px;
+  padding-top: 8px;
+}
+
+.pm-n {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.pm-empty {
+  margin: 48px 0;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.pm-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #111827;
+  font-size: 13px;
+
+  th {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  td {
+    padding: 7px 8px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: top;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    color: #6b7280;
+    font-size: 11.5px;
+  }
+}
+
+.pm-date,
+.pm-folio {
+  white-space: nowrap;
+}
+
+td.pm-party {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pm-party-sm {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  .pm-party {
+    display: none;
+  }
+
+  .pm-party-sm {
+    display: block;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

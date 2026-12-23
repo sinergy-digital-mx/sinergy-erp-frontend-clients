@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
@@ -35,8 +35,15 @@ import { environment } from '../../../../environments/environment';
 import {
   ManualCajaSetting,
   SalesOrderCreationSettings,
+  SalesOrderRules,
   defaultSalesOrderCreationSettings,
+  defaultSalesOrderRules,
 } from '../models/sales-order-creation-settings.model';
+import {
+  ProductMovements,
+  SalesOrderChanges,
+  SalesOrderChangesResult,
+} from '../models/sales-order-changes.model';
 
 export interface SalesOrderSellerPatchResult {
   seller_user?: SalesOrder['seller_user'];
@@ -48,6 +55,9 @@ export interface SalesOrderSellerPatchResult {
 })
 export class SalesOrderService {
   private readonly baseUrl = `${environment.api}/tenant/sales-orders`;
+
+  /** Últimas reglas leídas: la lista abre con ellas sin parpadear. */
+  readonly rules = signal<SalesOrderRules>(defaultSalesOrderRules());
 
   constructor(
     private http: HttpClient,
@@ -134,6 +144,9 @@ export class SalesOrderService {
     }
     if (filters.has_advance) {
       params = params.set('has_advance', 'true');
+    }
+    if (filters.invoiced != null) {
+      params = params.set('invoiced', String(filters.invoiced));
     }
 
     return params;
@@ -362,6 +375,7 @@ export class SalesOrderService {
   getCreationSettings(): Observable<SalesOrderCreationSettings> {
     return this.http.get<SalesOrderCreationSettings>(`${this.baseUrl}/creation-settings`).pipe(
       map((body) => this.normalizeCreationSettings(body)),
+      tap((settings) => this.rules.set(settings.rules)),
       catchError(() => of(defaultSalesOrderCreationSettings())),
     );
   }
@@ -383,8 +397,9 @@ export class SalesOrderService {
 
   private normalizeCreationSettings(body: SalesOrderCreationSettings | null | undefined): SalesOrderCreationSettings {
     const defaults = defaultSalesOrderCreationSettings();
+    const rules = { ...defaults.rules, ...(body?.rules ?? {}) };
     const incoming = body?.fields;
-    if (!incoming) return defaults;
+    if (!incoming) return { ...defaults, rules };
     const fields = { ...defaults.fields };
     (Object.keys(fields) as (keyof typeof fields)[]).forEach((key) => {
       const row = incoming[key];
@@ -401,12 +416,47 @@ export class SalesOrderService {
     const routes = Array.isArray(body?.routes) ? body.routes : [];
     const manualCaja = Array.isArray(body?.manual_caja) ? body.manual_caja : [];
     return {
+      rules,
       fields,
       routes_enabled: body?.routes_enabled === true,
       routes,
       manual_caja: manualCaja,
       allow_out_of_stock: body?.allow_out_of_stock === true,
     };
+  }
+
+  /** Reglas propias de la organización (parcial: solo lo que cambia). */
+  updateRules(patch: Partial<SalesOrderRules>): Observable<SalesOrderRules> {
+    return this.http
+      .put<{ rules: SalesOrderRules }>(`${this.baseUrl}/creation-settings/rules`, patch)
+      .pipe(map((body) => ({ ...defaultSalesOrderRules(), ...body.rules })), tap((rules) => this.rules.set(rules)), catchError((error) => this.handleError(error)));
+  }
+
+  /** Cambios de una orden desde la ventana completa: solo viaja lo que cambió. */
+  applyChanges(id: string, changes: SalesOrderChanges): Observable<SalesOrderChangesResult> {
+    return this.http
+      .post<SalesOrderChangesResult>(`${this.baseUrl}/${id}/changes`, changes)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  /** Últimos movimientos de un producto: con este cliente, ventas y compras (si tiene permiso). */
+  /** Grupos de WhatsApp para avisar que cambió una orden. */
+  getNoticeGroups(): Observable<{ data: { id: string; name: string }[] }> {
+    return this.http
+      .get<{ data: { id: string; name: string }[] }>(`${this.baseUrl}/notice-groups`)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  getProductMovements(
+    productId: string,
+    options: { customerId?: string | number | null; excludeOrderId?: string | null } = {},
+  ): Observable<ProductMovements> {
+    let params = new HttpParams();
+    if (options.customerId) params = params.set('customer_id', String(options.customerId));
+    if (options.excludeOrderId) params = params.set('exclude_order_id', options.excludeOrderId);
+    return this.http
+      .get<ProductMovements>(`${this.baseUrl}/product-movements/${productId}`, { params })
+      .pipe(catchError((error) => this.handleError(error)));
   }
 
   /** Órdenes sin stock (por organización). */
@@ -587,6 +637,7 @@ export class SalesOrderService {
       ['created_from', filters.created_from],
       ['created_to', filters.created_to],
       ['is_credit', filters.is_credit === true ? 'true' : undefined],
+      ['invoiced', filters.invoiced == null ? undefined : String(filters.invoiced)],
     ];
 
     for (const [key, value] of entries) {
@@ -782,11 +833,12 @@ export class SalesOrderService {
       .pipe(catchError((error) => this.handleError(error)));
   }
 
-  /** Ventas pone la fecha de entrega (orden por faltante «por definir»). */
-  setDeliveryDate(id: string, date: string): Observable<{ id: string; expected_delivery_date: string }> {
+  /** Ventas pone la fecha de entrega (orden por faltante «por definir») y, si se manda, la hora. */
+  setDeliveryDate(id: string, date: string, time?: string | null): Observable<{ id: string; expected_delivery_date: string }> {
     return this.http
       .patch<{ id: string; expected_delivery_date: string }>(`${this.baseUrl}/${id}/delivery-date`, {
         expected_delivery_date: date,
+        ...(time === undefined ? {} : { expected_delivery_time: time }),
       })
       .pipe(catchError((error) => this.handleError(error)));
   }

@@ -1,17 +1,59 @@
 {
-  "version": "0.0.504",
-  "buildId": "0.0.504-1798062809103",
-  "builtAt": "2026-12-23T21:53:29.103Z",
+  "version": "0.0.505",
+  "buildId": "0.0.505-1798063315753",
+  "builtAt": "2026-12-23T22:01:55.753Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cada pregunta de la pantalla inicial tiene una «i» que explica las opciones.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad",
+      "message": "Las órdenes sin terminar ya no se pierden: al cerrar la ventana o cambiar de vista queda abajo «Orden sin terminar» para continuar. También en Crear orden con IA. Se activa por organización.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Modificar una orden usa la misma ventana que crearla, aunque ya esté en Mesa de Control, y puede avisar los cambios a un grupo de WhatsApp. Se activa por organización.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
       "requires": [
-        "general_ledger"
+        "warehouse_control"
       ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Productos con cantidad 0 quedan «Por pesar» y Mesa de Control captura los kilos; si el precio va en $0 pide confirmar. Se activa por organización.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
+      "requires": [
+        "warehouse_control"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Lista: filtro con o sin factura. Por organización: notas, fecha con hora de creación, aviso de monto mínimo y ocultar sucursal.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Historial de ventas y compras de cada producto al capturar (Ctrl+H), horario fácil de abrir con teclado y cambio de fecha y hora de entrega desde la orden.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Detalle del viaje: encabezado a la mitad de alto y tiempo estimado entre cada punto.",
+      "module": "logistics",
+      "moduleLabel": "Logística",
+      "requires": [
+        "shippings"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "En celular ya no salen textos en blanco sobre blanco en avisos y enlaces.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

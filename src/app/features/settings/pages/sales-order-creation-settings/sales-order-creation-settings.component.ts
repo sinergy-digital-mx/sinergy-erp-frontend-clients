@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
-import { ManualCajaSetting } from '../../../sales-orders/models/sales-order-creation-settings.model';
-import { forkJoin, of } from 'rxjs';
+import { ManualCajaSetting, SalesOrderRules, defaultSalesOrderRules } from '../../../sales-orders/models/sales-order-creation-settings.model';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 import {
   SalesOrderCreationFieldConfig,
   SalesOrderCreationFieldKey,
@@ -22,6 +22,11 @@ interface FieldRow {
   hint: string;
   kind: 'locked' | 'branch' | 'date' | 'scope' | 'currency' | 'boolean' | 'text' | 'route';
 }
+
+/** Reglas de encendido/apagado. */
+type BooleanRule = {
+  [K in keyof SalesOrderRules]: SalesOrderRules[K] extends boolean ? K : never;
+}[keyof SalesOrderRules];
 
 @Component({
   selector: 'app-sales-order-creation-settings',
@@ -106,6 +111,38 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
   readonly manualCaja = signal<ManualCajaSetting[]>([]);
   /** Órdenes sin stock: quedan en espera y el proceso en segundo plano las surte. */
   readonly allowOutOfStock = signal(false);
+  /** Reglas propias de la organización (lista, captura y modificación). */
+  readonly rules = signal<SalesOrderRules>(defaultSalesOrderRules());
+  readonly ruleGroups: { title: string; hint: string; rows: { key: BooleanRule; label: string }[] }[] = [
+    {
+      title: 'Lista de órdenes',
+      hint: 'Qué se ve en cada renglón. La sucursal oculta sigue disponible en Filtros.',
+      rows: [
+        { key: 'list_branch', label: 'Sucursal' },
+        { key: 'list_scope', label: 'Tipo (Inventario / Servicios)' },
+        { key: 'list_notes', label: 'Notas completas de la orden' },
+        { key: 'list_created_time', label: 'Fecha y hora de creación bajo el folio' },
+      ],
+    },
+    {
+      title: 'Captura',
+      hint: 'Cantidad en 0 deja el producto «por pesar» y Mesa de Control pone los kilos. El historial se abre con Ctrl+H.',
+      rows: [
+        { key: 'keep_drafts', label: 'Guardar como borrador lo que se cierra sin terminar' },
+        { key: 'allow_zero_quantity', label: 'Permitir cantidad en 0 (por pesar)' },
+        { key: 'confirm_zero_price', label: 'Confirmar cuando un precio va en $0' },
+        { key: 'product_history', label: 'Historial de cada producto' },
+      ],
+    },
+    {
+      title: 'Modificar órdenes',
+      hint: 'Con la ventana completa se puede cambiar la orden aunque Mesa de Control ya la tenga; el cambio le llega al momento.',
+      rows: [
+        { key: 'full_edit', label: 'Modificar en la ventana completa' },
+        { key: 'notify_group_on_change', label: 'Ofrecer aviso a un grupo de WhatsApp si ya está en Mesa' },
+      ],
+    },
+  ];
   loading = true;
   saving = false;
   canEdit = false;
@@ -125,6 +162,7 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
         this.routesEnabled = settings.routes_enabled;
         this.manualCaja.set(settings.manual_caja ?? []);
         this.allowOutOfStock.set(!!settings.allow_out_of_stock);
+        this.rules.set(settings.rules);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -203,6 +241,21 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
     this.manualCaja.update((rows) => rows.map((row) => (row.id === id ? { ...row, [key]: next } : row)));
   }
 
+  setRule(key: BooleanRule, value: boolean): void {
+    this.rules.update((rules) => ({ ...rules, [key]: value }));
+  }
+
+  setMinimum(value: string): void {
+    const amount = Number(value);
+    this.rules.update((rules) => ({ ...rules, min_order_amount: amount > 0 ? amount : null }));
+  }
+
+  /** El grupo del aviso no viaja: lo recuerda la orden que se modifica. */
+  private rulesPayload(): Partial<SalesOrderRules> {
+    const { notify_group: _group, ...rules } = this.rules();
+    return rules;
+  }
+
   save(): void {
     if (!this.canEdit || this.saving) return;
     this.saving = true;
@@ -220,8 +273,12 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
           )
         : of(caja),
       stock: this.salesOrders.updateStockPolicy(this.allowOutOfStock()),
-    }).subscribe({
-      next: ({ settings, caja: savedCaja, stock }) => {
+    })
+      // Las reglas viven en el mismo registro que los campos: van después, no a la vez.
+      .pipe(switchMap((saved) => this.salesOrders.updateRules(this.rulesPayload()).pipe(map((rules) => ({ ...saved, rules })))))
+      .subscribe({
+      next: ({ settings, caja: savedCaja, stock, rules }) => {
+        this.rules.set(rules);
         this.allowOutOfStock.set(!!stock?.allow_out_of_stock);
         this.fields = settings.fields;
         this.routesEnabled = settings.routes_enabled;

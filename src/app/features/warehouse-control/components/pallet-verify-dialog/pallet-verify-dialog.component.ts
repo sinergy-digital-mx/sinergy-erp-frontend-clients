@@ -85,7 +85,7 @@ export class PalletVerifyDialogComponent {
     this.allLines().filter((line) => {
       if (!line.sales_order_detail_id) return false;
       const picked = taskLinePickedQty(line);
-      return line.weighed ? picked <= 0.0005 : picked + 0.0005 < taskLineSalesOrderedQty(line);
+      return line.weighed || line.open_quantity ? picked <= 0.0005 : picked + 0.0005 < taskLineSalesOrderedQty(line);
     }),
   );
   /** Faltante que reportó el almacén (para resaltarlo al verificador). */
@@ -147,7 +147,8 @@ export class PalletVerifyDialogComponent {
   }
 
   ordered(line: WarehouseControlTaskLine): string {
-    return this.fmt(taskLineSalesOrderedQty(line));
+    // Pedido sin cantidad: vale lo que pesó el almacén.
+    return line.open_quantity ? 'Por pesar' : this.fmt(taskLineSalesOrderedQty(line));
   }
 
   picked(line: WarehouseControlTaskLine): string {
@@ -156,7 +157,7 @@ export class PalletVerifyDialogComponent {
 
   /** Con peso, se muestra la diferencia (5 → 4.88 = −0.12). */
   weightDiff(line: WarehouseControlTaskLine): string | null {
-    if (!line.weighed) return null;
+    if (!line.weighed || line.open_quantity) return null;
     const diff = taskLinePickedQty(line) - taskLineSalesOrderedQty(line);
     if (Math.abs(diff) < 0.0005) return null;
     return `${diff > 0 ? '+' : '−'}${this.fmt(Math.abs(diff))}`;

@@ -170,3 +170,19 @@ export function formatCompactBusinessDate(value: string | Date | null | undefine
 
   return `${month} ${Number(pick('day'))} ${year}`;
 }
+
+/** Fecha y hora cortas en el reloj de la operación: «Dec 3 4:32 PM». */
+export function formatShortBusinessStamp(value: string | Date | null | undefined): string {
+  const instant = parseApiDateTime(value);
+  if (!instant) return '';
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: BUSINESS_TIME_ZONE,
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h12',
+  }).formatToParts(instant);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${pick('month')} ${pick('day')} ${pick('hour')}:${pick('minute')} ${pick('dayPeriod')}`;
+}

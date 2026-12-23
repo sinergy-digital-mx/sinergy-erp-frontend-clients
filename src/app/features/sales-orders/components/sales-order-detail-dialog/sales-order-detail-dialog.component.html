@@ -421,8 +421,33 @@
                   <span class="delivery-pending__tag">Por definir</span>
                 }
               </span>
+            } @else if (scheduleOpen()) {
+              <span class="section-value delivery-pending delivery-pending--edit">
+                <input
+                  type="date"
+                  class="delivery-pending__input"
+                  aria-label="Fecha de entrega"
+                  [value]="deliveryDateDraft()"
+                  [disabled]="savingDeliveryDate()"
+                  (change)="deliveryDateDraft.set($any($event.target).value)" />
+                <app-time-field
+                  class="delivery-pending__time"
+                  [ngModel]="deliveryTimeDraft()"
+                  (ngModelChange)="deliveryTimeDraft.set($event)" />
+                <button type="button" class="delivery-pending__save" [disabled]="!deliveryDateDraft() || savingDeliveryDate()" (click)="saveSchedule()">
+                  {{ savingDeliveryDate() ? 'Guardando…' : 'Guardar' }}
+                </button>
+                <button type="button" class="delivery-pending__cancel" [disabled]="savingDeliveryDate()" (click)="scheduleOpen.set(false)">Cancelar</button>
+              </span>
             } @else {
-              <span class="section-value">{{ formatShortDate(order()!.expected_delivery_date || order()!.delivery_date) }}</span>
+              <span class="section-value delivery-value">
+                {{ formatShortDate(order()!.expected_delivery_date || order()!.delivery_date) }}@if (deliveryTimeLabel()) { · {{ deliveryTimeLabel() }} }
+                @if (canEditSchedule()) {
+                  <button type="button" class="delivery-value__edit" title="Cambiar fecha y hora de entrega" aria-label="Cambiar fecha y hora de entrega" (click)="openSchedule()">
+                    <i class="fi fi-rr-pencil"></i>
+                  </button>
+                }
+              </span>
             }
           </div>
           @if (order()!.requires_selection_assembly) {
@@ -815,10 +840,10 @@
                   <button
                     type="button"
                     class="btn-add-line"
-                    [attr.aria-label]="isCompact() ? 'Agregar producto' : null"
+                    [attr.aria-label]="isCompact() && !fullEdit() ? 'Agregar producto' : null"
                     (click)="openAddLineItem()">
-                    <i class="fi fi-rr-plus"></i>
-                    {{ isCompact() ? 'Agregar' : 'Agregar producto' }}
+                    <i class="fi" [class.fi-rr-plus]="!fullEdit()" [class.fi-rr-pencil]="fullEdit()"></i>
+                    {{ fullEdit() ? 'Modificar orden' : isCompact() ? 'Agregar' : 'Agregar producto' }}
                   </button>
                 </div>
               }
@@ -843,7 +868,7 @@
                             }
                             <small class="line-card__sku">{{ item.product?.sku || '-' }}{{ (item.item_kind === 'service' || item.product?.item_kind === 'service') ? ' · Servicio' : '' }}</small>
                           </div>
-                          @if (canEditLines()) {
+                          @if (canEditLines() && !fullEdit()) {
                             <div class="line-card__actions">
                               <button
                                 type="button"
@@ -869,7 +894,7 @@
                         }
                         <div class="line-card__calc">
                           <span class="line-card__qty">
-                            {{ getRequestedQuantity(item) | removeTrailingZeros }} {{ getLineUom(item) }}
+                            @if (isToWeigh(item)) { Por pesar } @else { {{ getRequestedQuantity(item) | removeTrailingZeros }} } {{ getLineUom(item) }}
                             × {{ formatUnitPrice(getLineUnitPrice(item)) }}
                             @if (getWeighedOrderedQuantity(item); as ordered) {
                               <small class="qty-cell__weighed">· pidió {{ ordered | removeTrailingZeros }}</small>
@@ -952,7 +977,7 @@
                     @if (order()!.sale_scope !== 'services') {
                       <th class="col-qty">ENTREGADAS</th>
                     }
-                    @if (canEditLines()) {
+                    @if (canEditLines() && !fullEdit()) {
                       <th class="col-actions">ACCIONES</th>
                     }
                   </tr>
@@ -1010,7 +1035,7 @@
                       }
                       <td class="col-qty">
                         <span class="qty-cell">
-                          <span class="qty-cell__amount">{{ getRequestedQuantity(item) | removeTrailingZeros }}</span>
+                          <span class="qty-cell__amount">@if (isToWeigh(item)) { Por pesar } @else { {{ getRequestedQuantity(item) | removeTrailingZeros }} }</span>
                           @if (getWeighedOrderedQuantity(item); as ordered) {
                             <small class="qty-cell__weighed" title="Se cobra el peso real que dio la báscula">pidió {{ ordered | removeTrailingZeros }}</small>
                           }
@@ -1027,7 +1052,7 @@
                           </span>
                         </td>
                       }
-                      @if (canEditLines()) {
+                      @if (canEditLines() && !fullEdit()) {
                         <td class="col-actions">
                           <div class="line-actions">
                             <button
@@ -1091,7 +1116,7 @@
                       }
                       <td></td>
                       <td></td>
-                      @if (canEditLines()) {
+                      @if (canEditLines() && !fullEdit()) {
                         <td></td>
                       }
                     </tr>

@@ -74,6 +74,11 @@ export interface WarehouseControlTaskLine {
   warehouse_name?: string;
   /** Unidad de peso (kg): el almacén captura los kilos reales de la báscula. */
   weighed?: boolean;
+  /** Pedido sin cantidad: vale lo que capture el almacén. */
+  open_quantity?: boolean;
+  /** Unidades base por cada unidad de la orden. */
+  uom_factor?: number;
+  line_status?: string;
   /** Lo que marcó el verificador al regresarla. */
   verify_issue?: VerifyIssue | null;
   /** Cuánto falta o sobra según el verificador (unidad de la orden). */
