@@ -1,8 +1,10 @@
 import {
   PosCreditCustomer,
   PosCreditOrder,
+  PosCreditOrderDetail,
   PosCreditPaymentResult,
   PosCreditPaymentRow,
+  PosCreditSummary,
   RegisterPosCreditPayment,
 } from '../models/pos-credit-payment.model';
 import { Injectable, inject, signal } from '@angular/core';
@@ -1259,11 +1261,18 @@ export class POSService {
       .pipe(map((res: unknown) => (this.extractPayload(res) ?? res)?.customers ?? []));
   }
 
-  /** Órdenes a crédito con saldo del cliente, la más vieja primero. */
-  getCreditOrders(customerId: number): Observable<PosCreditOrder[]> {
+  /** Crédito del cliente y sus órdenes con saldo, la más vieja primero. */
+  getCreditOrders(customerId: number): Observable<{ orders: PosCreditOrder[]; credit: PosCreditSummary }> {
     return this.http
       .get(`${this.API_URL}/credit-payments/customers/${customerId}/orders`, { params: this.creditBranchParams() })
-      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res)?.orders ?? []));
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as { orders: PosCreditOrder[]; credit: PosCreditSummary }));
+  }
+
+  /** Productos y abonos de una orden a crédito. */
+  getCreditOrderDetail(orderId: string): Observable<PosCreditOrderDetail> {
+    return this.http
+      .get(`${this.API_URL}/credit-payments/orders/${orderId}`, { params: this.creditBranchParams() })
+      .pipe(map((res: unknown) => (this.extractPayload(res) ?? res) as PosCreditOrderDetail));
   }
 
   /** Un solo pago para varias órdenes a crédito. */

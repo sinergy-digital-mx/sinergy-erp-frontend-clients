@@ -8,9 +8,31 @@ export type PosCreditComplementStatus = 'none' | 'pending' | 'stamping' | 'stamp
 export interface PosCreditCustomer {
   customer_id: number;
   customer_name: string;
+  rfc: string | null;
   orders_count: number;
   pending_mxn: number;
   oldest_at: string;
+}
+
+/** Crédito del cliente en la razón social, en pesos (`limit` va en su moneda). */
+export interface PosCreditSummary {
+  limit: number | null;
+  currency: 'MXN' | 'USD';
+  limit_mxn: number | null;
+  days: number | null;
+  used_mxn: number;
+  /** Negativo si ya se pasó del límite. */
+  available_mxn: number | null;
+  overdue_mxn: number;
+}
+
+export interface PosCreditOrderDetail {
+  id: string;
+  folio: string;
+  seller_name: string | null;
+  notes: string | null;
+  lines: Array<{ id: string; name: string; quantity: number; uom: string | null; total_mxn: number }>;
+  payments: Array<{ id: string; amount_mxn: number; payment_date: string; method_label: string; reference: string | null }>;
 }
 
 /** Orden a crédito con saldo. El saldo siempre está en pesos, aunque el documento sea en dólares. */
@@ -20,7 +42,10 @@ export interface PosCreditOrder {
   created_at: string;
   branch_name: string | null;
   document_currency: 'MXN' | 'USD';
+  due_date: string | null;
+  overdue: boolean;
   total_mxn: number;
+  paid_mxn: number;
   pending_mxn: number;
   exchange_rate: number | null;
   pending_usd: number | null;
@@ -40,7 +65,10 @@ export interface RegisterPosCreditPayment {
 export interface PosCreditPaymentResult {
   id: string;
   folio: string;
+  created_at: string;
   customer_name: string;
+  method_label: string;
+  reference: string | null;
   currency: 'MXN' | 'USD';
   amount: number;
   amount_mxn: number;

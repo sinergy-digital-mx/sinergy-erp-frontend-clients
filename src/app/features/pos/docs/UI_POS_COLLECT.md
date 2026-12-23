@@ -3,6 +3,14 @@
 Contrato de API en `sinergy-erp-backend-clients/src/api/pos-shifts/docs/UI_POS_FLOW.md`.
 
 
+## 2026-12-22 — «Cobrar créditos» rediseñada desde cero
+- Petición: la primera versión no se entendía, cambiaba de tamaño según las órdenes y no dejaba ver la orden ni el ticket.
+- Ventana de tamaño fijo (1400 × 860 px como máximo) con dos pestañas: «Por cobrar» y «Cobros hechos».
+- Izquierda: clientes con saldo. Derecha: límite de crédito, usado (con barra), disponible y vencido; tabla de órdenes con vencimiento, abonado, saldo, «Paga hoy» y «Quedaría».
+- Cada orden tiene «Detalle» (productos, abonos, vendedor y «Abrir la orden completa», en `credit-order-detail.component.ts`) y «Ticket».
+- Barra de cobro compacta abajo. Al cobrar imprime el recibo y pasa a «Cobros hechos» con ese pago.
+- Con menos de 1000 px se ve la lista o el cliente, uno a la vez.
+
 ## 2026-12-22 — Cobrar créditos: un pago para varias órdenes
 - Petición (minuta, punto 4): el cliente llega a pagar varias órdenes en un solo pago.
 - Botón «Cobrar créditos» junto a «Folios», solo con el submódulo `pos_credit_payments` y corte abierto. Ventana `credit-payment-dialog`: busca por cliente, RFC o folio, marca órdenes, recibe pesos o dólares.

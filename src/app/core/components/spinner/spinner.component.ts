@@ -1,8 +1,6 @@
 import { NgStyle } from '@angular/common';
 import { Component, Input } from '@angular/core';
 
-const POLLUX_LETTERS = ['P', 'Ó', 'L', 'U', 'X'] as const;
-
 @Component({
   selector: 'app-spinner',
   templateUrl: './spinner.component.html',
@@ -16,8 +14,6 @@ export class SpinnerComponent {
   @Input() color: string;
   @Input() border_width: number;
   @Input() size: 'sm' | 'md' = 'md';
-
-  readonly letters = POLLUX_LETTERS;
 
   get isCompact(): boolean {
     return Number(this.width) > 0 && Number(this.width) <= 24;

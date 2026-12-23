@@ -788,7 +788,12 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
     this.ensureCashier((cashierId) =>
-      CreditPaymentDialogComponent.open(this.dialog, { cashierId, onRegistered: () => this.refreshFromHeader() }),
+      CreditPaymentDialogComponent.open(this.dialog, {
+        cashierId,
+        onRegistered: () => this.refreshFromHeader(),
+        openOrder: (orderId) =>
+          this.dialog.open(SalesOrderDetailDialogComponent, { ...ORDER_DETAIL_DIALOG_OPTIONS, data: { orderId } }),
+      }),
     );
   }
 

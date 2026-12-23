@@ -19,76 +19,96 @@
   100% { transform: rotate(360deg); }
 }
 
+// Cargador de la app: la estrella late, dos cometas gemelos la rodean y un brillo recorre el nombre.
 .pollux-loader {
+  --mark: 3.5rem;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.7rem;
+  gap: 0.75rem;
   width: 100%;
   padding: 1.25rem 0.75rem;
   user-select: none;
 }
 
+.pollux-loader__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--mark);
+  height: var(--mark);
+}
+
 .pollux-loader__orbit {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  border: 2px solid #e0e7ff;
-  border-top-color: #4338ca;
-  border-right-color: #06b6d4;
-  animation: pollux-spin 0.85s linear infinite;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 0 12%,
+    #4338ca 49%,
+    transparent 50% 62%,
+    #06b6d4 99%,
+    transparent 100%
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: pollux-orbit 1.5s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+}
+
+.pollux-loader__star {
+  width: 46%;
+  height: 46%;
+  fill: #4338ca;
+  animation: pollux-star 1.5s ease-in-out infinite;
 }
 
 .pollux-loader__word {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0.08em;
-  min-height: 1.6em;
-}
-
-.pollux-loader__letter {
-  display: inline-block;
-  font-family: var(--app-font);
-  font-size: 1.45rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  background: linear-gradient(135deg, #3730a3 0%, #4338ca 42%, #0891b2 100%);
+  padding-left: 0.32em; // compensa el espacio después de la última letra
+  background: linear-gradient(100deg, #3730a3 0 40%, #22d3ee 50%, #3730a3 60% 100%) 100% 0 / 300% 100%;
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
-  animation: pollux-bounce 1.05s ease-in-out infinite;
+  font-family: var(--app-font);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  line-height: 1.3;
+  animation: pollux-shine 2.2s ease-in-out infinite;
 }
 
 .pollux-loader--sm {
-  gap: 0.45rem;
+  --mark: 2rem;
+
+  gap: 0.4rem;
   padding: 0.5rem 0.25rem;
 
-  .pollux-loader__orbit {
-    width: 1.65rem;
-    height: 1.65rem;
-    border-width: 2px;
-  }
-
-  .pollux-loader__letter {
-    font-size: 0.95rem;
-    letter-spacing: 0.1em;
+  .pollux-loader__word {
+    font-size: 0.72rem;
   }
 }
 
-@keyframes pollux-spin {
+@keyframes pollux-orbit {
   to { transform: rotate(360deg); }
 }
 
-@keyframes pollux-bounce {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-    filter: brightness(1);
+@keyframes pollux-star {
+  0%, 100% { transform: scale(0.78); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes pollux-shine {
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pollux-loader__star,
+  .pollux-loader__word {
+    animation: none;
   }
-  35% {
-    transform: translateY(-9px) scale(1.12);
-    filter: brightness(1.2);
+
+  .pollux-loader__orbit {
+    animation-duration: 4s;
   }
 }
