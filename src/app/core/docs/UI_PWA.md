@@ -1,5 +1,9 @@
 # UI — App instalable (PWA)
 
+## 2026-12-23 — Sin difuminado arriba en iOS 26 y 27
+
+iOS 26+ difumina la orilla de arriba en las apps instaladas, salvo que ahí haya un elemento fijo o sticky, a todo lo ancho y de color sólido. `.layout-shell` es fijo pero tan alto como la pantalla y WebKit lo descarta. Se agregó `.status-bar-fill` en `main-layout` (franja fija detrás de la hora, color de la marca) y la barra móvil es `sticky`. No ponerles opacidad, degradado ni `backdrop-filter`. Solo se comprueba en un iPhone real. Si persiste, lo siguiente es quitar `black-translucent` de `index.html`, que obliga a reinstalar la app y a revisar `--app-h`. Referencia: https://github.com/rexdotsh/ios-pwa-top-blur
+
 ## 2026-12-04 — Franja abajo: bug de iOS 26 (WebKit 301108)
 
 El ajuste anterior no bastó: en iOS 26 la app instalada con `viewport-fit=cover` y barra translúcida deja el viewport corto por el alto de la barra de estado mientras el documento mida menos que la pantalla, y WebKit recorta todo lo que pase de ahí (por eso estirar el marco o el menú no servía: el menú se cortaba en la misma línea). Ahora `styles.scss` hace más alto el `<html>` solo en `display-mode: standalone/fullscreen`: `min-height: min(100lvh, calc(100% + env(safe-area-inset-top)))`. Con el tope de 100lvh no hay scroll donde el bug no existe. Solo se puede comprobar en un iPhone real (Chrome no reproduce el viewport corto).

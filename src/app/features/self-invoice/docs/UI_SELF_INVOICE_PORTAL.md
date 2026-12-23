@@ -1,5 +1,9 @@
 # UI — Portal de autofactura
 
+## 2026-12-23 — Fondo sin divisiones en iPhone
+
+Los círculos del fondo son degradados en lugar de capas con `filter: blur`, que iOS pintaba por cuadros. Mismo cambio que en el login.
+
 Rutas públicas **sin login** ni JWT: `/facturar` y `/facturar/:code`. Query `email` opcional (viene del QR).
 
 El backend arma XML, timbra, genera el folio y mete QR + link en el ticket. Pollux **no** dibuja el QR: el POS sigue imprimiendo `receipt.escpos_base64`.

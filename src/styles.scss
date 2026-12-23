@@ -56,6 +56,15 @@ body {
   background-color: #fff;
 }
 
+/* Login en celular: el mismo color con el que termina su fondo. En la app instalada iOS
+   puede dejar una franja abajo que solo pinta el fondo de la página (salía blanca). */
+@media (max-width: 640px) {
+  html:has(app-login),
+  body:has(app-login) {
+    background-color: #eef2ff;
+  }
+}
+
 html.has-app-chrome,
 body.has-app-chrome {
   background-color: var(--brand-nav-start, #1e1b4b);

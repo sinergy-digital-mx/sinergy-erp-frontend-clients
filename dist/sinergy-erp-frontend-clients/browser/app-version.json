@@ -1,35 +1,14 @@
 {
-  "version": "0.0.492",
-  "buildId": "0.0.492-1798004453512",
-  "builtAt": "2026-12-23T05:40:53.512Z",
+  "version": "0.0.493",
+  "buildId": "0.0.493-1798016160975",
+  "builtAt": "2026-12-23T08:56:00.975Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Registrar pago: eliges si el cliente paga en pesos o dólares y se convierte con el tipo de cambio del día del pago. El complemento sale con lo que se recibió.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta",
-      "requires": [
-        "pos_credit_payments"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Cobrar créditos: las órdenes en dólares sin factura también se cobran al tipo de cambio del día.",
-      "module": "pos-cash",
-      "moduleLabel": "POS Caja",
-      "requires": [
-        "pos_credit_payments"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Folios: ventana de Anticipos y Copiar orden más compacta, con un renglón por folio y botones más chicos.",
-      "module": "pos",
-      "moduleLabel": "POS Ventas",
-      "requires": [
-        "advance_payments"
-      ]
+      "message": "IPhone: la barra de arriba ya no se ve borrosa en la app instalada (iOS 26 y 27) y el fondo del inicio de sesión ya no muestra divisiones ni franja blanca abajo.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }

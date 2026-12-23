@@ -16,6 +16,21 @@
   background: var(--brand-nav-start, #1e1b4b);
 }
 
+// iOS 26+ (app instalada) difumina la orilla de arriba, salvo que ahí encuentre un elemento
+// fijo, a todo lo ancho y de color sólido: entonces usa ese color. El marco no cuenta
+// porque es tan alto como la pantalla. Va encima del menú móvil (1200) y, por estar dentro
+// del marco, debajo de los modales. Sin barra de estado mide 0.
+// No lleva opacidad, degradado ni backdrop-filter: con eso iOS vuelve a difuminar.
+.status-bar-fill {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1250;
+  height: env(safe-area-inset-top, 0px);
+  background-color: var(--brand-nav-start, #1e1b4b);
+  pointer-events: none;
+}
 
 .layout-sidebar {
   position: relative;
@@ -271,6 +286,9 @@
 
 .mobile-header {
   display: none;
+  // Pegada arriba para que iOS 26+ también la reconozca como barra (ver .status-bar-fill).
+  position: sticky;
+  top: 0;
   align-items: center;
   // Tres columnas iguales en los extremos: el sello queda al centro de la barra,
   // no pegado al menú ni suelto en el verde.
