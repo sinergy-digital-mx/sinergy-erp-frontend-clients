@@ -60,7 +60,7 @@ import { FiscalConfigurationService } from '../../../settings/services/fiscal-co
 import { BranchService } from '../../../settings/services/branch.service';
 import { FiscalConfiguration } from '../../../settings/models/fiscal-configuration.model';
 import { Branch } from '../../../settings/models/branch.model';
-import { formatApiDate } from '../../../../core/utils/api-datetime.util';
+import { formatApiDate, formatShortBusinessStamp } from '../../../../core/utils/api-datetime.util';
 import {
   getSalesOrderListBranchLabel,
   getSalesOrderListCompanyName,
@@ -71,6 +71,8 @@ import {
 } from '../../utils/sales-order-display.util';
 import { salesOrderListPaymentMetaLabel } from '../../utils/sales-order-collection.util';
 import { getInvoiceStatusLabel } from '../../utils/cfdi-xml-builder.util';
+import { missingForMinimum } from '../../models/sales-order-creation-settings.model';
+import { SalesOrderDraftService } from '../../services/sales-order-draft.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
 import { ChartLine, ChevronRight, Download, LucideAngularModule, Plus, RefreshCw, SlidersHorizontal, X } from 'lucide-angular';
@@ -99,6 +101,8 @@ interface ListFilterState {
   scope: string;
   channel: string;
   credit: boolean;
+  /** '' | 'yes' (con factura vigente) | 'no' */
+  invoiced: '' | 'yes' | 'no';
   dateRange: DateRange;
   dateFrom: string;
   dateTo: string;
@@ -114,6 +118,7 @@ const EMPTY_FILTERS: ListFilterState = {
   scope: '',
   channel: '',
   credit: false,
+  invoiced: '',
   dateRange: '',
   dateFrom: '',
   dateTo: '',
@@ -149,6 +154,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     { name: 'Tipo', prop: 'sale_scope', sortable: false, canAutoResize: true, width: 100 },
     { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: true, width: 200 },
     { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: true, width: 160 },
+    { name: 'Notas', prop: 'notes', sortable: false, canAutoResize: true, width: 230 },
     { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 125 },
     { name: 'Total', prop: 'requested_total', sortable: true, canAutoResize: true, width: 115 },
     { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: true, width: 160 },
@@ -163,10 +169,15 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly salesOrdersApi = inject(SalesOrderService);
+  private readonly drafts = inject(SalesOrderDraftService);
   private readonly fiscalConfigurationService = inject(FiscalConfigurationService);
   private readonly branchService = inject(BranchService);
   private resizeObserver?: ResizeObserver;
   private bodyWidth = 0;
+
+  /** Reglas de la organización: qué se ve en la lista. */
+  readonly rules = this.salesOrdersApi.rules;
 
   readonly canViewStats = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats));
 
@@ -313,7 +324,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
         label: 'Ventas',
         count: salesCount,
         amount: this.mainAmount(salesMxn, salesUsd),
-        meta: salesCount > 0 ? `Ticket prom. ${this.formatCurrency(avgTicket)}` : 'Sin ventas',
+        meta: salesCount > 0 ? `Ticket prom. ${this.formatCurrency(Math.round(avgTicket * 100) / 100)}` : 'Sin ventas',
         hint: this.hintFor(
           `Órdenes del filtro sin canceladas${cancelled ? ` (${cancelled} canceladas no cuentan)` : ''}.`,
           salesMxn,
@@ -363,11 +374,13 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const chips: FilterChip[] = [];
     if (f.search.trim()) chips.push({ key: 'search', label: `Búsqueda: ${f.search.trim()}` });
     if (f.customer) chips.push({ key: 'customer', label: `Cliente: ${f.customer.label}` });
-    if (f.fiscalId) {
+    // Sin sucursal en la lista, la propia (la que entra sola) no se anuncia; otra elegida sí.
+    const ownLocation = !this.rules().list_branch;
+    if (f.fiscalId && !(ownLocation && f.fiscalId === this.defaultFiscalId)) {
       const fc = this.fiscalConfigurations().find((item) => item.id === f.fiscalId);
       chips.push({ key: 'fiscal', label: `Razón social: ${fc ? this.fiscalShortLabel(fc) : '…'}` });
     }
-    if (f.branchId) {
+    if (f.branchId && !(ownLocation && f.branchId === this.defaultBranchId)) {
       const branch = this.branches().find((item) => item.id === f.branchId);
       chips.push({ key: 'branch', label: `Sucursal: ${branch ? this.branchOptionLabel(branch) : '…'}` });
     }
@@ -376,6 +389,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (f.scope) chips.push({ key: 'scope', label: `Tipo: ${this.optionLabel(this.saleScopeOptions, f.scope)}` });
     if (f.channel) chips.push({ key: 'channel', label: `Cobro: ${this.optionLabel(this.collectionChannelOptions, f.channel)}` });
     if (f.credit) chips.push({ key: 'credit', label: 'Solo crédito' });
+    if (f.invoiced) chips.push({ key: 'invoiced', label: f.invoiced === 'yes' ? 'Con factura' : 'Sin factura' });
     if (f.dateRange || f.dateFrom || f.dateTo) chips.push({ key: 'date', label: `Fecha: ${this.dateChipLabel(f)}` });
     return chips;
   });
@@ -388,7 +402,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     ).length;
   });
 
-  readonly showBranchColumn = computed(() => !this.filtersState().billing_branch_id?.trim());
+  private readonly defaultFiscalId = this.authService.getDefaultListFiscalConfigurationId() || '';
+  private readonly defaultBranchId = this.authService.getDefaultListBillingBranchId() || '';
+
+  readonly showBranchColumn = computed(() => this.rules().list_branch && !this.filtersState().billing_branch_id?.trim());
 
   readonly initialSearch: string;
 
@@ -406,8 +423,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const customerLabel = params.get('customer')?.trim() || '';
     const queryFiscal = params.get('fiscal_configuration_id')?.trim() || '';
     const queryBranch = params.get('billing_branch_id')?.trim() || '';
-    const defaultFiscal = this.authService.getDefaultListFiscalConfigurationId() || '';
-    const defaultBranch = this.authService.getDefaultListBillingBranchId() || '';
+    const defaultFiscal = this.defaultFiscalId;
+    const defaultBranch = this.defaultBranchId;
     const fiscalId = queryFiscal || defaultFiscal;
     const fiscalIsDefault = !queryFiscal || queryFiscal === defaultFiscal;
     const branchId = queryBranch || (fiscalIsDefault ? defaultBranch : '');
@@ -441,6 +458,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
 
   ngOnInit(): void {
     this.fitColumns();
+    this.salesOrderService
+      .getCreationSettings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.fitColumns());
+    // Orden creada desde el aviso «sin terminar».
+    this.drafts.created$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadOrders());
     this.loadOrders();
     this.loadWaitingBackorders();
     // Aviso de faltante (menú / notificación): `?open=<id>` abre esa orden.
@@ -506,7 +529,11 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   private fitColumns(): void {
     const available = this.bodyWidth;
     const base = SalesOrderListComponent.ALL_COLUMNS.filter(
-      (column) => column.prop !== 'billing_branch' || this.showBranchColumn(),
+      (column) =>
+        (column.prop !== 'billing_branch' || this.showBranchColumn()) &&
+        (column.prop !== 'sale_scope' || this.rules().list_scope) &&
+        (column.prop !== 'notes' || this.rules().list_notes) &&
+        (column.prop !== 'created_at' || !this.rules().list_created_time),
     );
     const hidden = new Set<string>();
     if (available) {
@@ -522,7 +549,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const columns = base.filter((column) => !hidden.has(String(column.prop)));
     const current = this.hiddenColumns();
     const sameHidden = hidden.size === current.size && [...hidden].every((prop) => current.has(prop));
-    const sameColumns = columns.length === (this.table_config().columns?.length ?? 0);
+    const shown = this.table_config().columns ?? [];
+    const sameColumns = columns.length === shown.length && columns.every((column, i) => column.prop === shown[i].prop);
     if (sameHidden && sameColumns) return;
     this.hiddenColumns.set(hidden);
     this.table_config.update((config) => ({ ...config, columns }));
@@ -674,6 +702,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     this.patchFilters({ channel: value });
   }
 
+  onInvoicedChange(value: string): void {
+    this.patchFilters({ invoiced: value === 'yes' || value === 'no' ? value : '' });
+  }
+
   toggleCredit(): void {
     this.patchFilters({ credit: !this.filters().credit });
   }
@@ -757,6 +789,9 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       case 'credit':
         this.patchFilters({ credit: false });
         break;
+      case 'invoiced':
+        this.patchFilters({ invoiced: '' });
+        break;
       case 'date':
         this.patchFilters({ dateRange: '', dateFrom: '', dateTo: '' });
         break;
@@ -817,6 +852,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (state.fiscalId) filters.fiscal_configuration_id = state.fiscalId;
     if (state.branchId) filters.billing_branch_id = state.branchId;
     if (state.credit) filters.is_credit = true;
+    if (state.invoiced) filters.invoiced = state.invoiced === 'yes';
     if (state.scope === 'inventory' || state.scope === 'services' || state.scope === 'combined') {
       filters.sale_scope = state.scope;
     }
@@ -995,6 +1031,21 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (!date) return '';
     const formatted = formatApiDate(date, 'human');
     return formatted === '—' ? '' : formatted;
+  }
+
+  /** «Dec 3 4:32 PM» en la hora de la operación. */
+  createdStamp(order: SalesOrder): string {
+    return formatShortBusinessStamp(order.created_at);
+  }
+
+  /** Lo que le falta para el mínimo de la organización (0 = lo cubre, no hay mínimo o está cancelada). */
+  belowMinimum(order: SalesOrder): number {
+    if (this.getOrderStatus(order) === 'Cancelada') return 0;
+    return missingForMinimum(this.rules(), this.getOrderTotal(order), order.currency);
+  }
+
+  minimumHint(order: SalesOrder): string {
+    return `Mínimo ${this.formatCurrency(this.rules().min_order_amount ?? 0)}: faltan ${this.formatCurrency(this.belowMinimum(order))}`;
   }
 
   getOrderTotal(order: SalesOrder): number {

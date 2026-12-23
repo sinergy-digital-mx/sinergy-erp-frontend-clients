@@ -3343,3 +3343,35 @@ button.ship-flag {
   color: #b91c1c;
   font-weight: 600;
 }
+
+// Fecha y hora de entrega editables (regla de la organización).
+.delivery-pending--edit {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+
+  .delivery-pending__input {
+    border-color: #d1d5db;
+  }
+}
+
+.delivery-pending__time {
+  --tf-height: 28px;
+  --tf-radius: 6px;
+  --tf-font: 12px;
+  width: 104px;
+  text-align: left;
+}
+
+.delivery-pending__cancel,
+.delivery-value__edit {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: #0f172a;
+  }
+}

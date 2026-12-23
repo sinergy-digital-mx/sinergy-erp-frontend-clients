@@ -1,0 +1,61 @@
+@if (visible()) {
+  <aside class="odb" aria-label="Órdenes sin terminar">
+    @if (expanded()) {
+      @for (draft of others(); track draft.id) {
+        <div class="odb__row">
+          <button type="button" class="odb__main" (click)="resume(draft)">
+            <lucide-icon [img]="FileClock" [size]="16"></lucide-icon>
+            <span class="odb__text">
+              <strong>{{ draft.customerName || 'Orden sin cliente' }}</strong>
+              <small>{{ detail(draft) }}</small>
+            </span>
+          </button>
+          <button type="button" class="odb__x" (click)="discard(draft)" aria-label="Descartar borrador" title="Descartar">
+            <lucide-icon [img]="X" [size]="14"></lucide-icon>
+          </button>
+        </div>
+      }
+    }
+    @if (aiPending()) {
+      <div class="odb__row">
+        <button type="button" class="odb__main" (click)="resumeAi()">
+          <lucide-icon [img]="Sparkles" [size]="16"></lucide-icon>
+          <span class="odb__text">
+            <strong>Orden con IA sin terminar</strong>
+            <small>{{ aiDetail() }}</small>
+          </span>
+          <span class="odb__go">Continuar</span>
+        </button>
+        <button type="button" class="odb__x" (click)="discardAi()" aria-label="Descartar borrador" title="Descartar">
+          <lucide-icon [img]="X" [size]="14"></lucide-icon>
+        </button>
+      </div>
+    }
+    @if (latest(); as draft) {
+      <div class="odb__row">
+        <button type="button" class="odb__main" (click)="resume(draft)" [disabled]="opening()">
+          <lucide-icon [img]="FileClock" [size]="16"></lucide-icon>
+          <span class="odb__text">
+            <strong>Orden sin terminar{{ draft.customerName ? ' · ' + draft.customerName : '' }}</strong>
+            <small>{{ detail(draft) }}</small>
+          </span>
+          <span class="odb__go">Continuar</span>
+        </button>
+        @if (others().length) {
+          <button
+            type="button"
+            class="odb__more"
+            (click)="expanded.set(!expanded())"
+            [attr.aria-expanded]="expanded()"
+            [title]="expanded() ? 'Ocultar las demás' : 'Ver las demás'">
+            +{{ others().length }}
+            <lucide-icon [img]="ChevronDown" [size]="12" [class.is-up]="!expanded()"></lucide-icon>
+          </button>
+        }
+        <button type="button" class="odb__x" (click)="discard(draft)" aria-label="Descartar borrador" title="Descartar">
+          <lucide-icon [img]="X" [size]="14"></lucide-icon>
+        </button>
+      </div>
+    }
+  </aside>
+}

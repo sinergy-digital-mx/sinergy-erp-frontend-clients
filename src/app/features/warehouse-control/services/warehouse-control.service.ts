@@ -554,6 +554,9 @@ export class WarehouseControlService {
       sales_order_detail_id:
         row['sales_order_detail_id'] != null ? String(row['sales_order_detail_id']) : undefined,
       weighed: row['weighed'] === true,
+      open_quantity: row['open_quantity'] === true,
+      uom_factor: this.asQty(row['uom_factor']) || 1,
+      line_status: row['status'] != null ? String(row['status']) : undefined,
       verify_issue: (row['verify_issue'] as VerifyIssue | null) ?? null,
     };
   }

@@ -44,7 +44,51 @@ export interface ManualCajaSetting {
   default_for_shipping?: boolean | null;
 }
 
+/** Reglas propias de la organización. Los valores por defecto son el comportamiento de siempre. */
+export interface SalesOrderRules {
+  list_branch: boolean;
+  list_scope: boolean;
+  list_notes: boolean;
+  list_created_time: boolean;
+  /** Mínimo en MXN: debajo de esto la orden se marca, no se bloquea. */
+  min_order_amount: number | null;
+  /** Cantidad en 0 = «por pesar»; Mesa de Control la captura. */
+  allow_zero_quantity: boolean;
+  confirm_zero_price: boolean;
+  keep_drafts: boolean;
+  /** Modificar la orden en la misma ventana del alta, también si ya está en Mesa. */
+  full_edit: boolean;
+  product_history: boolean;
+  notify_group_on_change: boolean;
+  notify_group: { id: string; name: string } | null;
+}
+
+export function defaultSalesOrderRules(): SalesOrderRules {
+  return {
+    list_branch: true,
+    list_scope: true,
+    list_notes: false,
+    list_created_time: false,
+    min_order_amount: null,
+    allow_zero_quantity: false,
+    confirm_zero_price: false,
+    keep_drafts: false,
+    full_edit: false,
+    product_history: false,
+    notify_group_on_change: false,
+    notify_group: null,
+  };
+}
+
+/** Le falta para el mínimo de la organización (solo pesos). 0 = lo cubre o no hay mínimo. */
+export function missingForMinimum(rules: SalesOrderRules, total: number, currency?: string | null): number {
+  const min = Number(rules.min_order_amount);
+  if (!(min > 0) || (currency || 'MXN') !== 'MXN') return 0;
+  return Math.max(0, Math.round((min - (Number(total) || 0)) * 100) / 100);
+}
+
 export interface SalesOrderCreationSettings {
+  rules: SalesOrderRules;
   fields: SalesOrderCreationFields;
   routes_enabled: boolean;
   routes: LogisticsRouteOption[];
@@ -55,6 +99,7 @@ export interface SalesOrderCreationSettings {
 
 export function defaultSalesOrderCreationSettings(): SalesOrderCreationSettings {
   return {
+    rules: defaultSalesOrderRules(),
     fields: {
       fiscal_configuration_id: { visible: true, required: true, default_value: 'user_primary', locked: true },
       customer: { visible: true, required: true, default_value: null, locked: true },

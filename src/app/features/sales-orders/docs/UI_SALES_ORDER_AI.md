@@ -2,6 +2,11 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-23 — No se pierde la conversación y lee la hora
+
+- La conversación vive en `SalesOrderAiSessionService`: cambiar de vista o recargar no la borra (regla `keep_drafts`). Los archivos adjuntos no se vuelven a subir después de recargar.
+- La hora del texto («entrega a las 10 AM») llena el campo Hora.
+
 ## 2026-12-16 — Nota por renglón y unidad a la derecha
 
 - Columna **Nota** en cada renglón (editable; la IA la llena si el pedido la trae). Se pasa al alta como nota del producto.

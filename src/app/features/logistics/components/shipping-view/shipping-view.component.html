@@ -17,8 +17,28 @@
             {{ s.status }}
           </span>
         </div>
-        <p>{{ formatDate(s.shipping_date) }} · {{ stopCount() }} {{ stopCount() === 1 ? 'parada' : 'paradas' }} · {{ distanceLabel() }}</p>
+        <p>{{ formatDate(s.shipping_date) }} · {{ stopCount() }} {{ stopCount() === 1 ? 'parada' : 'paradas' }} · {{ distanceLabel() }}@if (drivingLabel()) { · {{ drivingLabel() }} }</p>
       </div>
+
+      <!-- Carga: valor de la mercancía y avance de entregas -->
+      @if (stops().length) {
+        @let progress = deliveryProgress();
+        <div class="sv-load">
+          <div class="sv-load__value">
+            <span class="sv-load__label">Mercancía</span>
+            <strong>{{ goodsTotal() | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
+            <small>{{ stops().length }} {{ stops().length === 1 ? 'orden' : 'órdenes' }}</small>
+          </div>
+          <div class="sv-load__progress" [title]="progress.note || 'Entregadas / total'">
+            <span class="sv-load__label">Entregadas</span>
+            <span class="sv-load__bar" aria-hidden="true"><span [style.width.%]="progress.percent"></span></span>
+            <strong>{{ progress.delivered }}/{{ progress.total }}</strong>
+            @if (progress.deliveredValue > 0) {
+              <small>{{ progress.deliveredValue | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} entregado</small>
+            }
+          </div>
+        </div>
+      }
 
       <div class="sv-head__actions">
         @for (st of nextStatuses(); track st) {
@@ -51,26 +71,6 @@
       }
     </header>
 
-    <!-- ================= Carga: valor de la mercancía y avance de entregas ================= -->
-    @if (stops().length) {
-      @let progress = deliveryProgress();
-      <section class="sv-load">
-        <div class="sv-load__value">
-          <span class="sv-load__label">Mercancía</span>
-          <strong>{{ goodsTotal() | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</strong>
-          <small>{{ stops().length }} {{ stops().length === 1 ? 'orden' : 'órdenes' }}</small>
-        </div>
-        <div class="sv-load__progress" [title]="progress.note || 'Entregadas / total'">
-          <span class="sv-load__label">Entregadas</span>
-          <span class="sv-load__bar" aria-hidden="true"><span [style.width.%]="progress.percent"></span></span>
-          <strong>{{ progress.delivered }}/{{ progress.total }}</strong>
-          @if (progress.deliveredValue > 0) {
-            <small>{{ progress.deliveredValue | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} entregado</small>
-          }
-        </div>
-      </section>
-    }
-
     <!-- ================= Resumen: salida, chofer, camión, carta porte ================= -->
     <section class="sv-facts">
       <div class="sv-fact">
@@ -95,7 +95,7 @@
             }
           </select>
         } @else {
-          <strong class="sv-fact__value">{{ s.driver_name || 'Sin chofer' }}</strong>
+          <strong class="sv-fact__value" [title]="s.driver_name || ''">{{ s.driver_name || 'Sin chofer' }}</strong>
         }
         <span class="sv-fact__links" *hasPermission="permissions.update">
           @if (canReassignCrew(s)) {
@@ -153,7 +153,7 @@
     </section>
 
     @if (s.notes) {
-      <p class="sv-note"><strong>Nota:</strong> {{ s.notes }}</p>
+      <p class="sv-note" [title]="s.notes"><strong>Nota:</strong> {{ s.notes }}</p>
     }
 
     <!-- ================= Cuerpo: itinerario / carta porte + mapa ================= -->
@@ -335,10 +335,13 @@
                   [class.is-warn]="!stop.hasCoords"
                   [class.is-current]="isCurrentStop(stop)"
                   [class.is-focus]="focusedPointId() === 'stop:' + stop.sales_order_id">
+                  @if (legLabel('stop:' + stop.sales_order_id, stop.legDistanceLabel); as leg) {
+                    <span class="sv-leg" title="Desde el punto anterior, sin tráfico">{{ leg }}</span>
+                  }
                   <span class="sv-pt__marker">{{ stop.stop_sequence ?? i + 1 }}</span>
                   <div class="sv-pt__card">
                     <div class="sv-pt__top">
-                      <span class="sv-pt__kind">Entrega{{ stop.legDistanceLabel ? ' · +' + stop.legDistanceLabel : '' }}</span>
+                      <span class="sv-pt__kind">Entrega</span>
                       @if (allowOpenOrderDetail) {
                         <button type="button" class="sv-doc" (click)="openOrder(stop)">{{ stopLabel(stop) }}</button>
                       } @else {
@@ -384,6 +387,9 @@
               <!-- Transferencias a otras sucursales -->
               @for (transfer of s.transfers ?? []; track transfer.id; let i = $index) {
                 <li class="sv-pt sv-pt--transfer" [class.is-warn]="!transferCanLocate(transfer)" [class.is-focus]="focusedPointId() === 'transfer:' + transfer.id">
+                  @if (legLabel('transfer:' + transfer.id); as leg) {
+                    <span class="sv-leg" title="Desde el punto anterior, sin tráfico">{{ leg }}</span>
+                  }
                   <span class="sv-pt__marker">{{ transferSequence(i) }}</span>
                   <div class="sv-pt__card">
                     <div class="sv-pt__top">
@@ -438,6 +444,7 @@
           [vehicle]="vehicle()"
           (focusFailed)="onLocateFailed()"
           (transferSelected)="selectTransfer($event)"
+          (legMinutes)="legMinutes.set($event)"
         ></app-shipping-map>
 
         @if (selectedTransferId(); as tid) {

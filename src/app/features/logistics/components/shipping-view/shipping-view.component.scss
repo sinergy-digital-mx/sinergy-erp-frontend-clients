@@ -1,6 +1,6 @@
 // =============================================================================
-// Detalle de viaje (2026-12-02): encabezado con acciones de estado, resumen en
-// 4 tarjetas (sale de · chofer · camión · carta porte), itinerario en línea de
+// Detalle de viaje (2026-12-23): encabezado de dos renglones (viaje, mercancía y
+// acciones · salida, chofer, camión y carta porte), itinerario en línea de
 // tiempo a la izquierda y mapa a la derecha. Un solo scroll en el itinerario.
 // =============================================================================
 
@@ -26,7 +26,7 @@ $warn-line: #fde68a;
 .sv {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   flex: 1;
   height: 100%;
   min-height: 0;
@@ -176,8 +176,6 @@ $warn-line: #fde68a;
   align-items: center;
   gap: 12px;
   flex-shrink: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid $line;
 }
 
 .sv-head__date {
@@ -186,14 +184,14 @@ $warn-line: #fde68a;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
   background: #eef2ff;
   color: #3730a3;
 
   strong {
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1;
   }
@@ -214,7 +212,7 @@ $warn-line: #fde68a;
 
   h2 {
     margin: 0;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.2;
     color: $ink;
@@ -244,43 +242,80 @@ $warn-line: #fde68a;
   flex: none;
 }
 
-// ---------- Resumen (4 tarjetas) ----------
+// ---------- Resumen: una sola franja de 4 datos ----------
 .sv-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
   flex-shrink: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .sv-fact {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
   min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid $line;
-  border-radius: 12px;
+  padding: 5px 12px;
+  border: 0;
+  border-left: 1px solid #e5e7eb;
   background: #fff;
   text-align: left;
   font: inherit;
 
+  &:first-child {
+    border-left: 0;
+  }
+
+  // Primer renglón: etiqueta y enlaces; segundo: el dato.
+  .sv-fact__label {
+    order: 1;
+    flex: 1;
+  }
+
+  .sv-fact__links {
+    order: 2;
+    margin: 0;
+  }
+
+  &::after {
+    content: '';
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .sv-fact__value,
+  .sv-fact__sub,
+  .sv-pill,
+  .sv-select {
+    order: 4;
+  }
+
+  .sv-fact__value {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .sv-fact__sub {
+    flex: 1;
+    min-width: 0;
+  }
+
   &.is-editing {
-    border-color: #c7d2fe;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.08);
+    background: $soft;
   }
 
   &--btn {
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
 
     &:hover {
-      border-color: #cbd5e1;
       background: $soft;
     }
 
     .sv-pill {
-      align-self: flex-start;
-      margin: 1px 0;
+      height: 18px;
     }
   }
 }
@@ -297,7 +332,7 @@ $warn-line: #fde68a;
 }
 
 .sv-fact__value {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: $ink;
   overflow: hidden;
@@ -375,11 +410,14 @@ $warn-line: #fde68a;
 .sv-note {
   flex-shrink: 0;
   margin: 0;
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: 4px 12px;
+  border-radius: 8px;
   background: $soft;
-  font-size: 12.5px;
+  font-size: 12px;
   color: $body;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   strong {
     font-weight: 600;
@@ -1200,7 +1238,12 @@ $warn-line: #fde68a;
 // ---------- iPad ----------
 @media (max-width: 1100px) {
   .sv-fact {
-    padding: 8px 10px;
+    padding: 5px 10px;
+  }
+
+  // Sin ancho para todo en un renglón: la mercancía baja completa.
+  .sv-head {
+    flex-wrap: wrap;
   }
 
   .sv-body {
@@ -1216,6 +1259,18 @@ $warn-line: #fde68a;
 
   .sv-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sv-fact:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .sv-fact:nth-child(n + 3) {
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .sv-note {
+    white-space: normal;
   }
 
   .sv-body {
@@ -1274,9 +1329,9 @@ $warn-line: #fde68a;
 }
 
 // Nombre del cliente como enlace (pestaña nueva) y contacto rápido.
-.sv-pt__name--link {
+.sv-pt__name--link:not(#x-none) {
   display: block;
-  color: inherit;
+  color: $ink;
   text-decoration: none;
 
   &:hover {
@@ -1285,51 +1340,43 @@ $warn-line: #fde68a;
   }
 }
 
-// Carga del viaje: valor de la mercancía y avance de entregas.
+// Carga del viaje: valor de la mercancía y avance de entregas, dentro del encabezado.
 .sv-load {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 8px;
-  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
 }
 
 .sv-load__value,
 .sv-load__progress {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
 
   strong {
-    color: #0f172a;
-    font-size: 15px;
-    font-weight: 700;
+    color: $ink;
+    font-size: 13px;
+    font-weight: 600;
     white-space: nowrap;
   }
 
   small {
-    color: #64748b;
+    color: $muted;
     font-size: 12px;
     white-space: nowrap;
   }
 }
 
 .sv-load__label {
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: $muted;
+  font-size: 12px;
 }
 
 .sv-load__bar {
-  flex: 1;
-  min-width: 60px;
-  height: 8px;
+  width: 72px;
+  height: 6px;
   border-radius: 999px;
   background: #e5e7eb;
   overflow: hidden;
@@ -1343,8 +1390,31 @@ $warn-line: #fde68a;
   }
 }
 
-@media (max-width: 767.98px) {
+// Tiempo y distancia desde el punto anterior, sobre la línea del itinerario.
+.sv-leg {
+  grid-column: 2;
+  margin: -4px 0 6px;
+  color: $muted;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
   .sv-load {
-    grid-template-columns: 1fr;
+    order: 5;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .sv-load {
+    gap: 2px 14px;
+    flex-wrap: wrap;
+  }
+
+  .sv-load__bar {
+    width: 48px;
   }
 }

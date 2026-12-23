@@ -51,6 +51,50 @@
     </article>
   }
 
+  @if (!loading) {
+    @for (group of ruleGroups; track group.title) {
+      <article class="card">
+        <div class="card-copy">
+          <h2>{{ group.title }}</h2>
+          <p>{{ group.hint }}</p>
+        </div>
+        <div class="controls">
+          @for (row of group.rows; track row.key) {
+            <label class="switch-row">
+              <span>{{ row.label }}</span>
+              <input
+                type="checkbox"
+                class="switch"
+                [checked]="rules()[row.key]"
+                (change)="setRule(row.key, $any($event.target).checked)"
+                [disabled]="!canEdit" />
+            </label>
+          }
+        </div>
+      </article>
+    }
+    <article class="card">
+      <div class="card-copy">
+        <h2>Monto mínimo de orden</h2>
+        <p>En pesos. La orden que no lo cubre se marca en la lista y al capturarla; no se bloquea. Vacío: sin mínimo.</p>
+      </div>
+      <div class="controls">
+        <label class="default">
+          <span>Mínimo (MXN)</span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            placeholder="Sin mínimo"
+            [value]="rules().min_order_amount ?? ''"
+            (change)="setMinimum($any($event.target).value)"
+            [disabled]="!canEdit" />
+        </label>
+      </div>
+    </article>
+  }
+
   @if (!loading && manualCaja().length) {
     <article class="card">
       <div class="card-copy">

@@ -363,7 +363,12 @@
                       }
                       <div class="wh-card__progress" aria-hidden="true"><span [style.width.%]="progressPct(row.task)"></span></div>
                     }
-                    @if (row.task.return_count) {
+                    @if (orderChanged(row.task)) {
+                      <div class="wh-card__returned wh-card__returned--change">
+                        <strong>Ventas cambió la orden</strong>
+                        <span>{{ row.task.return_note!.slice(17) }}</span>
+                      </div>
+                    } @else if (row.task.return_count) {
                       <div class="wh-card__returned">
                         <strong>Regresada por verificación</strong>
                         @if (row.task.return_note) {
@@ -374,7 +379,7 @@
                     <ul class="wh-card__lines">
                       @for (line of row.task.lines; track line.id) {
                         <li class="wh-line" [class.is-done]="lineResolved(line) && !isShort(line)" [class.is-short]="isShort(line)" [class.is-flagged]="!!line.verify_issue">
-                          @if (line.weighed) {
+                          @if (needsAmount(line)) {
                             <!-- Se pesa: el almacén escribe los kilos que marcó la báscula. -->
                             <span class="wh-line__box" aria-hidden="true">
                               @if (isShort(line)) { ! } @else if (weightOf(line) > 0) { <i class="fi fi-rr-check"></i> }
@@ -389,10 +394,10 @@
                             </span>
                             @if (!isShort(line)) {
                               <label class="wh-line__weight" [class.is-filled]="weightOf(line) > 0">
-                                <input type="text" inputmode="decimal" class="capture-control" placeholder="Peso"
+                                <input type="text" inputmode="decimal" class="capture-control" [placeholder]="line.weighed ? 'Peso' : 'Cant.'"
                                   [value]="weightText(line)"
                                   [disabled]="acting()"
-                                  [attr.aria-label]="'Kilos reales de ' + (line.product_name || 'producto')"
+                                  [attr.aria-label]="(line.weighed ? 'Kilos reales de ' : 'Cantidad de ') + (line.product_name || 'producto')"
                                   (focus)="onWeightFocus(row.task, row.job)"
                                   (input)="onWeightInput(line, $event)" />
                                 <span>{{ line.uom_name === 'Kilo' || !line.uom_name ? 'kg' : line.uom_name }}</span>
@@ -421,7 +426,7 @@
                             {{ isShort(line) ? 'Quitar' : 'Falta' }}
                           </button>
                           <!-- Faltante parcial: cuánto sí hay (en la unidad de la orden). -->
-                          @if (isShort(line) && !line.weighed) {
+                          @if (isShort(line) && !needsAmount(line)) {
                             <div class="wh-line__have">
                               <span>Hay</span>
                               <input type="text" inputmode="decimal" class="capture-control"

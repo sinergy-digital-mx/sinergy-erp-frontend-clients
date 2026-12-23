@@ -8,6 +8,11 @@ Menú: **Mesa de Control** (`WarehouseControl` + `ViewMenu`).
 
 POS no entra. OV sin checkbox siguen `Creada` → fulfill.
 
+## 2026-12-23 — Cambios de Ventas y productos por pesar
+
+- Si Ventas modifica una orden en armado, la tarjeta muestra «Ventas cambió la orden» con el detalle. Lo que no cambió sigue marcado como puesto.
+- Pedido sin cantidad: «Por pesar» con campo para escribir cuánto salió. El total de la orden se recalcula al dar Listo.
+
 ## 2026-12-23 — Reposiciones
 - La tarima de una reposición dice `OSV-…-R1` y solo trae lo que falta. Si no sale completa, se verifica con lo que hay y lo demás pasa a la siguiente reposición (no se crea otra orden).
 - Interruptor «Entregar después lo que faltó» en Configuración → Proceso de Mesa de Control (apagado por defecto).

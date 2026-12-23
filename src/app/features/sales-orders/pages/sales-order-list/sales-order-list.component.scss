@@ -443,3 +443,38 @@
   color: #b91c1c;
   font-weight: 700;
 }
+
+// ---------- Reglas de la organización: notas completas y mínimo de orden ----------
+.so-notes {
+  display: block;
+  color: #334155;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+
+  &--card {
+    text-align: left;
+  }
+}
+
+.so-notes-cell {
+  min-width: 180px;
+  max-width: 320px;
+  white-space: normal;
+}
+
+.so-money--low {
+  color: #b45309;
+}
+
+.so-low {
+  width: fit-content;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.7rem;
+  font-weight: 500;
+  white-space: nowrap;
+}

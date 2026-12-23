@@ -34,13 +34,13 @@
           <div class="sai-msg" [class.sai-msg--user]="message.role === 'user'" [class.sai-msg--error]="message.error">
             @if (message.files.length) {
               <div class="sai-msg__files">
-                @for (file of message.files; track file.url) {
-                  @if (file.kind === 'image') {
+                @for (file of message.files; track $index) {
+                  @if (file.kind === 'image' && file.url) {
                     <button type="button" class="sai-msg__img" (click)="openFile(file)" title="Ver en grande">
                       <img [src]="file.url" [alt]="file.name" />
                     </button>
                   } @else {
-                    <button type="button" class="sai-file" [class.is-link]="file.kind === 'pdf'" (click)="openFile(file)" [title]="file.kind === 'pdf' ? 'Abrir PDF' : file.name">
+                    <button type="button" class="sai-file" [class.is-link]="file.kind === 'pdf' && !!file.url" (click)="openFile(file)" [title]="file.kind === 'pdf' ? 'Abrir PDF' : file.name">
                       <lucide-icon [img]="file.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="14"></lucide-icon>
                       <span>{{ file.name }}</span>
                     </button>
@@ -194,7 +194,7 @@
           </label>
           <label class="sai-field sai-field--time">
             <span class="sai-field__label">Hora <em>(opcional)</em></span>
-            <input type="time" step="900" class="form-input sai-control" [ngModel]="order().expected_delivery_time" (ngModelChange)="patchOrder({ expected_delivery_time: $event })" />
+            <app-time-field style="--tf-height: 32px; --tf-radius: 6px; --tf-font: 0.8rem" [ngModel]="order().expected_delivery_time" (ngModelChange)="patchOrder({ expected_delivery_time: $event })" />
           </label>
         }
         <label class="sai-field sai-field--fiscal">
@@ -325,9 +325,9 @@
                         inputmode="decimal"
                         [ngModel]="line.quantity"
                         (ngModelChange)="setQuantity(i, $event)"
-                        [class.is-missing]="!(line.quantity > 0)"
+                        [class.is-missing]="!(line.quantity > 0) && !isToWeigh(line)"
                         aria-label="Cantidad" />
-                      <span class="sai-unit" [title]="line.unit || ''">{{ unitShort(line.unit) }}</span>
+                      <span class="sai-unit" [title]="line.unit || ''">{{ isToWeigh(line) ? 'por pesar' : unitShort(line.unit) }}</span>
                     </div>
                   </td>
                   <td class="sai-note-cell">

@@ -7,8 +7,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { Observable, Subject, Subscription, forkJoin } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, takeUntil } from 'rxjs/operators';
+import { Observable, Subject, Subscription, forkJoin, from } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, map, mergeMap, switchMap, takeUntil } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { SalesOrderService } from '../../services/sales-order.service';
 import { QuotationService } from '../../../quotations/services/quotation.service';
@@ -19,6 +19,7 @@ import {
   SalesOrderCreationSettings,
   defaultSalesOrderCreationSettings,
   estimatedDateRequired,
+  missingForMinimum,
   orderRouteRequired,
   showEstimatedDeliveryDate,
   showOrderRoute,
@@ -52,7 +53,24 @@ import {
   readOrderCloneSource,
 } from '../../../../core/utils/order-clone.util';
 
+import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
+import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confirm-dialog/confirm-dialog.component';
+import { formatTime12 } from '../../../../core/utils/time-input.util';
+import { SalesOrderChangedLine, SalesOrderChanges } from '../../models/sales-order-changes.model';
+import { SalesOrderDraft, SalesOrderDraftService } from '../../services/sales-order-draft.service';
+import { SalesOrderAiSessionService } from '../../services/sales-order-ai-session.service';
+import { ProductMovementsDialogComponent } from '../product-movements-dialog/product-movements-dialog.component';
+import {
+  OrderChangeNoticeDialogComponent,
+  OrderChangeNoticeDialogResult,
+} from '../order-change-notice-dialog/order-change-notice-dialog.component';
+
+/** Lo que se compara al modificar una orden (solo se manda lo que cambió). */
+type EditableLineValues = Required<Omit<SalesOrderChangedLine, 'id'>>;
+
 interface LineItem {
+  /** Renglón que ya existe en la orden (al modificarla). */
+  line_id?: string;
   product_id: string;
   product_uom_id: string;
   product_name?: string;
@@ -89,7 +107,7 @@ interface LineItem {
 @Component({
   selector: 'app-create-sales-order-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, CloneBannerComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatAutocompleteModule, CloneBannerComponent, TimeFieldComponent],
   templateUrl: './create-sales-order-modal.component.html',
   styleUrl: './create-sales-order-modal.component.scss'
 })
@@ -97,7 +115,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   /**
    * Atajos del alta (las F se van a funciones de Windows en algunas laptops):
    * Ctrl+B buscar cliente · Ctrl+I nuevo cliente · Ctrl+1 datos · Ctrl+2 productos (Alt+1/2 también).
-   * Ctrl+Enter guarda (en la plantilla).
+   * Ctrl+H historial del producto · Ctrl+Enter guarda (en la plantilla).
    */
   @HostListener('document:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
@@ -113,7 +131,12 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     }
     if (ctrl && event.code === 'KeyI') {
       event.preventDefault();
-      if (!this.isEditingQuotation) this.openCreateCustomerModal();
+      if (!this.isEditingQuotation && !this.isEditingOrder) this.openCreateCustomerModal();
+      return;
+    }
+    if (event.ctrlKey && ctrl && event.code === 'KeyH' && this.rules.product_history) {
+      event.preventDefault();
+      this.openFocusedProductHistory();
       return;
     }
     if ((ctrl || alt) && (event.code === 'Digit1' || event.code === 'Numpad1')) {
@@ -133,7 +156,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
    */
   ngAfterViewInit(): void {
     // Desde "Crear orden con IA" los datos ya vienen capturados: abre en Productos.
-    if (this.isEditingQuotation || this.data?.aiOrder) return;
+    if (this.isEditingQuotation || this.data?.aiOrder || this.isEditingOrder || this.data?.draftId) return;
     setTimeout(() => {
       const first = this.navFields()[0];
       if (first) this.focusNavField(first);
@@ -421,6 +444,40 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return this.asQuotation && !!this.quotationId;
   }
 
+  /** Modificar una orden que ya existe, en esta misma ventana. */
+  get editOrderId(): string | null {
+    const id = this.data?.editOrderId;
+    return !this.asQuotation && typeof id === 'string' && id.trim() ? id.trim() : null;
+  }
+
+  get isEditingOrder(): boolean {
+    return !!this.editOrderId;
+  }
+
+  get rules() {
+    return this.creationSettings.rules;
+  }
+
+  /** Cantidad 0 = «por pesar» (regla de la organización; no aplica a cotizaciones). */
+  get zeroQtyAllowed(): boolean {
+    return !this.asQuotation && this.rules.allow_zero_quantity;
+  }
+
+  /** Productos que se quedan por pesar. */
+  get toWeighCount(): number {
+    return this.zeroQtyAllowed ? this.lineItems.filter((item) => this.isToWeigh(item)).length : 0;
+  }
+
+  isToWeigh(item: LineItem): boolean {
+    return this.zeroQtyAllowed && Number(item.quantity || 0) === 0;
+  }
+
+  /** Lo que falta para el mínimo de la organización (0 = lo cubre). Solo informa. */
+  get missingMinimum(): number {
+    if (this.asQuotation || !this.lineItems.length) return 0;
+    return missingForMinimum(this.rules, this.draftTotal, this.orderCurrency);
+  }
+
   get isCloning(): boolean {
     return !!this.cloneSource;
   }
@@ -487,7 +544,9 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     private exchangeRateService: ExchangeRateService,
     private cdr: ChangeDetectorRef,
     public dialogRef: MatDialogRef<CreateSalesOrderModalComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: any
+    @Inject(MAT_DIALOG_DATA) public data: any,
+    private drafts: SalesOrderDraftService,
+    private aiSession: SalesOrderAiSessionService,
   ) {
     this.form = this.fb.group({
       fiscal_configuration_id: ['', Validators.required],
@@ -584,6 +643,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         },
       });
     }
+    this.guardUnsavedEdit();
     void this.initForm();
   }
 
@@ -592,6 +652,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   ngOnDestroy(): void {
+    this.stopDraft();
     this.productsSub?.unsubscribe();
     this.customerPriceListSub?.unsubscribe();
     this.destroy$.next();
@@ -714,6 +775,10 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   stepQty(item: LineItem, delta: number): void {
     const current = Number(item.quantity) || 0;
     const next = Math.round((current + delta) * 1000) / 1000;
+    if (this.zeroQtyAllowed) {
+      item.quantity = Math.max(next, 0);
+      return;
+    }
     if (next < 1 && delta < 0) {
       if (current > 1) item.quantity = 1;
       return;
@@ -771,7 +836,13 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       }));
       this.filteredCustomers = [...this.customers];
       this.prefillCustomerIfProvided();
-      if (!this.isEditingQuotation && !this.isCloning && !this.applyAiOrderPrefill()) {
+      if (
+        !this.isEditingQuotation &&
+        !this.isEditingOrder &&
+        !this.isCloning &&
+        !this.applyDraft() &&
+        !this.applyAiOrderPrefill()
+      ) {
         this.prefillFiscalAndBranch();
       }
       this.loading = false;
@@ -788,9 +859,318 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     await this.loadDropdownData();
     if (this.isEditingQuotation) {
       await this.hydrateQuotation();
+    } else if (this.isEditingOrder) {
+      await this.hydrateOrder();
     } else if (this.isCloning) {
       await this.hydrateClone();
     }
+    this.startDraft();
+  }
+
+  // ---------- Borrador (organizaciones con la regla keep_drafts) ----------
+
+  private draftId = '';
+  private draftTimer: ReturnType<typeof setInterval> | null = null;
+  private lastDraft = '';
+  /** Falso hasta que la captura termina de cargar: así no se pisa el borrador con una ventana vacía. */
+  private draftReady = false;
+  private readonly saveDraftNow = () => this.saveDraft();
+
+  private startDraft(): void {
+    if (this.asQuotation || this.isEditingOrder || !this.rules.keep_drafts) return;
+    this.draftId = this.data?.draftId || (this.data?.aiOrder ? 'ai' : this.drafts.newId());
+    this.drafts.setOpen(this.draftId);
+    // Se guarda mientras se captura: el celular puede cerrar la pestaña sin avisar.
+    this.draftTimer = setInterval(this.saveDraftNow, 1500);
+    document.addEventListener('visibilitychange', this.saveDraftNow);
+    window.addEventListener('pagehide', this.saveDraftNow);
+  }
+
+  private stopDraft(): void {
+    if (this.draftTimer) clearInterval(this.draftTimer);
+    this.draftTimer = null;
+    document.removeEventListener('visibilitychange', this.saveDraftNow);
+    window.removeEventListener('pagehide', this.saveDraftNow);
+    if (!this.draftId) return;
+    this.saveDraft();
+    this.drafts.setOpen(null);
+  }
+
+  /** La orden ya se creó: no queda borrador (ni la conversación con IA de donde salió). */
+  private finishDraft(): void {
+    if (!this.draftId) return;
+    this.drafts.remove(this.draftId);
+    if (this.draftId === 'ai') this.aiSession.clear();
+    this.draftReady = false;
+  }
+
+  private saveDraft(): void {
+    const aiPending = Array.isArray(this.data?.aiLines) && this.data.aiLines.length && !this.aiLinesLoaded;
+    if (!this.draftId || this.loading || this.hydrating || aiPending) return;
+    const form = this.form.getRawValue();
+    const typed = typeof form.customer_search === 'string' ? form.customer_search.trim() : '';
+    if (!form.customer_id && !this.lineItems.length && !typed) {
+      // Nada capturado (o se quitó todo): solo borra lo que esta ventana ya había guardado.
+      if (this.draftReady) this.drafts.remove(this.draftId);
+      this.lastDraft = '';
+      return;
+    }
+    const content = JSON.stringify([form, this.lineItems]);
+    if (content === this.lastDraft) return;
+    this.lastDraft = content;
+    this.draftReady = true;
+    const customer = this.customers.find((row) => String(row.id) === String(form.customer_id));
+    this.drafts.save({
+      id: this.draftId,
+      savedAt: Date.now(),
+      customerName: form.customer_id ? customer?.display_name || typed : '',
+      linesCount: this.lineItems.length,
+      total: this.draftTotal,
+      fromAi: this.draftId === 'ai',
+      form,
+      lines: JSON.parse(JSON.stringify(this.lineItems)),
+    });
+  }
+
+  /** Retoma una orden sin terminar tal como quedó. */
+  private applyDraft(): boolean {
+    const id = this.data?.draftId;
+    const draft: SalesOrderDraft | null = id ? this.drafts.get(id) : null;
+    if (!draft) {
+      if (id) this.toast.warning('Ese borrador ya no está: se terminó o se descartó en otra pestaña.');
+      return false;
+    }
+    const saved = draft.form as Record<string, any>;
+    this.hydrating = true;
+    this.form.patchValue(saved, { emitEvent: false });
+    this.lineItems = draft.lines as LineItem[];
+    const customerId = saved['customer_id'];
+    if (customerId) this.loadCustomerPriceLists(customerId, false);
+    this.syncLogisticsValidators();
+    if (this.lineItems.length) this.activeTab.set('products');
+    const fiscalId = String(saved['fiscal_configuration_id'] || '');
+    if (!fiscalId) {
+      this.hydrating = false;
+      return false;
+    }
+    this.form.get('billing_branch_id')?.enable({ emitEvent: false });
+    this.loadBranches(
+      fiscalId,
+      () => {
+        this.form.patchValue({ billing_branch_id: saved['billing_branch_id'] || '' }, { emitEvent: false });
+        this.hydrating = false;
+        if (saved['billing_branch_id']) this.loadProducts();
+      },
+      () => {
+        // Sin conexión con sucursales la captura se conserva igual.
+        this.hydrating = false;
+      },
+    );
+    return true;
+  }
+
+  // ---------- Modificar una orden ----------
+
+  private editingOrder: any = null;
+  private readonly originalLines = new Map<string, EditableLineValues>();
+  private originalHeader = { date: '', time: '', notes: '' };
+
+  private hydrateOrder(): Promise<void> {
+    this.loading = true;
+    this.hydrating = true;
+    return new Promise((resolve) => {
+      this.salesOrderService.getOrderDetailById(this.editOrderId!).subscribe({
+        next: (payload) => {
+          this.editingOrder = payload.header;
+          this.applySourceDocument(payload.header, payload.line_items || [], 'edit', () => {
+            for (const item of this.lineItems) {
+              if (item.line_id) this.originalLines.set(item.line_id, this.editableValues(item));
+            }
+            const fv = this.form.getRawValue();
+            this.originalHeader = {
+              date: fv.expected_delivery_date || '',
+              time: fv.expected_delivery_time || '',
+              notes: (fv.notes || '').trim(),
+            };
+            this.setTab('products');
+            resolve();
+          });
+        },
+        error: () => {
+          this.hydrating = false;
+          this.loading = false;
+          this.toast.error('No se pudo cargar la orden');
+          this.dialogRef.close();
+          resolve();
+        },
+      });
+    });
+  }
+
+  private editableValues(item: LineItem): EditableLineValues {
+    return {
+      quantity: Number(item.quantity) || 0,
+      unit_price: Number(item.unit_price) || 0,
+      product_uom_id: item.product_uom_id,
+      discount_percentage: Number(item.discount_percentage) || 0,
+      iva_percentage: this.showIva ? Number(item.iva_percentage) || 0 : 0,
+      ieps_percentage: this.showIeps ? Number(item.ieps_percentage) || 0 : 0,
+      notes: item.notes?.trim() || '',
+    };
+  }
+
+  /** Solo lo que cambió, con su resumen en frases cortas. null = nada. */
+  private orderChanges(): { changes: SalesOrderChanges; summary: string[] } | null {
+    const fv = this.form.getRawValue();
+    const changes: SalesOrderChanges = {};
+    const summary: string[] = [];
+    const added = this.lineItems.filter((item) => !item.line_id);
+    const updated: SalesOrderChangedLine[] = [];
+    for (const item of this.lineItems) {
+      const before = item.line_id ? this.originalLines.get(item.line_id) : null;
+      if (!item.line_id || !before) continue;
+      const now = this.editableValues(item);
+      const patch: Record<string, unknown> = {};
+      for (const key of Object.keys(now) as (keyof EditableLineValues)[]) {
+        if (now[key] !== before[key]) patch[key] = now[key];
+      }
+      if (!Object.keys(patch).length) continue;
+      updated.push({ id: item.line_id, ...patch } as SalesOrderChangedLine);
+      const what: string[] = [];
+      if ('quantity' in patch || 'product_uom_id' in patch) what.push(`${this.qtyText(before.quantity)} → ${this.qtyText(now.quantity, item.uom_name)}`);
+      if ('unit_price' in patch) what.push(`precio $${this.formatMoney(now.unit_price)}`);
+      if ('notes' in patch) what.push(now.notes ? `nota «${now.notes}»` : 'sin nota');
+      if (!what.length) what.push('descuento o impuestos');
+      summary.push(`${item.product_name}: ${what.join(', ')}`);
+    }
+    const kept = new Set(this.lineItems.map((item) => item.line_id).filter(Boolean));
+    const removed = [...this.originalLines.keys()].filter((id) => !kept.has(id));
+    if (added.length) {
+      changes.added = added.map((item) => this.linePayload(item));
+      summary.push(...added.map((item) => `Se agrega ${item.product_name}: ${this.qtyText(Number(item.quantity), item.uom_name)}`));
+    }
+    if (updated.length) changes.updated = updated;
+    if (removed.length) {
+      changes.removed = removed;
+      summary.push(...removed.map((id) => `Se quita ${this.removedNames.get(id) || 'un producto'}`));
+    }
+    const date = fv.expected_delivery_date || '';
+    const time = fv.expected_delivery_time || '';
+    const notes = (fv.notes || '').trim();
+    if (date && date !== this.originalHeader.date) {
+      changes.expected_delivery_date = date;
+      summary.push(`Fecha de entrega: ${this.shortDate(date)}`);
+    }
+    if (time !== this.originalHeader.time) {
+      changes.expected_delivery_time = time || null;
+      summary.push(time ? `Hora de entrega: ${formatTime12(time)}` : 'Sin hora de entrega');
+    }
+    if (notes !== this.originalHeader.notes) {
+      changes.notes = notes || null;
+      summary.push('Notas de la orden');
+    }
+    return summary.length ? { changes, summary } : null;
+  }
+
+  private readonly removedNames = new Map<string, string>();
+
+  private qtyText(value: number, uom?: string | null): string {
+    return Number(value) > 0 ? `${this.formatQty(Number(value))} ${uom || ''}`.trim() : 'por pesar';
+  }
+
+  private shortDate(value: string): string {
+    const [y, m, d] = value.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ` ${String(y).slice(2)}`;
+  }
+
+  /** Modificando, un clic afuera o Esc no debe tirar los cambios sin preguntar. */
+  private guardUnsavedEdit(): void {
+    if (!this.isEditingOrder) return;
+    this.dialogRef.disableClose = true;
+    this.dialogRef.backdropClick().pipe(takeUntil(this.destroy$)).subscribe(() => this.cancel());
+    this.dialogRef
+      .keydownEvents()
+      .pipe(filter((event) => event.key === 'Escape' && !event.defaultPrevented), takeUntil(this.destroy$))
+      .subscribe(() => this.cancel());
+  }
+
+  private saveOrderChanges(): void {
+    const result = this.orderChanges();
+    if (!result) {
+      this.toast.info('No hay cambios que guardar');
+      return;
+    }
+    if (!this.rules.notify_group_on_change || !this.editingOrder?.control_desk) {
+      this.sendOrderChanges(result.changes);
+      return;
+    }
+    this.dialog
+      .open(OrderChangeNoticeDialogComponent, {
+        width: '480px',
+        maxWidth: '95vw',
+        data: { folio: this.editingOrder?.folio || '', changes: result.summary, group: this.rules.notify_group },
+      })
+      .afterClosed()
+      .subscribe((answer: OrderChangeNoticeDialogResult | undefined) => {
+        if (!answer) return;
+        this.sendOrderChanges({ ...result.changes, ...(answer.group ? { notify_group: answer.group } : {}) });
+      });
+  }
+
+  private sendOrderChanges(changes: SalesOrderChanges): void {
+    this.saving = true;
+    this.cdr.detectChanges();
+    this.salesOrderService.applyChanges(this.editOrderId!, changes).subscribe({
+      next: (result) => {
+        this.saving = false;
+        const folio = this.editingOrder?.folio || '';
+        if (result.moved_to_waiting) {
+          this.toast.warning(`Orden ${folio} guardada. Ya no alcanza el inventario: quedó en espera hasta que llegue.`, { duration: 9000 });
+        } else {
+          this.toast.success(
+            `Orden ${folio} actualizada${result.in_control_desk ? '. Mesa de Control ya ve el cambio' : ''}${result.notice?.sent ? ' y se avisó al grupo' : ''}.`,
+          );
+        }
+        if (result.notice && !result.notice.sent) {
+          this.toast.warning(result.notice.message || 'Los cambios se guardaron, pero no se pudo avisar al grupo.', { duration: 9000 });
+        }
+        this.dialogRef.close({ edited: true, id: this.editOrderId });
+      },
+      error: (error) => {
+        this.saving = false;
+        this.cdr.detectChanges();
+        this.toast.error(error?.error?.message || error?.message || 'No se pudieron guardar los cambios');
+      },
+    });
+  }
+
+  // ---------- Historial del producto ----------
+
+  openProductHistory(product: { product_id: string; product_name?: string }): void {
+    const customer = this.form.getRawValue();
+    this.dialog.open(ProductMovementsDialogComponent, {
+      width: '640px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      data: {
+        productId: product.product_id,
+        productName: product.product_name || 'Producto',
+        customerId: customer.customer_id || null,
+        excludeOrderId: this.editOrderId,
+      },
+    });
+  }
+
+  /** Ctrl+H: el producto marcado en la búsqueda, el renglón con el cursor o el último agregado. */
+  private openFocusedProductHistory(): void {
+    const picked = this.productSearchTrigger?.panelOpen ? this.productSearchTrigger.activeOption?.value : null;
+    const row = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-row]')?.dataset['row'];
+    const target = picked?.product_id ? picked : this.lineItems[row != null ? Number(row) : this.lineItems.length - 1];
+    if (!target) {
+      this.toast.info('Busca o agrega un producto para ver su historial');
+      return;
+    }
+    this.openProductHistory(target);
   }
 
   /** COM-01: carga el documento origen y prellena todo (editable); no guarda nada. */
@@ -880,7 +1260,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       customer_id: customerId,
       customer_search: customerLabel,
     };
-    if (mode === 'clone' && !this.asQuotation) {
+    if ((mode === 'clone' || this.isEditingOrder) && !this.asQuotation) {
       const scope = header.sale_scope;
       if (scope === 'inventory' || scope === 'services' || scope === 'combined') patch['sale_scope'] = scope;
       patch['currency'] = header.currency === 'USD' ? 'USD' : 'MXN';
@@ -891,6 +1271,12 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     }
     this.form.patchValue(patch, { emitEvent: false });
     if (mode === 'clone' && !this.asQuotation) this.syncLogisticsValidators();
+    if (this.isEditingOrder) {
+      // Aquí se cambian productos, entrega y notas; lo demás define la orden y no se mueve.
+      for (const name of ['customer_search', 'fiscal_configuration_id', 'currency', 'requires_selection_assembly', 'for_shipping', 'route_id']) {
+        this.form.get(name)?.disable({ emitEvent: false });
+      }
+    }
     if (customerId) {
       this.loadCustomerPriceLists(customerId, false);
     }
@@ -902,6 +1288,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     const sourceLines =
       mode === 'clone' ? lines.filter((item: any) => !isAdvanceConceptSku(item.product?.sku)) : lines;
     this.lineItems = sourceLines.map((item: any) => ({
+      ...(this.isEditingOrder ? { line_id: String(item.id) } : {}),
       product_id: item.product_id,
       product_uom_id: item.product_uom_id,
       product_name: item.product?.name || item.product_name || 'Producto',
@@ -932,7 +1319,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       this.form.get('billing_branch_id')?.enable({ emitEvent: false });
       this.loadBranches(fiscalId, () => {
         this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
-        if (this.lockLocation) {
+        if (this.lockLocation || this.isEditingOrder) {
           this.form.get('fiscal_configuration_id')?.disable({ emitEvent: false });
           this.form.get('billing_branch_id')?.disable({ emitEvent: false });
         }
@@ -995,7 +1382,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       });
   }
 
-  private loadBranches(fiscalConfigurationId: string, then?: () => void): void {
+  private loadBranches(fiscalConfigurationId: string, then?: () => void, failed?: () => void): void {
     this.branchService.getBranches(fiscalConfigurationId).subscribe({
       next: (branches) => {
         this.branches = Array.isArray(branches) ? branches : [];
@@ -1021,6 +1408,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         console.error('Error loading branches:', error);
         this.toast.error('Error al cargar sucursales');
         this.branches = [];
+        failed?.();
         this.cdr.detectChanges();
       }
     });
@@ -1121,7 +1509,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
    * Mesa de control y Requiere envío. Sin valor propio se queda el general.
    */
   private applyFiscalOrderDefaults(fiscalId: string): void {
-    if (this.asQuotation || this.isEditingQuotation || this.isCloning) return;
+    if (this.asQuotation || this.isEditingQuotation || this.isCloning || this.isEditingOrder) return;
     const row = (this.creationSettings.manual_caja ?? []).find((item) => item.id === fiscalId);
     const fields = this.creationSettings.fields;
     const assembly = row?.default_selection_assembly ?? fields.requires_selection_assembly.default_value === true;
@@ -1281,6 +1669,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   /** Renglones que llegaron del chat "Crear orden con IA" (se aplican una vez, con la sucursal lista). */
   private aiLinesApplied = false;
+  /** Ya terminaron de agregarse (o no venían). */
+  private aiLinesLoaded = false;
 
   private applyAiLinesIfAny(): void {
     const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number; note?: string | null }[] =
@@ -1314,13 +1704,14 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         if (product) this.addLineFromProduct(product);
         if (this.lineItems.length > before) {
           const item = this.lineItems[this.lineItems.length - 1];
-          item.quantity = Number(line.quantity) > 0 ? Number(line.quantity) : 1;
+          item.quantity = Number(line.quantity) > 0 ? Number(line.quantity) : this.zeroQtyAllowed ? 0 : 1;
           if (line.note?.trim()) item.notes = line.note.trim();
         } else {
           skipped.push(line.name || line.sku || 'producto');
         }
       });
       this.selectedProduct = null;
+      this.aiLinesLoaded = true;
       if (skipped.length) {
         this.toast.warning(
           `No se agregaron ${skipped.length} producto(s) (sin stock o sin unidad en esta sucursal): ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? '…' : ''}`,
@@ -1369,7 +1760,10 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.productsSub = request.subscribe({
       next: (res: any) => {
         this.products = this.normalizeWarehouseProducts(res);
-        if (this.isCloning && !search.trim()) this.syncLinesWithCatalog();
+        if (!search.trim() && (this.isCloning || this.isEditingOrder || this.data?.draftId)) {
+          this.syncLinesWithCatalog();
+          this.completeLinesFromCatalog();
+        }
         if (!search.trim()) this.applyAiLinesIfAny();
         this.loadingProducts = false;
         this.cdr.detectChanges();
@@ -1383,14 +1777,18 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   /** COM-01: completa stock, almacenes y unidades de los renglones clonados con el catálogo de la sucursal. */
-  private syncLinesWithCatalog(): void {
+  private syncLinesWithCatalog(rows: any[] = this.products): void {
     for (const item of this.lineItems) {
-      const product = this.products.find((row) => row.product_id === item.product_id);
+      const product = rows.find((row) => row.product_id === item.product_id);
       if (!product) continue;
       if (item.item_kind !== 'service') item.available_quantity = this.getAvailableQty(product);
       item.warehouse_names = Array.isArray(product.warehouse_names) ? product.warehouse_names : [];
       if (Array.isArray(product.uoms) && product.uoms.length) {
-        item.uoms = product.uoms;
+        // La unidad con la que ya se vendió se conserva aunque el catálogo ya no la traiga.
+        const known = product.uoms.some((row: any) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
+        item.uoms = known || !item.product_uom_id
+          ? product.uoms
+          : [{ id: item.product_uom_id, name: item.uom_name || 'UOM', cost: item.unit_price, pricing_options: [] }, ...product.uoms];
         const uom = product.uoms.find(
           (row: any) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id,
         );
@@ -1400,6 +1798,38 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         }
       }
     }
+  }
+
+  private linesCompleted = false;
+
+  /** El catálogo llega de 100 en 100: los renglones que no venían se buscan uno por uno (una vez). */
+  private completeLinesFromCatalog(): void {
+    if (this.linesCompleted || this.asQuotation) return;
+    this.linesCompleted = true;
+    const known = new Set(this.products.map((row) => row.product_id));
+    const missing = this.lineItems.filter((item) => item.product_sku && !known.has(item.product_id)).slice(0, 60);
+    if (!missing.length) return;
+    from(missing)
+      .pipe(
+        mergeMap(
+          (item) =>
+            this.salesOrderService
+              .getProductsSummary({
+                fiscal_configuration_id: this.form.get('fiscal_configuration_id')?.value,
+                billing_branch_id: this.form.get('billing_branch_id')?.value,
+                search: item.product_sku,
+                limit: 20,
+                sale_scope: this.saleScope,
+              })
+              .pipe(catchError(() => of([]))),
+          4,
+        ),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((res: any) => {
+        this.syncLinesWithCatalog(this.normalizeWarehouseProducts(res));
+        this.cdr.detectChanges();
+      });
   }
 
   private normalizeWarehouseProducts(res: any): any[] {
@@ -1896,6 +2326,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   removeLineItem(index: number): void {
+    const item = this.lineItems[index];
+    if (item?.line_id) this.removedNames.set(item.line_id, item.product_name || 'un producto');
     this.lineItems.splice(index, 1);
   }
 
@@ -1974,12 +2406,46 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       return;
     }
 
-    this.saving = true;
-    const fv = this.form.getRawValue();
-    const lineItems = this.lineItems.map((li) => ({
+    const bad = this.asQuotation
+      ? -1
+      : this.lineItems.findIndex((item) => !(Number(item.quantity) > 0) && !this.isToWeigh(item));
+    if (bad >= 0) {
+      this.activeTab.set('products');
+      this.toast.warning(`Pon la cantidad de ${this.lineItems[bad].product_name || 'todos los productos'}`);
+      this.focusLineCell(bad, 'qty');
+      return;
+    }
+    const free = this.rules.confirm_zero_price && !this.asQuotation
+      ? this.lineItems.filter((item) => !(Number(item.unit_price) > 0))
+      : [];
+    if (!free.length) {
+      this.submit();
+      return;
+    }
+    const names = free.slice(0, 5).map((item) => item.product_name).join(', ');
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: '420px',
+        maxWidth: '92vw',
+        data: {
+          title: free.length === 1 ? 'Un producto va en $0' : `${free.length} productos van en $0`,
+          message: `${names}${free.length > 5 ? '…' : ''}. ¿Guardar así?`,
+          confirmText: 'Sí, guardar',
+          cancelText: 'Revisar',
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (ok) this.submit();
+        else this.focusLineCell(this.lineItems.indexOf(free[0]), 'price');
+      });
+  }
+
+  private linePayload(li: LineItem) {
+    return {
       product_id: li.product_id,
       product_uom_id: li.product_uom_id,
-      quantity: Number(li.quantity),
+      quantity: Number(li.quantity) || 0,
       unit_price: Number(li.unit_price),
       discount_percentage: Number(li.discount_percentage || 0),
       iva_percentage: this.showIva ? Number(li.iva_percentage || 0) : 0,
@@ -1989,7 +2455,17 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       ...(!this.asQuotation && li.custom_description?.trim()
         ? { custom_description: li.custom_description.trim() }
         : {}),
-    }));
+    };
+  }
+
+  private submit(): void {
+    if (this.isEditingOrder) {
+      this.saveOrderChanges();
+      return;
+    }
+    this.saving = true;
+    const fv = this.form.getRawValue();
+    const lineItems = this.lineItems.map((li) => this.linePayload(li));
 
     if (this.asQuotation) {
       const payload = {
@@ -2062,6 +2538,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.salesOrderService.createOrder(payload).subscribe({
       next: (order) => {
         this.saving = false;
+        this.finishDraft();
         const special = (order as { special_order?: { folio?: string } | null })?.special_order;
         if (special?.folio) {
           this.toast.success(
@@ -2198,6 +2675,25 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   cancel(): void {
+    if (this.isEditingOrder && !this.loading && this.orderChanges()) {
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          width: '400px',
+          maxWidth: '92vw',
+          data: {
+            title: 'Cambios sin guardar',
+            message: 'Si sales ahora, la orden se queda como estaba.',
+            confirmText: 'Salir sin guardar',
+            cancelText: 'Seguir editando',
+            isDangerous: true,
+          },
+        })
+        .afterClosed()
+        .subscribe((ok) => {
+          if (ok) this.dialogRef.close();
+        });
+      return;
+    }
     this.dialogRef.close();
   }
 }

@@ -1,5 +1,14 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-23 — Borradores, cantidad 0, hora, historial y modificar
+
+- **Borrador** (`keep_drafts`): lo capturado se guarda solo en el navegador, por usuario y organización (5 máximo, 7 días). Al cerrar queda la barra «Orden sin terminar» (`app-order-draft-bar`) en cualquier vista, también en celular y al recargar. No aparece en POS, portal del chofer ni Mesa de Control.
+- **Cantidad 0** (`allow_zero_quantity`): el producto queda «Por pesar» y Mesa captura cuánto salió.
+- **Precio 0** (`confirm_zero_price`): pide una confirmación rápida.
+- **Hora**: `app-time-field`; al llegar con el teclado se abre la lista. Entiende «10», «10 am», «1430». En celular usa el reloj del teléfono.
+- **Historial** (`product_history`): botón Historial o Ctrl+H, con ventas al cliente, todas las ventas y compras.
+- **Modificar** (`full_edit`): la misma ventana con `data.editOrderId`; manda solo lo que cambió a `POST /sales-orders/:id/changes`. Si la orden ya está en Mesa y `notify_group_on_change`, pide confirmar los cambios y el grupo de WhatsApp.
+
 ## 2026-12-16 — Órdenes sin stock
 
 - Con «Permitir órdenes sin stock» (Configuración › Órdenes de venta) el buscador muestra también productos sin existencia y deja agregarlos; el renglón dice «Sin stock · en espera» o «X disp. · resto en espera».

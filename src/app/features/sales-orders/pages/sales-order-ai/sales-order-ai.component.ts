@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -42,39 +42,14 @@ import {
 } from '../../models/sales-order-creation-settings.model';
 import { SalesOrderSaleScope } from '../../models/sales-order.model';
 import { SalesOrderService } from '../../services/sales-order.service';
-
-type FileKind = 'image' | 'pdf' | 'sheet';
-
-interface ChatFile {
-  name: string;
-  kind: FileKind;
-  url: string;
-}
-
-interface ChatMessage {
-  role: 'user' | 'assistant';
-  text: string;
-  files: ChatFile[];
-  error?: boolean;
-}
-
-interface Attachment extends ChatFile {
-  file: File;
-}
-
-/** Datos de la orden (los mismos del alta, con las reglas de Configuración › Órdenes de venta). */
-export interface AiOrderData {
-  expected_delivery_date: string;
-  expected_delivery_time: string;
-  fiscal_configuration_id: string;
-  billing_branch_id: string;
-  sale_scope: SalesOrderSaleScope;
-  currency: 'MXN' | 'USD';
-  requires_selection_assembly: boolean;
-  for_shipping: boolean;
-  route_id: string;
-  notes: string;
-}
+import {
+  AiOrderData,
+  ChatFile,
+  ChatFileKind,
+  ChatMessage,
+  SalesOrderAiSessionService,
+} from '../../services/sales-order-ai-session.service';
+import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
 
 const MAX_ATTACHMENTS = 6;
 const SHEET_RE = /\.(xlsx|xlsm|xls|csv|ods)$/i;
@@ -100,7 +75,7 @@ type SpeechRecognitionLike = {
 @Component({
   selector: 'app-sales-order-ai',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, PageHeaderComponent, SalesTabsComponent],
+  imports: [FormsModule, LucideAngularModule, PageHeaderComponent, SalesTabsComponent, TimeFieldComponent],
   templateUrl: './sales-order-ai.component.html',
   styleUrl: './sales-order-ai.component.scss',
 })
@@ -137,19 +112,21 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   readonly accept = 'image/*,.pdf,application/pdf,.xlsx,.xls,.xlsm,.csv,.ods';
 
-  readonly messages = signal<ChatMessage[]>([]);
-  readonly lines = signal<AiOrderLine[]>([]);
-  readonly draft = signal('');
-  readonly attachments = signal<Attachment[]>([]);
-  readonly sending = signal(false);
+  /** La conversación vive en el servicio: no se pierde al cambiar de vista. */
+  private readonly session = inject(SalesOrderAiSessionService);
+  readonly messages = this.session.messages;
+  readonly lines = this.session.lines;
+  readonly draft = this.session.draft;
+  readonly attachments = this.session.attachments;
+  readonly sending = this.session.sending;
   readonly dragOver = signal(false);
   /** Foto abierta en grande. */
   readonly preview = signal<string | null>(null);
 
   // Cliente
-  readonly customer = signal<AiOrderCustomer | null>(null);
-  readonly customerOptions = signal<AiOrderCustomer[]>([]);
-  readonly customerHint = signal<string | null>(null);
+  readonly customer = this.session.customer;
+  readonly customerOptions = this.session.customerOptions;
+  readonly customerHint = this.session.customerHint;
   readonly customerSearch = signal('');
   readonly customerResults = signal<AiOrderCustomer[]>([]);
   readonly customerActive = signal(0);
@@ -166,18 +143,13 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly settings = signal<SalesOrderCreationSettings>(defaultSalesOrderCreationSettings());
   readonly fiscalConfigs = signal<any[]>([]);
   readonly branches = signal<Branch[]>([]);
-  readonly order = signal<AiOrderData>({
-    expected_delivery_date: todayTijuana(),
-    expected_delivery_time: '',
-    fiscal_configuration_id: '',
-    billing_branch_id: '',
-    sale_scope: 'inventory',
-    currency: 'MXN',
-    requires_selection_assembly: false,
-    for_shipping: false,
-    route_id: '',
-    notes: '',
-  });
+  readonly order = this.session.order;
+  /** La organización conserva lo que se queda a medias. */
+  private readonly keepDrafts = computed(() => this.settings().rules.keep_drafts);
+  private settingsLoaded = false;
+  private destroyed = false;
+  /** Cantidad 0 = «por pesar» (regla de la organización). */
+  readonly zeroQtyAllowed = computed(() => this.settings().rules.allow_zero_quantity);
 
   // Voz
   readonly speechSupported = !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
@@ -188,8 +160,6 @@ export class SalesOrderAiComponent implements OnDestroy {
   private readonly productSearch$ = new Subject<string>();
   private readonly customerSearch$ = new Subject<string>();
   private readonly subs = new Subscription();
-  /** URLs de vista previa (se liberan al salir o empezar otra conversación). */
-  private readonly objectUrls = new Set<string>();
 
   // ---------- Reglas de campos (mismas del alta) ----------
   private readonly fields = computed(() => this.settings().fields);
@@ -217,7 +187,7 @@ export class SalesOrderAiComponent implements OnDestroy {
       found: rows.filter((line) => line.status === 'found').length,
       ambiguous: rows.filter((line) => line.status === 'ambiguous').length,
       missing: rows.filter((line) => line.status === 'not_found').length,
-      noQty: rows.filter((line) => !(Number(line.quantity) > 0)).length,
+      noQty: rows.filter((line) => !(Number(line.quantity) > 0) && !this.isToWeigh(line)).length,
     };
   });
 
@@ -240,6 +210,20 @@ export class SalesOrderAiComponent implements OnDestroy {
   });
 
   constructor() {
+    this.session.attach();
+    const resumed = this.session.hasContent();
+    if (!resumed && !this.order().expected_delivery_date) this.patchOrder({ expected_delivery_date: todayTijuana() });
+    // Copia al equipo lo que se va capturando (solo si la organización conserva borradores).
+    effect((onCleanup) => {
+      this.messages();
+      this.lines();
+      this.draft();
+      this.customer();
+      this.order();
+      if (!this.keepDrafts()) return;
+      const timer = setTimeout(() => this.session.persist(), 400);
+      onCleanup(() => clearTimeout(timer));
+    });
     // Pedido que viene del Asistente IA (?prompt=…): queda escrito, el usuario lo envía.
     const prompt = this.route.snapshot.queryParamMap.get('prompt');
     if (prompt) this.draft.set(prompt);
@@ -279,13 +263,17 @@ export class SalesOrderAiComponent implements OnDestroy {
           this.customerActive.set(0);
         }),
     );
-    this.loadOrderSetup();
+    this.loadOrderSetup(resumed);
+    if (resumed) this.scrollChat();
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.subs.unsubscribe();
     this.stopRecording();
-    this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    if (this.keepDrafts()) this.session.persist();
+    // Si las reglas no alcanzaron a cargar no se borra nada.
+    else if (this.settingsLoaded) this.session.clear();
   }
 
   @HostListener('document:keydown.escape')
@@ -296,14 +284,21 @@ export class SalesOrderAiComponent implements OnDestroy {
   // ---------- Datos de la orden ----------
 
   /** Carga configuración y razones sociales, y pone los valores iniciales como el alta. */
-  private loadOrderSetup(): void {
+  private loadOrderSetup(resumed: boolean): void {
     forkJoin([
       this.salesOrders.getCreationSettings().pipe(catchError(() => of(defaultSalesOrderCreationSettings()))),
       this.fiscalService.listFiscalConfigurations({ status: 'active', limit: 100 } as any).pipe(catchError(() => of(null))),
     ]).subscribe(([settings, fiscal]) => {
       this.settings.set(settings);
+      this.settingsLoaded = true;
       const configs: any[] = (fiscal as any)?.data ?? [];
       this.fiscalConfigs.set(configs);
+      const saved = this.order();
+      if (resumed && saved.fiscal_configuration_id && configs.some((row) => row.id === saved.fiscal_configuration_id)) {
+        // Se retoma: los datos capturados mandan, solo faltan las sucursales de la lista.
+        this.loadBranches(saved.fiscal_configuration_id);
+        return;
+      }
 
       const f = settings.fields;
       const scope = f.sale_scope?.default_value;
@@ -344,12 +339,17 @@ export class SalesOrderAiComponent implements OnDestroy {
       requires_selection_assembly: this.order().sale_scope === 'services' ? false : assembly,
       for_shipping: shipping,
     });
+    this.loadBranches(fiscalId);
+  }
+
+  private loadBranches(fiscalId: string): void {
     this.branchService
       .getBranches(fiscalId)
       .pipe(catchError(() => of([] as Branch[])))
       .subscribe((rows) => {
         const list = Array.isArray(rows) ? rows : [];
         this.branches.set(list);
+        if (list.some((branch) => branch.id === this.order().billing_branch_id)) return;
         const mine = this.auth.getDefaultListBillingBranchId() || this.auth.getBillingBranchId();
         const hidden = !this.fields().billing_branch_id?.visible;
         const pick =
@@ -408,6 +408,7 @@ export class SalesOrderAiComponent implements OnDestroy {
     if (this.messageInput) this.messageInput.nativeElement.style.height = 'auto';
     this.scrollChat();
 
+    const turn = this.session.turn;
     void Promise.all(
       files.map(async (item) => ({
         blob: item.kind === 'image' ? await downscaleImage(item.file, 1800, 0.85) : item.file,
@@ -430,11 +431,15 @@ export class SalesOrderAiComponent implements OnDestroy {
         })
         .subscribe({
           next: (result) => {
+            // Se empezó otra conversación (o se salió sin conservar esta): la respuesta ya no aplica.
+            if (turn !== this.session.turn) return;
             this.sending.set(false);
             this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, files: [] }]);
             this.lines.set(result.lines);
             // "Para mañana": la IA pone la fecha que pidió el cliente.
             if (result.delivery_date) this.patchOrder({ expected_delivery_date: result.delivery_date });
+            if (result.delivery_time) this.patchOrder({ expected_delivery_time: result.delivery_time });
+            if (this.destroyed && this.keepDrafts()) this.session.persist();
             if (!this.customer()) {
               this.customer.set(result.customer.selected);
               this.customerOptions.set(result.customer.options ?? []);
@@ -444,6 +449,7 @@ export class SalesOrderAiComponent implements OnDestroy {
             this.focusComposer();
           },
           error: (err) => {
+            if (turn !== this.session.turn) return;
             this.sending.set(false);
             const message = err?.error?.message;
             this.messages.update((list) => [
@@ -463,14 +469,10 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   reset(): void {
     if (this.sending()) return;
-    this.messages.set([]);
-    this.lines.set([]);
-    this.customer.set(null);
-    this.customerOptions.set([]);
-    this.customerHint.set(null);
-    this.attachments.set([]);
-    this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
-    this.objectUrls.clear();
+    // Razón social, sucursal, envío y demás se quedan; el pedido se borra completo.
+    const { notes: _notes, expected_delivery_time: _time, route_id: _route, ...setup } = this.order();
+    this.session.clear();
+    this.patchOrder(setup);
     this.closeSearch();
     this.focusComposer();
   }
@@ -513,6 +515,10 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   /** Abre el archivo: la foto en grande; el PDF en otra pestaña. */
   openFile(file: ChatFile): void {
+    if (!file.url) {
+      this.toast.info('El archivo ya no está disponible: se recargó la página. Adjúntalo otra vez si lo necesitas.');
+      return;
+    }
     if (file.kind === 'image') this.preview.set(file.url);
     else if (file.kind === 'pdf') window.open(file.url, '_blank', 'noopener');
   }
@@ -520,13 +526,13 @@ export class SalesOrderAiComponent implements OnDestroy {
   private addFiles(files: File[]): void {
     const accepted = files
       .map((file) => ({ file, kind: fileKind(file) }))
-      .filter((item): item is { file: File; kind: FileKind } => item.kind !== null);
+      .filter((item): item is { file: File; kind: ChatFileKind } => item.kind !== null);
     if (accepted.length < files.length) this.toast.warning('Solo se aceptan fotos, PDF y Excel (o CSV).');
     const room = MAX_ATTACHMENTS - this.attachments().length;
     if (accepted.length > room) this.toast.warning(`Máximo ${MAX_ATTACHMENTS} archivos por mensaje.`);
     const added = accepted.slice(0, Math.max(0, room)).map(({ file, kind }) => {
       const url = URL.createObjectURL(file);
-      this.objectUrls.add(url);
+      this.session.trackUrl(url);
       return { file, kind, name: file.name || 'archivo', url };
     });
     if (added.length) this.attachments.update((list) => [...list, ...added]);
@@ -647,10 +653,16 @@ export class SalesOrderAiComponent implements OnDestroy {
     }
   }
 
-  setQuantity(index: number, value: string | number): void {
-    const quantity = Number(value);
+  /** 0 escrito a propósito; vacío sigue siendo «falta la cantidad». */
+  isToWeigh(line: AiOrderLine): boolean {
+    return this.zeroQtyAllowed() && line.quantity === 0;
+  }
+
+  setQuantity(index: number, value: string | number | null): void {
+    const quantity = value === null || value === '' ? NaN : Number(value);
+    const min = this.zeroQtyAllowed() ? 0 : Number.MIN_VALUE;
     this.lines.update((rows) =>
-      rows.map((line, i) => (i === index ? { ...line, quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : null } : line)),
+      rows.map((line, i) => (i === index ? { ...line, quantity: Number.isFinite(quantity) && quantity >= min ? quantity : null } : line)),
     );
   }
 
@@ -811,7 +823,7 @@ export class SalesOrderAiComponent implements OnDestroy {
   }
 }
 
-function fileKind(file: File): FileKind | null {
+function fileKind(file: File): ChatFileKind | null {
   if (file.type.startsWith('image/')) return 'image';
   if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
   if (SHEET_RE.test(file.name) || /spreadsheet|excel|csv/i.test(file.type)) return 'sheet';

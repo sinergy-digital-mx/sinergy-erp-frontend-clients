@@ -221,6 +221,10 @@ export interface SalesOrder {
   warehouse_id?: string | null;
   delivery_date?: string;
   expected_delivery_date?: string;
+  /** HH:mm */
+  expected_delivery_time?: string | null;
+  /** La organización modifica la orden en la ventana completa (también en Mesa de Control). */
+  full_edit?: boolean;
   sales_order_type?: SalesOrderType;
   fiscal_razon_social?: string;
   status?: SalesOrderStatus;
@@ -451,6 +455,8 @@ export interface SalesOrderFilters {
   exclude_paid?: boolean;
   /** Folios: solo órdenes con anticipo. */
   has_advance?: boolean;
+  /** true: con factura vigente; false: sin factura. */
+  invoiced?: boolean;
   assigned_seller_user_id?: string;
 }
 
@@ -468,6 +474,7 @@ export interface SalesOrderExportFilters {
   customer_id?: number | string;
   created_from?: string;
   created_to?: string;
+  invoiced?: boolean;
   is_credit?: boolean;
 }
 

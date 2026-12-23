@@ -1,0 +1,33 @@
+@use '../../styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-order-change-notice-dialog', 480px);
+
+.ocn-changes {
+  max-height: 200px;
+  margin: 0 0 14px;
+  padding: 10px 12px 10px 28px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #111827;
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: disc;
+}
+
+.ocn-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: #4f46e5;
+  }
+}

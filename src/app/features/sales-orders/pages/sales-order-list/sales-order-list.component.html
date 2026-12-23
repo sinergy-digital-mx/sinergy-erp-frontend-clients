@@ -166,15 +166,19 @@
                 <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))">{{ getOrderStatus(order) }}</span>
               </span>
               <span class="lp-card__row">
-                <span class="lp-card__amount">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small></span>
-                <span class="lp-card__side">{{ order.created_at | date: 'MMM d yy' }}</span>
+                <span class="lp-card__amount" [class.so-money--low]="belowMinimum(order) > 0">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small></span>
+                @if (belowMinimum(order) > 0) { <span class="so-low" [title]="minimumHint(order)">Bajo mínimo</span> }
+                <span class="lp-card__side">@if (rules().list_created_time) { {{ createdStamp(order) }} } @else { {{ order.created_at | date: 'MMM d yy' }} }</span>
               </span>
               <span class="lp-card__meta">
                 {{ order.payment_status || 'Sin pago' }}
                 · @if (orderInvoice(order); as invoice) { {{ invoiceBadgeLabel(invoice) }} {{ invoiceStatusLabel(invoice) }} } @else { Sin factura }
-                · {{ getSaleScopeLabel(order) }}
+                @if (rules().list_scope) { · {{ getSaleScopeLabel(order) }} }
                 @if (showBranchColumn()) { · {{ getBranchLabel(order) }} }
               </span>
+              @if (rules().list_notes && order.notes?.trim()) {
+                <span class="so-notes so-notes--card">{{ order.notes }}</span>
+              }
             </button>
           }
         </div>
@@ -209,16 +213,18 @@
   <td>
     <div class="lp-cell">
       <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>@if (item.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }</span>
-      @if (!showColumn('sale_scope') || !showColumn('created_at')) {
+      @if (rules().list_created_time) {
+        <span class="lp-cell__sub">@if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} · }{{ createdStamp(item) }}</span>
+      } @else if ((rules().list_scope && !showColumn('sale_scope')) || !showColumn('created_at')) {
         <span class="lp-cell__sub">
-          @if (!showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }
-          @if (!showColumn('sale_scope') && !showColumn('created_at')) { · }
+          @if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} }
+          @if (rules().list_scope && !showColumn('sale_scope') && !showColumn('created_at')) { · }
           @if (!showColumn('created_at')) { {{ formatDateHuman(item.created_at) }} }
         </span>
       }
     </div>
   </td>
-  @if (showColumn('sale_scope')) {
+  @if (rules().list_scope && showColumn('sale_scope')) {
     <td>
       <span class="lp-tag">{{ getSaleScopeLabel(item) }}</span>
     </td>
@@ -243,6 +249,11 @@
       </div>
     </td>
   }
+  @if (rules().list_notes) {
+    <td class="so-notes-cell">
+      <span class="so-notes">{{ item.notes }}</span>
+    </td>
+  }
   <td>
     <div class="lp-cell">
       <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(item))">{{ getOrderStatus(item) }}</span>
@@ -254,7 +265,12 @@
     </div>
   </td>
   <td>
-    <span class="lp-num so-money">{{ formatCurrency(getOrderTotal(item)) }}</span>
+    <div class="lp-cell">
+      <span class="lp-num so-money" [class.so-money--low]="belowMinimum(item) > 0">{{ formatCurrency(getOrderTotal(item)) }}</span>
+      @if (belowMinimum(item) > 0) {
+        <span class="so-low" [title]="minimumHint(item)">Bajo mínimo</span>
+      }
+    </div>
   </td>
   <td>
     <div class="lp-cell" [title]="paymentMetaLabel(item)">
@@ -269,7 +285,7 @@
       <ng-container *ngTemplateOutlet="invoiceBadge; context: { $implicit: item, compact: false }"></ng-container>
     </td>
   }
-  @if (showColumn('created_at')) {
+  @if (!rules().list_created_time && showColumn('created_at')) {
     <td>
       <span class="lp-cell__sub lp-num">{{ formatDateHuman(item.created_at) }}</span>
     </td>
@@ -445,6 +461,15 @@
             @for (option of saleScopeOptions; track option.value) {
               <option [value]="option.value" [selected]="filters().scope === option.value">{{ option.label }}</option>
             }
+          </select>
+        </label>
+
+        <label class="so-mf__field">
+          <span class="so-mf__label">Factura</span>
+          <select (change)="onInvoicedChange($any($event.target).value)">
+            <option value="" [selected]="!filters().invoiced">Con y sin factura</option>
+            <option value="yes" [selected]="filters().invoiced === 'yes'">Con factura</option>
+            <option value="no" [selected]="filters().invoiced === 'no'">Sin factura</option>
           </select>
         </label>
 

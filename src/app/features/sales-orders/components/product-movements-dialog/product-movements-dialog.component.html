@@ -1,0 +1,63 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Últimos movimientos</h2>
+      <p class="so-modal__subtitle">{{ data.productName }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" (click)="close()">
+      <i class="fi fi-rr-cross-small"></i>
+    </button>
+  </div>
+
+  <div class="so-modal__tabs" role="tablist">
+    @for (item of tabs(); track item.key) {
+      <button
+        type="button"
+        role="tab"
+        class="so-modal__tab"
+        [class.is-active]="tab() === item.key"
+        [attr.aria-selected]="tab() === item.key"
+        (click)="tab.set(item.key)">
+        {{ item.label }} @if (!loading()) { <span class="pm-n">{{ item.count }}</span> }
+      </button>
+    }
+  </div>
+
+  <div class="so-modal__body pm-body">
+    @if (loading()) {
+      <p class="pm-empty">Buscando…</p>
+    } @else if (error(); as message) {
+      <p class="pm-empty" role="alert">{{ message }}</p>
+    } @else if (!rows().length) {
+      <p class="pm-empty">{{ tab() === 'customer' ? 'Este cliente no lo ha comprado antes.' : 'Sin movimientos.' }}</p>
+    } @else {
+      <table class="pm-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Folio</th>
+            @if (tab() !== 'customer') { <th class="pm-party">{{ partyLabel() }}</th> }
+            <th class="num">Cantidad</th>
+            <th class="num">Precio</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.id) {
+            <tr>
+              <td class="pm-date">{{ row.date | date: 'MMM d yy' }}</td>
+              <td class="pm-folio">
+                {{ row.folio || '—' }}
+                @if (tab() !== 'customer' && row.party) { <small class="pm-party-sm">{{ row.party }}</small> }
+              </td>
+              @if (tab() !== 'customer') { <td class="pm-party" [title]="row.party || ''">{{ row.party || '—' }}</td> }
+              <td class="num">
+                @if (row.quantity > 0) { {{ row.quantity | number: '1.0-3' }} <small>{{ row.uom }}</small> } @else { <small>Por pesar</small> }
+              </td>
+              <td class="num"><strong>${{ row.unit_price | number: '1.2-4' }}</strong>@if (row.currency === 'USD') { <small> USD</small> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>

@@ -182,6 +182,10 @@ const INSTRUCTION_SECTIONS: InstructionSection[] = [
 ];
 
 import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { FormsModule } from '@angular/forms';
+import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
+import { formatTime12 } from '../../../../core/utils/time-input.util';
+
 @Component({
   selector: 'app-sales-order-detail-dialog',
   standalone: true,
@@ -199,6 +203,8 @@ import { StampingEnvironmentService } from '../../../settings/services/stamping-
     SalesOrderCreditTabComponent,
     SalesOrderControlDeskTabComponent,
     SalesOrderSubscriptionLinkComponent,
+    TimeFieldComponent,
+    FormsModule,
   ],
   templateUrl: './sales-order-detail-dialog.component.html',
   styleUrl: './sales-order-detail-dialog.component.scss',
@@ -453,6 +459,71 @@ export class SalesOrderDetailDialogComponent {
     );
   }
 
+  /** Modificar todo en la ventana de captura (regla de la organización). */
+  readonly fullEdit = computed(() => !!this.order()?.full_edit && this.canEditLines());
+
+  openFullEdit(): void {
+    const order = this.order();
+    if (!order || !this.fullEdit()) return;
+    this.dialog
+      .open(CreateSalesOrderModalComponent, {
+        width: '1200px',
+        maxWidth: '96vw',
+        maxHeight: '92vh',
+        panelClass: 'create-purchase-order-modal',
+        data: { editOrderId: order.id },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result?.edited) this.loadOrder(true);
+      });
+  }
+
+  /** Editor de fecha y hora de entrega (la orden ya salió de captura pero falta entregarla). */
+  readonly scheduleOpen = signal(false);
+  readonly deliveryTimeDraft = signal('');
+
+  canEditSchedule(): boolean {
+    const order = this.order();
+    return (
+      !!order?.full_edit &&
+      !['Cancelada', 'Entregada', 'Entregada parcial', 'No entregada'].includes(order.general_status || '') &&
+      (this.authService.hasAdminRole() || this.authService.hasPermission(SALES_ORDER_PERMISSIONS.update))
+    );
+  }
+
+  openSchedule(): void {
+    const order = this.order();
+    if (!order) return;
+    this.deliveryDateDraft.set(String(order.expected_delivery_date || '').slice(0, 10));
+    this.deliveryTimeDraft.set(String(order.expected_delivery_time || '').slice(0, 5));
+    this.scheduleOpen.set(true);
+  }
+
+  deliveryTimeLabel(): string {
+    return formatTime12(this.order()?.expected_delivery_time);
+  }
+
+  saveSchedule(): void {
+    const order = this.order();
+    const date = this.deliveryDateDraft();
+    if (!order || !date || this.savingDeliveryDate()) return;
+    this.savingDeliveryDate.set(true);
+    this.salesOrderService.setDeliveryDate(order.id, date, this.deliveryTimeDraft() || null).subscribe({
+      next: () => {
+        this.savingDeliveryDate.set(false);
+        this.scheduleOpen.set(false);
+        this.deliveryDateDraft.set('');
+        this.toast.success(`Entrega de ${order.folio} actualizada.`);
+        this.loadOrder(true);
+      },
+      error: (err) => {
+        this.savingDeliveryDate.set(false);
+        this.toast.error(err?.error?.message || err?.message || 'No se pudo guardar la entrega.');
+      },
+    });
+  }
+
   saveDeliveryDate(): void {
     const order = this.order();
     const date = this.deliveryDateDraft();
@@ -620,6 +691,10 @@ export class SalesOrderDetailDialogComponent {
   openEditLineItem(item: SalesOrderLineItem): void {
     const order = this.order();
     if (!order || !item.id || !this.canEditLines()) return;
+    if (this.fullEdit()) {
+      this.openFullEdit();
+      return;
+    }
 
     this.dialog
       .open(EditSalesOrderLineDialogComponent, {
@@ -678,6 +753,10 @@ export class SalesOrderDetailDialogComponent {
   openAddLineItem(): void {
     const order = this.order();
     if (!order || !this.canEditLines()) return;
+    if (this.fullEdit()) {
+      this.openFullEdit();
+      return;
+    }
 
     const fiscalId = order.fiscal_configuration_id || order.fiscal_configuration?.id;
     const branchId = order.billing_branch_id || order.billing_branch?.id;
@@ -1221,7 +1300,7 @@ export class SalesOrderDetailDialogComponent {
     let count = this.order()?.sale_scope === 'services' ? 4 : 5;
     if (this.hasLineIvaColumn()) count += 1;
     if (this.hasLineIepsColumn()) count += 1;
-    if (this.canEditLines()) count += 1;
+    if (this.canEditLines() && !this.fullEdit()) count += 1;
     return count;
   }
 
@@ -1238,6 +1317,11 @@ export class SalesOrderDetailDialogComponent {
 
   getDisplayedTotal(): string {
     return this.formatCurrency(this.getTotalsSnapshot().total);
+  }
+
+  /** Se pidió sin cantidad: la captura el almacén al surtir. */
+  isToWeigh(item: SalesOrderLineItem): boolean {
+    return !!this.order()?.full_edit && this.getRequestedQuantity(item) === 0;
   }
 
   getRequestedQuantity(item: SalesOrderLineItem): number {

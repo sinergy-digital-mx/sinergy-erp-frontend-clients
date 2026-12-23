@@ -908,6 +908,26 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
     return new Date(y, m - 1, d);
   }
 
+  /** Tiempo manejando entre puntos; lo calcula el mapa al trazar la ruta. */
+  readonly legMinutes = signal<Record<string, number>>({});
+
+  private minutesLabel(minutes: number): string {
+    if (minutes < 60) return `${minutes} min`;
+    const rest = minutes % 60;
+    return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${Math.floor(minutes / 60)} h`;
+  }
+
+  /** «≈ 12 min · 5.3 km» desde el punto anterior. */
+  legLabel(pointId: string, distance?: string): string {
+    const minutes = this.legMinutes()[pointId];
+    return [minutes ? `≈ ${this.minutesLabel(minutes)}` : '', distance ?? ''].filter(Boolean).join(' · ');
+  }
+
+  readonly drivingLabel = computed(() => {
+    const total = Object.values(this.legMinutes()).reduce((sum, value) => sum + value, 0);
+    return total ? `≈ ${this.minutesLabel(total)} manejando` : '';
+  });
+
   distanceLabel(): string {
     const km = this.shipping()?.distance_km;
     return typeof km === 'number' ? `${km.toFixed(1)} km` : '—';

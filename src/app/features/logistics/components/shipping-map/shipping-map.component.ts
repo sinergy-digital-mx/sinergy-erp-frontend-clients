@@ -87,6 +87,9 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
   /** Clic en una entrega: si alguien lo escucha, sustituye al globo. */
   @Output() stopSelected = new EventEmitter<string>();
 
+  /** Minutos manejando desde el punto anterior, por punto (`stop:<id>`, `transfer:<id>`). */
+  @Output() legMinutes = new EventEmitter<Record<string, number>>();
+
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
 
   points: ShippingMapPoint[] = [];
@@ -462,14 +465,24 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
     // Chunk: origin + hasta 23 waypoints + destination por request.
     const chunks = this.chunkRoutePoints(path, 25);
     const service = new DirectionsService();
+    const minutes: Record<string, number> = {};
+    const routed = this.points.map((p) => p.id);
+    let offset = 0;
 
     for (const chunk of chunks) {
+      const from = offset;
+      offset += chunk.length - 1;
       if (token !== this.initToken) return;
       try {
         const result = await this.requestDirections(service, gmaps, chunk);
         if (token !== this.initToken) return;
         if (result) {
           this.paintDirectionsResult(gmaps, result);
+          (result.routes?.[0]?.legs ?? []).forEach((leg: any, i: number) => {
+            const seconds = Number(leg?.duration?.value);
+            const id = routed[from + i + 1];
+            if (id && Number.isFinite(seconds)) minutes[id] = Math.max(1, Math.round(seconds / 60));
+          });
         } else {
           this.drawStraightPolyline(gmaps, chunk);
         }
@@ -478,6 +491,7 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
         this.drawStraightPolyline(gmaps, chunk);
       }
     }
+    if (token === this.initToken) this.ngZone.run(() => this.legMinutes.emit(minutes));
   }
 
   private chunkRoutePoints(

@@ -72,6 +72,9 @@ interface PickRow {
   task: WarehouseControlTask;
 }
 
+/** Prefijo de la nota que pone el servidor cuando Ventas modifica una orden ya en Mesa. */
+const ORDER_CHANGE_NOTE = 'Cambió la orden: ';
+
 @Component({
   selector: 'app-warehouse-control-board',
   standalone: true,
@@ -724,16 +727,16 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     event?.stopPropagation();
     const lines = task.lines ?? [];
     // Pesados: kilos reales; con faltante: lo que sí hay (nada = 0); lo demás sale completo.
-    const payload = lines.some((line) => line.weighed || this.isShort(line))
+    const payload = lines.some((line) => this.needsAmount(line) || this.isShort(line))
       ? {
           lines: lines.map((line) => ({
             id: line.id,
             quantity_base_picked: this.isShort(line)
-              ? line.weighed
+              ? this.needsAmount(line)
                 ? 0
                 : salesQtyToBase(line, Math.min(this.shortHave(line), taskLineSalesOrderedQty(line)))
-              : line.weighed
-                ? salesQtyToBase(line, this.weightOf(line))
+              : this.needsAmount(line)
+                ? this.capturedBase(line)
                 : taskLineBaseOrderedQty(line),
           })),
         }
@@ -744,7 +747,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     );
     const ids = new Set(lines.map((line) => line.id));
     this.checkedLines.update((current) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id))) as Record<string, true>
+      Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
     );
     this.weights.update((current) =>
       Object.fromEntries(Object.entries(current).filter(([id]) => !ids.has(id)))
@@ -844,19 +847,49 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   /** Producto resuelto: puesto, pesado o con faltante marcado. */
   lineResolved(line: WarehouseControlTaskLine): boolean {
     if (this.isShort(line)) return true;
-    return line.weighed ? this.weightOf(line) > 0 : this.isLineChecked(line);
+    return this.needsAmount(line) ? this.weightOf(line) > 0 : this.isLineChecked(line);
   }
 
   /** Kilos reales capturados por el almacén (lo que marcó la báscula). */
   readonly weights = signal<Record<string, string>>({});
 
+  /** El almacén escribe cuánto salió: lo que se pesa y lo pedido sin cantidad. */
+  needsAmount(line: WarehouseControlTaskLine): boolean {
+    return !!line.weighed || !!line.open_quantity;
+  }
+
+  private capturedBase(line: WarehouseControlTaskLine): number {
+    // Sin cantidad pedida no hay proporción que usar: se convierte con el factor de la unidad.
+    return line.open_quantity
+      ? Math.round(this.weightOf(line) * (line.uom_factor || 1) * 1000) / 1000
+      : salesQtyToBase(line, this.weightOf(line));
+  }
+
+  /** La orden cambió cuando la tarima ya iba surtida: lo que no cambió sigue puesto. */
+  orderChanged(task: WarehouseControlTask): boolean {
+    return !!task.return_note?.startsWith(ORDER_CHANGE_NOTE);
+  }
+
+  private readonly keptLines = computed(() => {
+    const kept = new Map<string, string>();
+    for (const { task } of this.whPending()) {
+      if (!this.orderChanged(task)) continue;
+      for (const line of task.lines ?? []) {
+        if (line.line_status !== 'picked' || line.verify_issue) continue;
+        const qty = (Number(line.quantity_base_picked) || 0) / (line.uom_factor || 1);
+        kept.set(line.id, String(Math.round(qty * 1000) / 1000));
+      }
+    }
+    return kept;
+  });
+
   weightOf(line: WarehouseControlTaskLine): number {
-    const value = Number((this.weights()[line.id] ?? '').replace(',', '.'));
+    const value = Number(this.weightText(line).replace(',', '.'));
     return Number.isFinite(value) && value > 0 ? value : 0;
   }
 
   weightText(line: WarehouseControlTaskLine): string {
-    return this.weights()[line.id] ?? '';
+    return this.weights()[line.id] ?? this.keptLines().get(line.id) ?? '';
   }
 
   onWeightFocus(task: WarehouseControlTask, job: WarehouseControlJob): void {
@@ -919,10 +952,10 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
   }
 
   /** Checklist del almacenista: líneas que ya puso en la tarima (solo en pantalla hasta cerrar). */
-  readonly checkedLines = signal<Record<string, true>>({});
+  readonly checkedLines = signal<Record<string, boolean>>({});
 
   isLineChecked(line: WarehouseControlTaskLine): boolean {
-    return this.checkedLines()[line.id] === true;
+    return this.checkedLines()[line.id] ?? this.keptLines().has(line.id);
   }
 
   toggleLine(task: WarehouseControlTask, line: WarehouseControlTaskLine, event?: Event, job?: WarehouseControlJob): void {
@@ -935,10 +968,8 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
     }
     if (task.status !== 'in_progress') return;
     this.checkedLines.update((current) => {
-      const next = { ...current };
-      if (next[line.id]) delete next[line.id];
-      else next[line.id] = true;
-      return next;
+      const on = current[line.id] ?? this.keptLines().has(line.id);
+      return { ...current, [line.id]: !on };
     });
   }
 
@@ -955,6 +986,7 @@ export class WarehouseControlBoardComponent implements OnInit, OnDestroy {
 
   /** "4 Canasta" en la unidad de la orden. */
   lineQtyLabel(line: WarehouseControlTaskLine): string {
+    if (line.open_quantity) return `Por pesar${line.uom_name ? ' · ' + line.uom_name : ''}`;
     return `${this.formatLineQty(taskLineSalesOrderedQty(line))} ${line.uom_name || ''}`.trim();
   }
 

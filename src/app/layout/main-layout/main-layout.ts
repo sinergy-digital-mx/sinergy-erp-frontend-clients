@@ -9,11 +9,12 @@ import { PolluxBrandTextComponent } from '../../core/components/pollux-brand-tex
 import { SystemLogoService } from '../../core/services/system-logo.service';
 import { SystemBrandService } from '../../core/services/system-brand.service';
 import { AuthService } from '../../core/services/auth.service';
+import { OrderDraftBarComponent } from '../../features/sales-orders/components/order-draft-bar/order-draft-bar.component';
 import { PosCartDrawerService } from '../../core/services/pos-cart-drawer.service';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Sidebar, InstallAppHintComponent, LucideAngularModule, PolluxBrandTextComponent],
+  imports: [RouterOutlet, Sidebar, InstallAppHintComponent, OrderDraftBarComponent, LucideAngularModule, PolluxBrandTextComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })

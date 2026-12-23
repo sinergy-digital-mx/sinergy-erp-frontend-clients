@@ -8,6 +8,8 @@
       <h2>
         @if (isEditingQuotation) {
           Editar cotización{{ editingFolio ? ' · ' + editingFolio : '' }}
+        } @else if (isEditingOrder) {
+          Modificar orden{{ editingFolio ? ' · ' + editingFolio : '' }}
         } @else if (isCloning) {
           {{ cloneTitle }}
         } @else if (asQuotation) {
@@ -81,7 +83,7 @@
                 <!-- Hora de entrega (opcional): el planificador la muestra en la tarjeta. -->
                 <div class="oc-field">
                   <label class="oc-label" for="so-time">Hora de entrega <span class="oc-optional">(opcional)</span></label>
-                  <input id="so-time" data-nav="2" type="time" class="form-input" step="900" formControlName="expected_delivery_time">
+                  <app-time-field inputId="so-time" nav="2" formControlName="expected_delivery_time" />
                 </div>
               }
             }
@@ -92,6 +94,7 @@
                 <button
                   type="button"
                   class="oc-label-btn"
+                  [hidden]="isEditingOrder"
                   (click)="openCreateCustomerModal()"
                   title="Crear cliente (Ctrl+I)"
                   aria-label="Crear cliente (Ctrl+I)">
@@ -200,7 +203,7 @@
               <div class="oc-field oc-flow__full">
                 <div class="oc-label-row">
                   <label class="oc-label" for="so-route">Ruta{{ routeRequiredMark() ? ' *' : '' }}</label>
-                  <button type="button" class="oc-label-btn" (click)="openAssignRoute()">Asignar</button>
+                  <button type="button" class="oc-label-btn" [hidden]="isEditingOrder" (click)="openAssignRoute()">Asignar</button>
                 </div>
                 <select id="so-route" data-nav="10" class="form-select" formControlName="route_id">
                   <option value="">Sin ruta</option>
@@ -226,6 +229,7 @@
           </div>
           <p class="oc-flow__keys">
             <kbd class="oc-kbd">Enter</kbd> siguiente · <kbd class="oc-kbd">Shift+Enter</kbd> anterior · al terminar pasa a Productos · <kbd class="oc-kbd">Ctrl+Enter</kbd> guardar
+            @if (rules.product_history) { · <kbd class="oc-kbd">Ctrl+H</kbd> historial del producto }
           </p>
         </section>
       </div>
@@ -359,7 +363,7 @@
               </thead>
               <tbody>
                 @for (item of lineItems; track $index; let i = $index) {
-                  <tr>
+                  <tr [attr.data-row]="i">
                     <td>
                       <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
@@ -371,6 +375,9 @@
                           [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
                           {{ lineStockLabel(item) }}
                         </span>
+                        @if (rules.product_history) {
+                          <button type="button" class="oc-history" tabindex="-1" (click)="openProductHistory(item)" title="Últimos movimientos (Ctrl+H)">Historial</button>
+                        }
                       </div>
                       @if (item.custom_description !== undefined) {
                         <input
@@ -402,7 +409,8 @@
                       </select>
                     </td>
                     <td>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" [attr.min]="zeroQtyAllowed ? 0 : 0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
+                      @if (isToWeigh(item)) { <span class="oc-toweigh">Por pesar</span> }
                     </td>
                     <td>
                       <input
@@ -462,7 +470,7 @@
                         <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="IEPS">
                       </td>
                     }
-                    <td class="num oc-amount">{{ formatMoney(lineTotal(item)) }}</td>
+                    <td class="num oc-amount">{{ isToWeigh(item) ? '—' : formatMoney(lineTotal(item)) }}</td>
                     <td>
                       <button type="button" class="oc-icon-btn" (click)="removeLineItem(i)" title="Quitar renglón" aria-label="Quitar renglón">
                         <i class="fi fi-rr-trash" aria-hidden="true"></i>
@@ -477,7 +485,7 @@
           <!-- Táctil: tarjeta compacta (cantidad, precio e importe a la vista; lo demás al abrir "detalles") -->
           <div class="line-cards">
             @for (item of lineItems; track $index; let i = $index) {
-              <article class="line-card line-card--compact" [class.is-open]="item.details_open">
+              <article class="line-card line-card--compact" [attr.data-row]="i" [class.is-open]="item.details_open">
                 <div class="line-card__head">
                   <span class="line-card__n" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="line-card__info">
@@ -504,7 +512,7 @@
                     <span>Cantidad</span>
                     <span class="qty-stepper">
                       <button type="button" (click)="stepQty(item, -1)" aria-label="Restar uno">−</button>
-                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" min="0.001" step="any" aria-label="Cantidad">
+                      <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" [attr.min]="zeroQtyAllowed ? 0 : 0.001" step="any" aria-label="Cantidad">
                       <button type="button" (click)="stepQty(item, 1)" aria-label="Sumar uno">+</button>
                     </span>
                   </div>
@@ -532,7 +540,7 @@
                   </div>
                   <div class="line-card__amount">
                     <span>Importe</span>
-                    <strong>{{ formatMoney(lineTotal(item)) }}</strong>
+                    <strong>{{ isToWeigh(item) ? 'Por pesar' : formatMoney(lineTotal(item)) }}</strong>
                   </div>
                 </div>
 
@@ -552,6 +560,9 @@
                 </div>
 
                 @if (item.details_open) {
+                  @if (rules.product_history) {
+                    <button type="button" class="oc-history oc-history--card" (click)="openProductHistory(item)">Ver últimos movimientos</button>
+                  }
                   <div class="line-card__grid">
                     <label class="line-card__field">
                       <span>UOM</span>
@@ -631,6 +642,12 @@
           }
         </span>
         <span class="oc-totals__total">Total <strong>{{ formatMoney(draftTotal) }} {{ orderCurrency }}</strong></span>
+        @if (toWeighCount) {
+          <span class="oc-flag">{{ toWeighCount }} por pesar</span>
+        }
+        @if (missingMinimum > 0) {
+          <span class="oc-flag oc-flag--warn" [title]="'Mínimo de orden: $' + formatMoney(rules.min_order_amount || 0)">Faltan ${{ formatMoney(missingMinimum) }} para el mínimo</span>
+        }
       } @else {
         <span class="oc-totals__count">Sin productos</span>
       }
@@ -642,9 +659,9 @@
       }
       <button class="btn btn--primary" (click)="save()" [disabled]="saving" type="button" title="Guardar (Ctrl+Enter)">
         @if (saving) {
-          {{ isEditingQuotation ? 'Guardando...' : 'Creando...' }}
+          {{ isEditingQuotation || isEditingOrder ? 'Guardando...' : 'Creando...' }}
         } @else {
-          {{ isEditingQuotation ? 'Guardar cambios' : isCloning ? (asQuotation ? 'Crear cotización clonada' : 'Crear orden clonada') : asQuotation ? 'Crear cotización' : 'Crear orden' }}
+          {{ isEditingQuotation || isEditingOrder ? 'Guardar cambios' : isCloning ? (asQuotation ? 'Crear cotización clonada' : 'Crear orden clonada') : asQuotation ? 'Crear cotización' : 'Crear orden' }}
         }
       </button>
     </div>
