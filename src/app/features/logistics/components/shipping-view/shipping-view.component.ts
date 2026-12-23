@@ -20,7 +20,7 @@ import { Router } from '@angular/router';
 import { Subject, firstValueFrom, takeUntil } from 'rxjs';
 import { GoogleMapsLoaderService } from '../../../../core/services/google-maps-loader.service';
 import { CartaPorteRoutePoint } from '../../services/shipping.service';
-import { ArrowRight, Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
+import { ArrowRight, ArrowRightLeft, Check, CircleAlert, Locate, LucideAngularModule, MapPin, Plus, RefreshCw, Warehouse, X } from 'lucide-angular';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
@@ -36,6 +36,8 @@ import { TruckService } from '../../services/truck.service';
 import { User } from '../../../rbac-tenant-ui/models';
 import { UserDetailModalComponent } from '../../../rbac-tenant-ui/components/user-detail-modal/user-detail-modal.component';
 import { UserService } from '../../../rbac-tenant-ui/services/user.service';
+import { DELIVERY_STATUS_LABELS, DELIVERY_STATUS_TONES } from '../../models/delivery.model';
+import { MoveStopDialogComponent, MoveStopDialogData } from '../move-stop-dialog/move-stop-dialog.component';
 import { GPS_TRACKING_PERMISSIONS, SHIPPING_PERMISSIONS } from '../../config/permissions.config';
 import { GpsTrackingService } from '../../services/gps-tracking.service';
 import { ShippingMapComponent, ShippingMapVehicle } from '../shipping-map/shipping-map.component';
@@ -98,6 +100,9 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   readonly CircleAlert = CircleAlert;
   readonly Warehouse = Warehouse;
   readonly ArrowRight = ArrowRight;
+  readonly ArrowRightLeft = ArrowRightLeft;
+  readonly deliveryLabels = DELIVERY_STATUS_LABELS;
+  readonly deliveryTones = DELIVERY_STATUS_TONES;
   readonly permissions = SHIPPING_PERMISSIONS;
 
   panel = signal<'route' | 'carta'>('route');
@@ -210,6 +215,40 @@ export class ShippingViewComponent implements OnChanges, OnDestroy {
   canReassignCrew(shipping: Shipping): boolean {
     if (shipping.status !== 'Creado' && shipping.status !== 'En Ruta') return false;
     return !(shipping.carta_porte_uuid && shipping.carta_porte_environment !== 'demo');
+  }
+
+  /** Misma regla que la tripulación, y la orden sin iniciar ni reportar por el chofer. */
+  canMoveStop(stop: ShippingStop): boolean {
+    const shipping = this.shipping();
+    return (
+      !!shipping &&
+      this.canReassignCrew(shipping) &&
+      !shipping.return_started_at &&
+      !stop.delivery_started_at &&
+      !stop.delivery_status &&
+      !stop.approved_status
+    );
+  }
+
+  openMoveStop(stop: ShippingStop): void {
+    const shipping = this.shipping();
+    const billingBranchId = shipping?.origin_billing_branch_id || shipping?.origin?.billing_branch_id;
+    if (!shipping || !billingBranchId) return;
+    const data: MoveStopDialogData = {
+      shippingId: shipping.id,
+      billingBranchId,
+      salesOrderId: stop.sales_order_id,
+      orderLabel: `${this.stopLabel(stop)} · ${stop.customer_name || 'Cliente'}`,
+    };
+    this.dialog
+      .open(MoveStopDialogComponent, { width: '480px', maxWidth: '95vw', maxHeight: '90vh', data })
+      .afterClosed()
+      .subscribe((updated?: Shipping) => {
+        if (!updated) return;
+        this.applyShipping(updated);
+        this.shippingUpdated.emit(updated);
+        this.toastService.notify({ message: 'Orden movida. Se avisó al chofer.', type: 'success', duration: 4000 });
+      });
   }
 
   driverOptions(): User[] {

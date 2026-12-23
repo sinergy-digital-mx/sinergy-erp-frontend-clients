@@ -225,6 +225,19 @@ export const routes: Routes = [
         },
       },
       {
+        // Una orden del viaje: productos, inicio de la entrega y evidencia.
+        path: 'driver-portal/:shippingId/orders/:stopId',
+        canActivate: [permissionGuard],
+        loadComponent: () =>
+          import('./features/logistics/pages/driver-order/driver-order.component')
+            .then(m => m.DriverOrderComponent),
+        data: {
+          permissions: ['DriverPortal:ViewMenu', 'DriverPortal:Read'],
+          permissionMode: 'any',
+          title: 'Entrega',
+        },
+      },
+      {
         path: 'employee-portal',
         loadChildren: () =>
           import('./features/employee-portal/employee-portal.routes')

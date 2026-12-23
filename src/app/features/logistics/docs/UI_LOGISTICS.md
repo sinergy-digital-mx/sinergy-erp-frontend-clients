@@ -1,5 +1,8 @@
 # UI — Logística (lista y calendario)
 
+## 2026-12-23 — Pasar una orden a otro viaje
+- En el itinerario, cada entrega sin iniciar tiene un botón para pasarla a otro viaje abierto de la sucursal o quitarla (`components/move-stop-dialog/`). Funciona con el viaje en ruta y avisa a los choferes. Las que ya inició o reportó muestran su estado y no se pueden mover.
+
 ## 2026-12-17 — Carta porte: km por tramo
 
 - Al abrir «Carta porte» del viaje se calculan solos los km de cada tramo por carretera (Google Maps), del origen al primer destino y de cada destino al siguiente.

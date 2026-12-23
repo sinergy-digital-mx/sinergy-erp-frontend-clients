@@ -1,0 +1,36 @@
+<div class="lgm">
+  <div class="lgm__header">
+    <div class="lgm__heading">
+      <h2 class="lgm__title">Pasar a otro viaje</h2>
+      <p class="lgm__sub">{{ data.orderLabel }}</p>
+    </div>
+    <button type="button" class="lgm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="lgm__body msd">
+    <div class="msd__list" role="radiogroup" aria-label="Destino de la orden">
+      @if (loading()) {
+        <p class="lgm__empty">Cargando viajes…</p>
+      }
+      @for (trip of trips(); track trip.id) {
+        <button type="button" role="radio" class="msd__row" [class.is-on]="target() === trip.id" [attr.aria-checked]="target() === trip.id" (click)="target.set(trip.id)">
+          <strong>{{ trip.short_id || 'Viaje' }}</strong>
+          <span class="lp-status" [attr.data-tone]="trip.status === 'En Ruta' ? 'warn' : 'info'">{{ trip.status }}</span>
+          <small>{{ trip.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }} · {{ trip.truck_placa || trip.truck_name || 'Sin unidad' }} · {{ trip.driver_name || 'Sin chofer' }}</small>
+        </button>
+      }
+      <button type="button" role="radio" class="msd__row" [class.is-on]="target() === null" [attr.aria-checked]="target() === null" (click)="target.set(null)">
+        <strong>Quitar del viaje</strong>
+        <small>Queda libre para mandarla en otro viaje.</small>
+      </button>
+    </div>
+    @if (error(); as message) { <p class="msd__error" role="alert">{{ message }}</p> }
+  </div>
+
+  <div class="lgm__footer">
+    <button type="button" class="lgm__btn lgm__btn--ghost" [disabled]="saving()" (click)="close()">Cancelar</button>
+    <button type="button" class="lgm__btn lgm__btn--primary" [disabled]="target() === undefined || saving()" (click)="save()">{{ action() }}</button>
+  </div>
+</div>

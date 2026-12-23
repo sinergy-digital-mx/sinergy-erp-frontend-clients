@@ -344,6 +344,11 @@
                       } @else {
                         <span class="sv-doc sv-doc--static">{{ stopLabel(stop) }}</span>
                       }
+                      @if (stop.approved_status || stop.delivery_status; as st) {
+                        <span class="lp-status" [attr.data-tone]="deliveryTones[st]">{{ deliveryLabels[st] }}</span>
+                      } @else if (stop.delivery_started_at) {
+                        <span class="lp-status" data-tone="warn">Entregando</span>
+                      }
                       @if (isCurrentStop(stop)) {
                         <span class="sv-doc sv-doc--static sv-doc--accent">Esta orden</span>
                       }
@@ -354,6 +359,11 @@
                         @if (stop.customer_id != null) {
                           <button type="button" class="sv-tool" *hasPermission="permissions.update" matTooltip="Cambiar dirección de entrega" aria-label="Cambiar dirección de entrega" [disabled]="addressUpdating()" (click)="openAddressPicker(stop)">
                             <lucide-icon [img]="MapPin" [size]="14" [strokeWidth]="2"></lucide-icon>
+                          </button>
+                        }
+                        @if (canMoveStop(stop)) {
+                          <button type="button" class="sv-tool" *hasPermission="permissions.update" matTooltip="Pasar a otro viaje o quitar" aria-label="Pasar a otro viaje o quitar" (click)="openMoveStop(stop)">
+                            <lucide-icon [img]="ArrowRightLeft" [size]="14" [strokeWidth]="2"></lucide-icon>
                           </button>
                         }
                       </div>

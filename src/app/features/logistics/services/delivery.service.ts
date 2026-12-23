@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import {
   ApproveStopPayload,
   DeliveryShipment,
+  DriverNotice,
   DriverShipmentSummary,
   ReportDeliveryPayload,
   UnitReturnListResponse,
@@ -35,14 +36,38 @@ export class DeliveryService {
   private readonly returnsUrl = `${environment.api}/tenant/unit-returns`;
 
   // ---- Portal del chofer ----
-  getMyShipments(): Observable<DriverShipmentSummary[]> {
+  /** Activos; con fecha, los de ese día (también cerrados). */
+  getMyShipments(date?: string): Observable<DriverShipmentSummary[]> {
     return this.http
-      .get<any>(`${this.driverUrl}/shipments`)
+      .get<any>(`${this.driverUrl}/shipments`, { params: date ? { date } : {} })
       .pipe(map((res) => (Array.isArray(res) ? res : res?.data ?? []) as DriverShipmentSummary[]));
   }
 
   getMyShipment(id: string): Observable<DeliveryShipment> {
     return this.http.get<any>(`${this.driverUrl}/shipments/${id}`).pipe(map((res) => unwrap<DeliveryShipment>(res)));
+  }
+
+  startStop(shippingId: string, stopId: string): Observable<DeliveryShipment> {
+    return this.http
+      .post<any>(`${this.driverUrl}/shipments/${shippingId}/stops/${stopId}/start`, {})
+      .pipe(map((res) => unwrap<DeliveryShipment>(res)));
+  }
+
+  /** Dejar para después una entrega iniciada. */
+  cancelStart(shippingId: string, stopId: string): Observable<DeliveryShipment> {
+    return this.http
+      .post<any>(`${this.driverUrl}/shipments/${shippingId}/stops/${stopId}/cancel-start`, {})
+      .pipe(map((res) => unwrap<DeliveryShipment>(res)));
+  }
+
+  getNotices(): Observable<DriverNotice[]> {
+    return this.http
+      .get<any>(`${this.driverUrl}/notices`)
+      .pipe(map((res) => (Array.isArray(res) ? res : res?.data ?? []) as DriverNotice[]));
+  }
+
+  acknowledgeNotice(id: string): Observable<unknown> {
+    return this.http.post(`${this.driverUrl}/notices/${id}/ack`, {});
   }
 
   reportStop(
@@ -84,6 +109,13 @@ export class DeliveryService {
 
   getReturn(id: string): Observable<DeliveryShipment> {
     return this.http.get<any>(`${this.returnsUrl}/${id}`).pipe(map((res) => unwrap<DeliveryShipment>(res)));
+  }
+
+  /** La unidad llegó: empieza la recepción. */
+  startReturn(shippingId: string): Observable<DeliveryShipment> {
+    return this.http
+      .post<any>(`${this.returnsUrl}/${shippingId}/start`, {})
+      .pipe(map((res) => unwrap<DeliveryShipment>(res)));
   }
 
   approveStop(shippingId: string, stopId: string, payload: ApproveStopPayload): Observable<DeliveryShipment> {

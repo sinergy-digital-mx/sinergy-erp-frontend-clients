@@ -2,16 +2,16 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 420px;
+  min-height: var(--shipping-map-min-h, 420px);
   background: #eef2f7;
-  border-radius: 12px;
+  border-radius: var(--shipping-map-radius, 12px);
   overflow: hidden;
 }
 
 .shipping-map__host {
   width: 100%;
   height: 100%;
-  min-height: 420px;
+  min-height: var(--shipping-map-min-h, 420px);
 }
 
 .shipping-map__host--hidden {
@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  min-height: 420px;
+  min-height: var(--shipping-map-min-h, 420px);
   padding: 1.5rem;
   text-align: center;
   color: #64748b;

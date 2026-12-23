@@ -200,6 +200,13 @@ export class ShippingService {
       );
   }
 
+  /** Pasa una orden a otro viaje; `null` la quita y queda libre. Avisa a los choferes. */
+  moveStop(id: string, salesOrderId: string, targetId: string | null): Observable<Shipping> {
+    return this.http
+      .post<any>(`${this.baseUrl}/${id}/stops/${salesOrderId}/move`, { target_shipping_id: targetId })
+      .pipe(map((response) => normalizeShipping(response?.data ?? response)));
+  }
+
   recalculateDistance(id: string): Observable<{ shipping: Shipping; message?: string }> {
     return this.http.post<any>(`${this.baseUrl}/${id}/recalculate-distance`, {}).pipe(
       map((response) => ({

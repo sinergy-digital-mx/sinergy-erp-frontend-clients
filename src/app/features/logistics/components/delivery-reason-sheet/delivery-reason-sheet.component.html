@@ -1,0 +1,54 @@
+<dialog #dialog class="drs" aria-labelledby="drs-title" (cancel)="$event.preventDefault(); closed.emit()" (click)="onBackdrop($event)">
+  <form class="drs__panel" (submit)="$event.preventDefault(); confirm()">
+    <header>
+      <h3 id="drs-title">{{ data().title }}</h3>
+      <button type="button" class="drs__close" aria-label="Cerrar" (click)="closed.emit()">✕</button>
+    </header>
+
+    @if (data().partial; as p) {
+      <div class="drs__qty">
+        <span>¿Cuánto entregaste?</span>
+        <div>
+          <button type="button" aria-label="Menos" (click)="step(-1)">−</button>
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            aria-label="Cantidad entregada"
+            [value]="quantity() ?? ''"
+            (input)="setQuantity($any($event.target).value)"
+          />
+          <button type="button" aria-label="Más" (click)="step(1)">+</button>
+        </div>
+        <small>de {{ p.ordered }} {{ p.uom }}@if (quantityOk()) { · regresa {{ returned() }} }</small>
+      </div>
+    }
+
+    <div class="drs__reasons" role="radiogroup" aria-label="Motivo">
+      <span>¿Por qué?</span>
+      @for (option of reasons; track option[0]) {
+        <button
+          type="button"
+          role="radio"
+          [class.is-on]="reason() === option[0]"
+          [attr.aria-checked]="reason() === option[0]"
+          (click)="reason.set(option[0])"
+        >{{ option[1] }}</button>
+      }
+    </div>
+
+    @if (reason() === 'other') {
+      <input
+        type="text"
+        class="drs__notes"
+        maxlength="300"
+        placeholder="Escribe el motivo"
+        aria-label="Motivo"
+        [value]="notes()"
+        (input)="notes.set($any($event.target).value)"
+      />
+    }
+
+    <button type="submit" class="drs__save" [disabled]="!!missing()">{{ missing() ?? 'Guardar' }}</button>
+  </form>
+</dialog>

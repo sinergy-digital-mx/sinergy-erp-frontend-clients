@@ -1,7 +1,7 @@
 /** Entregas por envío: pre-reporte del chofer (LOG-01) y Retorno de unidad (LOG-02). */
 
 export type StopDeliveryStatus = 'delivered' | 'partial' | 'not_delivered';
-export type StopDeliveryReason = 'customer_rejected_good' | 'damaged' | 'other';
+export type StopDeliveryReason = 'customer_rejected_good' | 'damaged' | 'missing' | 'customer_absent' | 'other';
 
 export const DELIVERY_STATUS_LABELS: Record<StopDeliveryStatus, string> = {
   delivered: 'Entregada',
@@ -17,14 +17,18 @@ export const DELIVERY_STATUS_TONES: Record<StopDeliveryStatus, string> = {
 };
 
 export const DELIVERY_REASON_LABELS: Record<StopDeliveryReason, string> = {
-  customer_rejected_good: 'El cliente ya no lo quiere (producto en buen estado)',
-  damaged: 'Producto en mal estado',
+  customer_rejected_good: 'No lo quiso, está en buen estado',
+  damaged: 'Va en mal estado (merma)',
+  missing: 'No venía en la unidad',
+  customer_absent: 'Cerrado o no había quién recibiera',
   other: 'Otro motivo',
 };
 
 export const DELIVERY_REASON_SHORT: Record<StopDeliveryReason, string> = {
   customer_rejected_good: 'Cliente no lo quiere',
-  damaged: 'Mal estado',
+  damaged: 'Merma',
+  missing: 'No venía',
+  customer_absent: 'No había nadie',
   other: 'Otro',
 };
 
@@ -48,6 +52,8 @@ export interface DeliveryLine {
   ordered_quantity: number;
   reported_delivered_quantity: number | null;
   reported_returned_quantity: number | null;
+  reported_reason: StopDeliveryReason | null;
+  reported_notes: string | null;
   delivered_quantity: number | null;
   returned_good_quantity: number | null;
   returned_damaged_quantity: number | null;
@@ -66,6 +72,8 @@ export interface DeliveryStop {
   address_summary: string | null;
   latitude: number | null;
   longitude: number | null;
+  delivery_started_at: string | null;
+  delivery_receiver_name: string | null;
   delivery_status: StopDeliveryStatus | null;
   delivery_reason: StopDeliveryReason | null;
   delivery_notes: string | null;
@@ -80,6 +88,7 @@ export interface DeliveryStop {
 
 export interface DeliveryShipment {
   id: string;
+  folio: string | null;
   shipping_date: string;
   status: string;
   driver_id: string;
@@ -89,6 +98,10 @@ export interface DeliveryShipment {
   truck_placa: string | null;
   origin_billing_branch_id: string | null;
   origin_billing_branch_name: string | null;
+  origin_latitude: number | null;
+  origin_longitude: number | null;
+  /** Bodega ya empezó a recibir la unidad. */
+  return_started_at: string | null;
   notes: string | null;
   returned_at: string | null;
   return_notes: string | null;
@@ -98,8 +111,21 @@ export interface DeliveryShipment {
   warnings?: string[];
 }
 
+/** Aviso de Logística: cambió el viaje del chofer. */
+export interface DriverNotice {
+  id: string;
+  kind: 'stop_removed' | 'stop_added' | 'trip_removed' | 'trip_assigned' | 'trip_cancelled';
+  message: string;
+  shipping_id: string | null;
+  sales_order_id: string | null;
+  created_at: string;
+}
+
+export const DRIVER_NOTICE_EVENT = 'driver:notice';
+
 export interface DriverShipmentSummary {
   id: string;
+  folio: string | null;
   shipping_date: string;
   status: string;
   truck_name: string | null;
@@ -112,7 +138,13 @@ export interface ReportDeliveryPayload {
   status: StopDeliveryStatus;
   reason?: StopDeliveryReason | null;
   notes?: string | null;
-  lines?: Array<{ sales_order_detail_id: string; delivered_quantity: number }>;
+  receiver_name?: string | null;
+  lines?: Array<{
+    sales_order_detail_id: string;
+    delivered_quantity: number;
+    reason?: StopDeliveryReason | null;
+    notes?: string | null;
+  }>;
 }
 
 export interface ApproveStopPayload {
@@ -139,6 +171,8 @@ export interface UnitReturnRow {
   origin_billing_branch_id: string | null;
   origin_billing_branch_name: string | null;
   returned_at: string | null;
+  return_started_at: string | null;
+  folio: string | null;
   progress: ShippingDeliveryProgress | null;
 }
 
@@ -168,7 +202,7 @@ export interface ShippingDeliveryEvent {
   stop_id?: string;
   sales_order_id?: string;
   closed?: boolean;
-  source?: 'driver' | 'operator';
+  source?: 'driver' | 'operator' | 'logistics';
 }
 
 export const SHIPPING_DELIVERY_EVENT = 'shipping:delivery-changed';

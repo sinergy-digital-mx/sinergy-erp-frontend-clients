@@ -5,6 +5,7 @@
       <span class="urd-head__main">Retorno de unidad</span>
       @if (shipment(); as s) {
         <span class="urd-head__sub">
+          @if (s.folio) { {{ s.folio }} · }
           {{ s.truck_placa || s.truck_name || 'Unidad' }} · {{ s.driver_name || 'Sin chofer' }} ·
           {{ s.shipping_date | date: 'MMM d yy' : 'UTC' : 'en-US' }}
         </span>
@@ -31,6 +32,42 @@
       </div>
     }
 
+    @if (s.status === 'Creado') {
+      <p class="urd-empty">El viaje todavía no sale a ruta.</p>
+    }
+    @if (awaitingStart()) {
+      <!-- Paso 1: llegó la unidad -->
+      <section class="urd-arrival">
+        <div>
+          <h3>Debe venir en la unidad</h3>
+          @if (returning().length) {
+            <ul>
+              @for (item of returning(); track item.key) {
+                <li>
+                  <span>{{ item.name }}</span>
+                  <span>
+                    @if (item.good) { {{ item.good }} {{ item.uom }} }
+                    @if (item.damaged) { <em>{{ item.damaged }} {{ item.uom }} merma</em> }
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>El chofer no reportó producto de regreso.</p>
+          }
+          @if (unreported().length) {
+            <p class="urd-arrival__warn">
+              {{ unreported().length === 1 ? 'Una orden sin reporte del chofer' : unreported().length + ' órdenes sin reporte del chofer' }}. Revísalas con cuidado.
+            </p>
+          }
+        </div>
+        @if (canUpdate()) {
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="starting()" (click)="startReturn()">
+            {{ starting() ? 'Iniciando…' : 'Iniciar retorno' }}
+          </button>
+        }
+      </section>
+    } @else if (s.status !== 'Creado') {
     <div class="urd-stops">
       @for (stop of s.stops; track stop.id) {
         @let d = draftOf(stop.id);
@@ -55,6 +92,7 @@
             <div class="urd-report">
               <div class="urd-report__text">
                 <span>Reportó {{ stop.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}</span>
+                @if (stop.delivery_receiver_name) { <span>Recibió: {{ stop.delivery_receiver_name }}</span> }
                 @if (stop.delivery_reason) { <span>Motivo: {{ reasonShort[stop.delivery_reason] }}</span> }
                 @if (stop.delivery_notes) { <span class="urd-report__notes">"{{ stop.delivery_notes }}"</span> }
               </div>
@@ -103,6 +141,7 @@
                     <td>
                       <span class="lp-cell__main">{{ line.product_name }}</span>
                       @if (line.uom_name) { <span class="lp-cell__sub">{{ line.uom_name }}</span> }
+                      @if (line.reason) { <span class="urd-line__why">{{ line.reason }}</span> }
                     </td>
                     <td class="num">{{ line.ordered }}</td>
                     <td class="num">{{ line.reported_delivered ?? '—' }}</td>
@@ -152,8 +191,9 @@
         <p class="urd-empty">Este envío no tiene órdenes.</p>
       }
     </div>
+    }
 
-    @if (isOpen() && canUpdate()) {
+    @if (isOpen() && canUpdate() && !!s.return_started_at) {
       <footer class="urd-foot">
         <input
           type="text"

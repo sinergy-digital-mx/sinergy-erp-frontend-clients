@@ -19,6 +19,7 @@ import {
   progressParts,
 } from '../../models/delivery.model';
 import { DeliveryService } from '../../services/delivery.service';
+import { returningProducts } from '../../utils/delivery-lines.util';
 
 export interface UnitReturnDialogData {
   shippingId: string;
@@ -30,6 +31,8 @@ interface LineDraft {
   uom_name: string | null;
   ordered: number;
   reported_delivered: number | null;
+  /** Motivo que puso el chofer en este producto. */
+  reason: string | null;
   delivered: number;
   good: number;
   damaged: number;
@@ -83,6 +86,17 @@ export class UnitReturnDialogComponent {
     const status = this.shipment()?.status;
     return status === 'Creado' || status === 'En Ruta';
   });
+  /** En ruta y sin iniciar: primero se confirma que la unidad llegó. */
+  readonly awaitingStart = computed(() => {
+    const trip = this.shipment();
+    return trip?.status === 'En Ruta' && !trip.return_started_at;
+  });
+  /** Qué debe venir en la unidad según el chofer. */
+  readonly returning = computed(() => returningProducts(this.shipment()?.stops ?? []));
+  readonly unreported = computed(
+    () => (this.shipment()?.stops ?? []).filter((s) => !s.delivery_status && !s.approved_status),
+  );
+  readonly starting = signal(false);
   readonly progress = computed(() => progressParts(this.shipment()?.progress));
   readonly pendingCount = computed(
     () => (this.shipment()?.stops ?? []).filter((s) => !s.approved_status).length,
@@ -93,7 +107,7 @@ export class UnitReturnDialogComponent {
     this.realtime
       .on<ShippingDeliveryEvent>(SHIPPING_DELIVERY_EVENT)
       .pipe(
-        filter((event) => event?.shipping_id === this.data.shippingId && event.source === 'driver'),
+        filter((event) => event?.shipping_id === this.data.shippingId && event.source !== 'operator'),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.load(true));
@@ -127,11 +141,18 @@ export class UnitReturnDialogComponent {
   /** Propuesta inicial: lo aprobado, o el pre-reporte del chofer (el motivo decide bueno / dañado). */
   private buildDraft(stop: DeliveryStop): StopDraft {
     const status: StopDeliveryStatus = stop.approved_status || stop.delivery_status || 'delivered';
-    const damagedByDefault = stop.delivery_reason === 'damaged';
     return {
       status,
       notes: stop.approval_notes ?? '',
       lines: stop.lines.map((line) => {
+        const reported = line.reported_reason ?? stop.delivery_reason;
+        const damagedByDefault = reported === 'damaged';
+        const reason =
+          reported && (line.reported_returned_quantity ?? 0) > 0
+            ? reported === 'other' && line.reported_notes
+              ? line.reported_notes
+              : DELIVERY_REASON_SHORT[reported]
+            : null;
         if (line.delivered_quantity != null) {
           return {
             sales_order_detail_id: line.sales_order_detail_id,
@@ -139,6 +160,7 @@ export class UnitReturnDialogComponent {
             uom_name: line.uom_name,
             ordered: line.ordered_quantity,
             reported_delivered: line.reported_delivered_quantity,
+            reason,
             delivered: line.delivered_quantity,
             good: line.returned_good_quantity ?? 0,
             damaged: line.returned_damaged_quantity ?? 0,
@@ -153,12 +175,32 @@ export class UnitReturnDialogComponent {
           uom_name: line.uom_name,
           ordered: line.ordered_quantity,
           reported_delivered: line.reported_delivered_quantity,
+          reason,
           delivered,
           good: damagedByDefault ? 0 : returned,
           damaged: damagedByDefault ? returned : 0,
         };
       }),
     };
+  }
+
+  startReturn(): void {
+    if (!this.canUpdate() || this.starting()) return;
+    this.starting.set(true);
+    this.api
+      .startReturn(this.data.shippingId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.starting.set(false);
+          this.changed = true;
+          this.applyShipment(data, false);
+        },
+        error: (err) => {
+          this.starting.set(false);
+          this.notify(err?.error?.message || 'No se pudo iniciar el retorno', 'error');
+        },
+      });
   }
 
   draftOf(stopId: string): StopDraft | null {
@@ -175,10 +217,10 @@ export class UnitReturnDialogComponent {
     this.patchDraft(stop.id, (draft) => ({
       ...draft,
       status,
-      lines: draft.lines.map((line) => {
+      lines: draft.lines.map((line, i) => {
         if (status === 'delivered') return { ...line, delivered: line.ordered, good: 0, damaged: 0 };
         if (status === 'not_delivered') {
-          const damaged = stop.delivery_reason === 'damaged';
+          const damaged = (stop.lines[i]?.reported_reason ?? stop.delivery_reason) === 'damaged';
           return { ...line, delivered: 0, good: damaged ? 0 : line.ordered, damaged: damaged ? line.ordered : 0 };
         }
         return line;

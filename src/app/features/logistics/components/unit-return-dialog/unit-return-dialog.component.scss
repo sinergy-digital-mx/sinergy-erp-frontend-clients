@@ -318,3 +318,72 @@ $faint: #94a3b8;
     flex-wrap: wrap;
   }
 }
+
+// ---- Llegada de la unidad ----
+.urd-arrival {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.75rem 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+
+  > div {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0 0 0.35rem;
+    color: #0f172a;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.8rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 0.82rem;
+  }
+
+  em {
+    margin-left: 0.4rem;
+    color: #b45309;
+    font-style: normal;
+  }
+
+  .urd-arrival__warn {
+    margin-top: 0.5rem;
+    color: #b45309;
+  }
+
+  .lp-btn {
+    height: 40px;
+    padding: 0 1.1rem;
+  }
+}
+
+.urd-line__why {
+  display: block;
+  color: #b45309;
+  font-size: 0.74rem;
+}

@@ -1,0 +1,199 @@
+<!-- Una orden del viaje del chofer (móvil primero). -->
+<div class="list-page do">
+  <header class="do-head">
+    @if (step() === 'evidence') {
+      <button type="button" class="do-back" aria-label="Volver a los productos" (click)="goTo('products')">‹</button>
+    } @else {
+      <a class="do-back" routerLink="/driver-portal" aria-label="Volver a mis entregas">‹</a>
+    }
+    <div class="do-head__who">
+      <h2>{{ stop()?.customer_name || 'Orden' }}</h2>
+      @if (stop(); as s) { <span>{{ s.folio }} · Parada {{ s.stop_sequence }}</span> }
+    </div>
+    @if (status(); as st) {
+      <span class="lp-status" [attr.data-tone]="statusTones[st]">{{ statusLabels[st] }}</span>
+    } @else if (step() !== 'view') {
+      <span class="do-head__step">{{ step() === 'products' ? '1 de 2' : '2 de 2' }}</span>
+    }
+  </header>
+
+  @if (stop(); as s) {
+    <div class="do-body" #body>
+      @if (step() === 'view') {
+        <section class="do-card">
+          <p class="do-address">{{ s.address_summary || 'Sin dirección' }}</p>
+          <div class="do-row">
+            @if (mapUrl(s); as url) { <a class="do-btn" [href]="url" target="_blank" rel="noopener">Cómo llegar</a> }
+            @if (s.customer_phone) { <a class="do-btn" [href]="'tel:' + s.customer_phone">Llamar</a> }
+          </div>
+        </section>
+
+        @if (queued(); as q) {
+          <section class="do-flag" [class.is-bad]="!!q.error">
+            @if (q.error) {
+              <p>No se envió: {{ q.error }}</p>
+              <button type="button" class="do-btn" (click)="discardQueued()">Quitar de pendientes</button>
+            } @else {
+              <p>Guardada en el teléfono. Se envía al volver la señal.</p>
+            }
+          </section>
+        }
+        @if (blocked(); as why) { <p class="do-flag">{{ why }}</p> }
+
+        <section class="do-card">
+          <h3>{{ lines().length }} {{ lines().length === 1 ? 'producto' : 'productos' }}</h3>
+          <ul class="do-lines">
+            @for (line of lines(); track line.sales_order_detail_id) {
+              <li>
+                <span class="do-line__name">{{ line.product_name }}</span>
+                <b>{{ line.ordered }} {{ line.uom_name }}</b>
+                @if (status() && returnedOf(line) > 0) {
+                  <small>
+                    Entregado {{ line.delivered }} · regresa {{ returnedOf(line) }}
+                    @if (line.reason) { · {{ line.reason === 'other' && line.notes ? line.notes : reasonShort[line.reason] }} }
+                  </small>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (s.delivery_status) {
+          <section class="do-card do-proof">
+            <h3>Reportada {{ s.delivery_reported_at | date: 'MMM d yy, h:mm a' : undefined : 'en-US' }}</h3>
+            @if (s.delivery_receiver_name) { <p>Recibió {{ s.delivery_receiver_name }}</p> }
+            @if (s.delivery_notes) { <p>{{ s.delivery_notes }}</p> }
+            <div>
+              @if (s.delivery_photo_url) { <img [src]="s.delivery_photo_url" alt="Foto de la entrega" /> }
+              @if (s.delivery_signature_url) { <img [src]="s.delivery_signature_url" alt="Firma de quien recibió" /> }
+            </div>
+          </section>
+        }
+      }
+
+      @if (step() === 'products') {
+        <p class="do-hint">Todo empieza como completo. Cambia solo lo que no se entregó igual.</p>
+        <ul class="do-picks">
+          @for (line of lines(); track line.sales_order_detail_id; let i = $index) {
+            @let st = lineStatus(line);
+            <li [attr.data-status]="st">
+              <span class="do-line__name">{{ line.product_name }}</span>
+              <b>{{ line.ordered }} {{ line.uom_name }}</b>
+              <div class="do-seg" role="radiogroup" [attr.aria-label]="line.product_name">
+                @for (option of options; track option.value) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.data-value]="option.value"
+                    [class.is-on]="st === option.value"
+                    [attr.aria-checked]="st === option.value"
+                    (click)="choose(i, option.value)"
+                  >{{ option.label }}</button>
+                }
+              </div>
+              @if (st !== 'delivered') {
+                <button type="button" class="do-why" (click)="choose(i, st)">
+                  Entregado {{ line.delivered }} · regresa {{ returnedOf(line) }}
+                  @if (line.reason) { · {{ line.reason === 'other' && line.notes ? line.notes : reasonShort[line.reason] }} }
+                  <span>Cambiar</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <div class="do-row">
+          <button type="button" class="do-btn do-btn--danger" (click)="rejectAll()">No se entregó nada</button>
+          @if (!status()) {
+            <button type="button" class="do-btn" [disabled]="busy()" (click)="postpone()">Dejar para después</button>
+          }
+        </div>
+      }
+
+      @if (step() === 'evidence') {
+        <section class="do-card">
+          <h3>
+            <span class="lp-status" [attr.data-tone]="statusTones[result()]">{{ statusLabels[result()] }}</span>
+          </h3>
+          @if (returnedLines().length) {
+            <ul class="do-lines">
+              @for (line of returnedLines(); track line.sales_order_detail_id) {
+                <li>
+                  <span class="do-line__name">{{ line.product_name }}</span>
+                  <b>regresa {{ returnedOf(line) }} {{ line.uom_name }}</b>
+                  @if (line.reason) { <small>{{ line.reason === 'other' && line.notes ? line.notes : reasonShort[line.reason] }}</small> }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="do-address">Se entregaron los {{ lines().length }} productos completos.</p>
+          }
+        </section>
+
+        <section class="do-card do-evidence">
+          <h3>Foto</h3>
+          @if (photoPreview() || s.delivery_photo_url; as src) { <img [src]="src" alt="Foto de la entrega" /> }
+          <label class="do-btn">
+            {{ photoPreview() || s.delivery_photo_url ? 'Cambiar foto' : 'Tomar foto' }}
+            <input type="file" accept="image/*" capture="environment" hidden (change)="onPhoto($event)" />
+          </label>
+        </section>
+
+        <section class="do-card do-evidence">
+          <h3>Quién recibe</h3>
+          <input type="text" maxlength="120" autocomplete="off" placeholder="Nombre" aria-label="Nombre de quien recibe" [value]="receiver()" (input)="receiver.set($any($event.target).value)" />
+          <app-signature-pad />
+          @if (s.delivery_signature_url && !signed()) { <small>Ya hay una firma guardada. Firma otra vez solo si cambió.</small> }
+        </section>
+
+        <section class="do-card do-evidence">
+          <h3>Nota (opcional)</h3>
+          <input type="text" maxlength="2000" aria-label="Nota" [value]="notes()" (input)="notes.set($any($event.target).value)" />
+        </section>
+      }
+    </div>
+
+    @if (!blocked()) {
+      <footer class="do-foot">
+        @switch (step()) {
+          @case ('view') {
+            @if (status()) {
+              <button type="button" class="do-btn do-btn--big" (click)="goTo('products')">Corregir entrega</button>
+            } @else {
+              <button type="button" class="do-btn do-btn--big do-btn--primary" [disabled]="busy()" (click)="start()">
+                {{ busy() ? 'Iniciando…' : 'Iniciar entrega' }}
+              </button>
+            }
+          }
+          @case ('products') {
+            <button type="button" class="do-btn do-btn--big do-btn--primary" (click)="goTo('evidence')">Seguir a foto y firma</button>
+          }
+          @case ('evidence') {
+            <button type="button" class="do-btn do-btn--big do-btn--primary" [disabled]="busy() || !hasEvidence()" (click)="submit()">
+              {{ busy() ? 'Enviando…' : hasEvidence() ? 'Terminar entrega' : 'Falta la foto o la firma' }}
+            </button>
+          }
+        }
+      </footer>
+    }
+  } @else if (gone()) {
+    <div class="do-body">
+      <section class="do-flag is-bad">
+        <p>{{ goneMessage() || 'Esta orden ya no va en tu viaje. No la entregues.' }}</p>
+        <a class="do-btn" routerLink="/driver-portal">Volver a mis entregas</a>
+      </section>
+    </div>
+  } @else if (store.error() && !store.loading()) {
+    <div class="do-body">
+      <section class="do-flag">
+        <p>{{ store.error() }}</p>
+        <button type="button" class="do-btn" (click)="store.refresh({ tripId: shippingId() })">Intentar otra vez</button>
+      </section>
+    </div>
+  } @else {
+    <p class="do-hint" aria-busy="true">Cargando…</p>
+  }
+</div>
+
+@if (editing(); as e) {
+  <app-delivery-reason-sheet [data]="e.data" (confirmed)="applyReason($event)" (closed)="editing.set(null)" />
+}

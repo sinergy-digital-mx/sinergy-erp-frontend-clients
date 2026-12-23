@@ -1,0 +1,50 @@
+@use '../../styles/logistics-modal' as lgm;
+
+@include lgm.modal('app-move-stop-dialog');
+
+.msd {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msd__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.msd__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    grid-column: 1 / -1;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  &.is-on {
+    border-color: #a5b4fc;
+    background: #eef2ff;
+  }
+}
+
+.msd__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+}

@@ -1,4 +1,4 @@
-import type { ShippingDeliveryProgress } from './delivery.model';
+import type { ShippingDeliveryProgress, StopDeliveryStatus } from './delivery.model';
 export type ShippingStatus = 'Creado' | 'En Ruta' | 'Completado' | 'Cancelado';
 
 export type LocationStatus = 'ok' | 'without_location';
@@ -55,6 +55,10 @@ export interface ShippingStop {
   delivery_longitude?: number | null;
   distance_from_previous_km?: number | null;
   order_status?: string;
+  /** Avance del chofer: iniciada / reportada / aprobada. */
+  delivery_started_at?: string | null;
+  delivery_status?: StopDeliveryStatus | null;
+  approved_status?: StopDeliveryStatus | null;
   /** Total de la orden en pesos (las de USD con su tipo de cambio): valor de la mercancía. */
   order_total?: number | null;
   hasCoords?: boolean;
@@ -170,6 +174,7 @@ export interface Shipping {
   /** Avance de entregas (pre-reporte del chofer / aprobado en Retorno de unidad). */
   delivery_progress?: ShippingDeliveryProgress | null;
   returned_at?: string | null;
+  return_started_at?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -433,6 +438,9 @@ export function normalizeShipping(raw: any): Shipping {
       delivery_longitude: lng,
       distance_from_previous_km: distanceFromPrevious,
       order_status: s.order_status || so?.general_status,
+      delivery_started_at: s.delivery_started_at ?? null,
+      delivery_status: s.delivery_status ?? null,
+      approved_status: s.approved_status ?? null,
       order_total: orderTotalMxn(so),
     } as ShippingStop;
   });

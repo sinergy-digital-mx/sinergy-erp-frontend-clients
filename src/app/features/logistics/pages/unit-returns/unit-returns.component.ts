@@ -90,7 +90,7 @@ export class UnitReturnsComponent {
         pending,
         readyToClose,
         tone: closed ? 'good' : readyToClose ? 'info' : 'warn',
-        statusLabel: closed ? 'Cerrado' : readyToClose ? 'Listo para cerrar' : 'En ruta',
+        statusLabel: closed ? 'Cerrado' : readyToClose ? 'Listo para cerrar' : row.return_started_at ? 'Recibiendo' : 'En ruta',
       };
     }),
   );

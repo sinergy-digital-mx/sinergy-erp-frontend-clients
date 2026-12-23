@@ -131,6 +131,19 @@
     }
   }
 
+  // Chofer: pantalla fija tipo app; solo se mueve la lista.
+  &:has(app-driver-portal, app-driver-order) {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+
+    > app-driver-portal,
+    > app-driver-order {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+  }
+
   // Toda vista con la estructura base (.list-page) va pegada a los bordes.
   &:has(.list-page) {
     padding: 0;

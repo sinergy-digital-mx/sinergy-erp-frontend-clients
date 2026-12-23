@@ -77,10 +77,15 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
   @Input() routePoints: ShippingRoutePoint[] = [];
   @Input() transfers: ShippingTransfer[] = [];
   @Input() vehicle: ShippingMapVehicle | null = null;
+  /** Color del pin por orden (portal del chofer: según el resultado). */
+  @Input() stopColors: Record<string, string> | null = null;
 
   @Output() focusFailed = new EventEmitter<string>();
   /** Clic en el punto de una transferencia: la vista muestra su propia tarjeta de detalle. */
   @Output() transferSelected = new EventEmitter<string>();
+
+  /** Clic en una entrega: si alguien lo escucha, sustituye al globo. */
+  @Output() stopSelected = new EventEmitter<string>();
 
   @ViewChild('mapHost') mapHost?: ElementRef<HTMLDivElement>;
 
@@ -349,11 +354,16 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
       }
 
       const bounds = new gmaps.LatLngBounds();
+      // Varias entregas en la misma dirección: los pines se abren hacia los lados.
+      const samePlace = new Map<string, number>();
       this.points.forEach((p, idx) => {
         const pos = { lat: p.lat, lng: p.lng };
         bounds.extend(pos);
 
         const markerText = this.markerText(p, idx);
+        const place = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+        const shift = samePlace.get(place) ?? 0;
+        samePlace.set(place, shift + 1);
         const marker = new this.maps!.Marker({
           map: this.map!,
           position: pos,
@@ -366,9 +376,9 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
           },
           // Pin de gota chico con el número (mismo color que el itinerario).
           icon: {
-            url: pinMarkerUrl(p.kind === 'transfer' ? '#0f766e' : p.kind === 'origin' ? '#0f172a' : '#4f46e5'),
+            url: pinMarkerUrl(this.pinColor(p)),
             scaledSize: new gmaps.Size(22, 29),
-            anchor: new gmaps.Point(11, 29),
+            anchor: new gmaps.Point(11 - shift * 18, 29),
             labelOrigin: new gmaps.Point(11, 10),
           },
           zIndex: 10 + idx,
@@ -377,6 +387,10 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
           if (p.kind === 'transfer' && this.transferSelected.observed) {
             this.infoWindow?.close();
             this.ngZone.run(() => this.transferSelected.emit(p.id.slice('transfer:'.length)));
+            return;
+          }
+          if (p.kind === 'stop' && this.stopSelected.observed) {
+            this.ngZone.run(() => this.stopSelected.emit(p.id.slice('stop:'.length)));
             return;
           }
           this.openPointInfo(p, marker);
@@ -689,6 +703,12 @@ export class ShippingMapComponent implements OnChanges, AfterViewInit, OnDestroy
       };
       return map[char];
     });
+  }
+
+  private pinColor(point: ShippingMapPoint): string {
+    if (point.kind === 'transfer') return '#0f766e';
+    if (point.kind === 'origin') return '#0f172a';
+    return this.stopColors?.[point.id.slice('stop:'.length)] ?? '#4f46e5';
   }
 
   private markerText(point: ShippingMapPoint, idx: number): string {

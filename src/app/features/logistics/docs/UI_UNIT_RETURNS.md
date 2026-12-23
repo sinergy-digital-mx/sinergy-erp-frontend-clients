@@ -2,6 +2,10 @@
 
 Revisión del regreso del camión: aprobar el resultado de cada orden y cerrar el envío. API: `src/api/unit-returns/docs/API_UNIT_RETURNS.md` (backend).
 
+## 2026-12-23 — Iniciar retorno
+- Al abrir una unidad en ruta se ve lo que debe venir de regreso (bueno y merma) y las órdenes sin reporte. «Iniciar retorno» abre la revisión por orden; la lista la marca «Recibiendo».
+- Cada producto muestra el motivo del chofer y de ahí sale si se propone como bueno o merma.
+
 ## 2026-12-09 — Pegada arriba como las demás vistas
 
 - Tenía el padding del contenedor de Logística y se veía separada. Ahora el shell quita ese padding a toda vista con `.list-page` (`layout/logistics-shell.component.scss`).
