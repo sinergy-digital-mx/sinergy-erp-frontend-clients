@@ -51,6 +51,11 @@ legend {
   font-weight: 600;
 }
 
+.hint {
+  grid-column: 1 / -1;
+  margin: -0.45rem 0 0;
+}
+
 .info {
   display: inline-flex;
   align-items: center;
@@ -109,6 +114,14 @@ legend {
     display: block;
   }
 
+  em {
+    margin-left: 0.3rem;
+    color: #15803d;
+    font-size: 0.72rem;
+    font-style: normal;
+    font-weight: 500;
+  }
+
   strong {
     color: #0f172a;
     font-size: 0.82rem;
@@ -125,9 +138,12 @@ legend {
 
 footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 
   .lp-btn {
+    flex-shrink: 0;
     height: 34px;
     padding: 0 1rem;
   }
@@ -138,8 +154,12 @@ footer {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   footer .lp-btn {
-    flex: 1;
     justify-content: center;
     height: 40px;
   }

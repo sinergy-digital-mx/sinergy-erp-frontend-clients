@@ -27,6 +27,8 @@ export interface LedgerFiscal {
   id: string;
   razon_social: string;
   rfc: string;
+  /** Clave del SAT, por ejemplo 601. */
+  fiscal_regime?: string | null;
 }
 
 export interface LedgerRule {

@@ -2,6 +2,12 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-23 — Pantalla inicial en lenguaje claro
+
+- Preguntas y opciones sin términos contables, con lo recomendado ya elegido. El costo se recomienda según el régimen (`recommendedCost`): «Cuando la vendes» en Régimen General; «Cuando la compras» en 612, 621 y 626.
+- El modal de la «i» explica con un ejemplo de números, qué cambia en las deducciones según el régimen y si se puede cambiar después.
+- Configuración → General usa los mismos nombres.
+
 ## 2026-12-23 — Ayuda en la pantalla inicial
 
 - Cada pregunta de Inicio tiene una «i» que abre `ledger-help-dialog`: qué define, las dos opciones, cuándo conviene cada una y si se puede cambiar después. El costo trae un ejemplo con números.

@@ -25,7 +25,7 @@
                 <input type="checkbox" [checked]="rule.enabled && !locked" [disabled]="locked" (change)="setRule(rule.key, 'enabled', $any($event.target).checked)" />
                 <span>
                   <strong>{{ rules[rule.key].label }}</strong>
-                  <small>{{ locked ? 'No aplica: las compras van directo al costo. Se cambia en General.' : rules[rule.key].help }}</small>
+                  <small>{{ locked ? 'No aplica: la mercancía cuenta como gasto al comprarla. Se cambia en General.' : rules[rule.key].help }}</small>
                 </span>
               </label>
               @if (rule.enabled && !locked) {
@@ -84,31 +84,31 @@
       @case ('general') {
         <div class="card">
           <label class="general">
-            <span><strong>Costo</strong><small>Directo: el costo del mes es lo comprado. Inventario: el costo sale al vender.</small></span>
+            <span><strong>Costo de la mercancía</strong><small>Cuándo cuenta como gasto lo que compras. Define la utilidad de cada mes.</small></span>
             <select (change)="set('cost_method', $any($event.target).value)">
-              <option value="purchases" [selected]="d.cost_method === 'purchases'">Compras directo al costo</option>
-              <option value="inventory" [selected]="d.cost_method === 'inventory'">Compras al inventario</option>
+              <option value="purchases" [selected]="d.cost_method === 'purchases'">Cuando la compras (directo al costo)</option>
+              <option value="inventory" [selected]="d.cost_method === 'inventory'">Cuando la vendes (al inventario)</option>
             </select>
           </label>
           <label class="general">
-            <span><strong>Clientes</strong><small>Cómo se registran en el catálogo.</small></span>
+            <span><strong>Clientes</strong><small>Si ves el saldo de cada cliente o solo el total.</small></span>
             <select (change)="set('customer_accounts', $any($event.target).value)">
-              <option value="individual" [selected]="d.customer_accounts === 'individual'">Una subcuenta por cliente</option>
-              <option value="single" [selected]="d.customer_accounts === 'single'">Una sola cuenta</option>
+              <option value="individual" [selected]="d.customer_accounts === 'individual'">Uno por uno</option>
+              <option value="single" [selected]="d.customer_accounts === 'single'">Todo junto</option>
             </select>
           </label>
           <label class="general">
-            <span><strong>Proveedores</strong><small>Cómo se registran en el catálogo.</small></span>
+            <span><strong>Proveedores</strong><small>Si ves el saldo de cada proveedor o solo el total.</small></span>
             <select (change)="set('vendor_accounts', $any($event.target).value)">
-              <option value="individual" [selected]="d.vendor_accounts === 'individual'">Una subcuenta por proveedor</option>
-              <option value="single" [selected]="d.vendor_accounts === 'single'">Una sola cuenta</option>
+              <option value="individual" [selected]="d.vendor_accounts === 'individual'">Uno por uno</option>
+              <option value="single" [selected]="d.vendor_accounts === 'single'">Todo junto</option>
             </select>
           </label>
           <label class="general">
             <span><strong>Numeración</strong><small>Se fija al contabilizar la primera póliza.</small></span>
             <select (change)="set('numbering', $any($event.target).value)">
-              <option value="month" [selected]="d.numbering === 'month'">Empieza cada mes</option>
-              <option value="year" [selected]="d.numbering === 'year'">Empieza cada año</option>
+              <option value="month" [selected]="d.numbering === 'month'">Desde 1 cada mes</option>
+              <option value="year" [selected]="d.numbering === 'year'">Corrida todo el año</option>
             </select>
           </label>
         </div>

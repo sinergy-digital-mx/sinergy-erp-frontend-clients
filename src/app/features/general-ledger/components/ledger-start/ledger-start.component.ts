@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Info, LucideAngularModule } from 'lucide-angular';
-import type { StartHelpTopic } from '../../config/start-help.config';
+import { recommendedCost, regimeName, type StartHelpTopic } from '../../config/start-help.config';
 import type { CostMethod, PartyAccounts } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -21,7 +21,10 @@ export class LedgerStartComponent {
   readonly context = inject(LedgerContextService);
 
   readonly Info = Info;
-  readonly costMethod = signal<CostMethod>('purchases');
+  /** Al cambiar de razón social este componente se vuelve a crear. */
+  readonly regime = regimeName(this.context.fiscal());
+  readonly recommended = recommendedCost(this.context.fiscal());
+  readonly costMethod = signal<CostMethod>(this.recommended);
   readonly partyAccounts = signal<PartyAccounts>('individual');
   readonly numbering = signal<'month' | 'year'>('month');
   readonly saving = signal(false);

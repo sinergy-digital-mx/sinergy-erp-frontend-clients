@@ -9,34 +9,41 @@
   <div class="acc-modal__body">
     <p class="lead">{{ help.lead }}</p>
 
-    <div class="options">
-      @for (option of help.options; track option.name) {
-        <section>
-          <h3>{{ option.name }}</h3>
-          <p>{{ option.text }}</p>
-          <p class="fits"><strong>Conviene cuando:</strong> {{ option.fits }}</p>
-        </section>
-      }
-    </div>
-
-    @if (help.example; as example) {
-      <div class="example">
-        <p><strong>Ejemplo.</strong> {{ example.intro }}</p>
-        <table>
-          <thead>
-            <tr><td></td><th scope="col">{{ example.columns[0] }}</th><th scope="col">{{ example.columns[1] }}</th></tr>
-          </thead>
-          <tbody>
-            @for (row of example.rows; track row[0]) {
-              <tr><th scope="row">{{ row[0] }}</th><td>{{ row[1] }}</td><td>{{ row[2] }}</td></tr>
+    <h3>Ejemplo</h3>
+    <p>{{ help.example.intro }}</p>
+    <table>
+      <thead>
+        <tr>
+          @for (cell of help.example.head; track cell) { <th scope="col">{{ cell }}</th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of help.example.rows; track row[0]) {
+          <tr>
+            @for (cell of row; track $index) {
+              @if ($first) { <th scope="row">{{ cell }}</th> } @else { <td [class.is-negative]="cell.startsWith('−')">{{ cell }}</td> }
             }
-          </tbody>
-        </table>
-        <p>{{ example.note }}</p>
-      </div>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p>{{ help.example.note }}</p>
+
+    @for (section of help.sections; track section.title) {
+      <h3>{{ section.title }}</h3>
+      @if (section.text) { <p>{{ section.text }}</p> }
+      @if (section.items) {
+        <dl>
+          @for (item of section.items; track item.name) {
+            <dt>{{ item.name }}</dt>
+            <dd>{{ item.text }}</dd>
+          }
+        </dl>
+      }
     }
 
-    <p class="later"><strong>¿Se puede cambiar?</strong> {{ help.later }}</p>
+    <h3>¿Se puede cambiar después?</h3>
+    <p>{{ help.later }}</p>
   </div>
 
   <div class="acc-modal__foot">

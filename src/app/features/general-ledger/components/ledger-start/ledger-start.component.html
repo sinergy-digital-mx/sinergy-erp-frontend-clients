@@ -2,55 +2,79 @@
   @if (context.canConfigure) {
     <header>
       <h3>Iniciar la contabilidad de {{ context.fiscal()?.razon_social }}</h3>
-      <p>Se crea un catálogo de cuentas con códigos del SAT y las reglas para armar las pólizas. Después puedes cambiar todo en Configuración, menos la numeración, que se fija al contabilizar la primera póliza.</p>
+      <p>
+        Ya elegimos lo recomendado{{ regime ? ' para tu régimen (' + regime + ')' : '' }}.
+        Si no tienes una indicación distinta de tu contador, déjalo así y toca «Iniciar contabilidad».
+      </p>
     </header>
 
     <fieldset>
       <legend>
-        ¿Cómo se registra el costo?
-        <button type="button" class="info" aria-label="Más información: ¿Cómo se registra el costo?" title="Más información" (click)="openHelp('cost')"><lucide-icon [img]="Info" [size]="15" /></button>
+        ¿Cuándo cuenta como gasto la mercancía que compras?
+        <button type="button" class="info" aria-label="Explicación: cuándo cuenta como gasto la mercancía" title="Ver explicación" (click)="openHelp('cost')"><lucide-icon [img]="Info" [size]="15" /></button>
       </legend>
-      <label class="option" [class.is-on]="costMethod() === 'purchases'">
-        <input type="radio" name="cost" [checked]="costMethod() === 'purchases'" (change)="costMethod.set('purchases')" />
-        <span><strong>Las compras van directo al costo</strong><small>El costo del mes es lo que se compró en el mes. Común en producto que rota rápido.</small></span>
-      </label>
+      <p class="hint">Define la utilidad de cada mes. Ejemplo: compras $100 de mercancía y este mes vendes la mitad.</p>
       <label class="option" [class.is-on]="costMethod() === 'inventory'">
         <input type="radio" name="cost" [checked]="costMethod() === 'inventory'" (change)="costMethod.set('inventory')" />
-        <span><strong>Las compras van al inventario</strong><small>El costo sale del inventario al vender. La utilidad del mes compara cada venta con su costo.</small></span>
+        <span>
+          <strong>Cuando la vendes @if (recommended === 'inventory') { <em>Recomendado</em> }</strong>
+          <small>Este mes cuentan $50. Los otros $50 esperan en tu inventario hasta que se vendan.</small>
+        </span>
+      </label>
+      <label class="option" [class.is-on]="costMethod() === 'purchases'">
+        <input type="radio" name="cost" [checked]="costMethod() === 'purchases'" (change)="costMethod.set('purchases')" />
+        <span>
+          <strong>Cuando la compras @if (recommended === 'purchases') { <em>Recomendado</em> }</strong>
+          <small>Este mes cuentan los $100 completos, aunque la mitad siga en bodega.</small>
+        </span>
       </label>
     </fieldset>
 
     <fieldset>
       <legend>
-        ¿Cómo se llevan clientes y proveedores?
-        <button type="button" class="info" aria-label="Más información: ¿Cómo se llevan clientes y proveedores?" title="Más información" (click)="openHelp('parties')"><lucide-icon [img]="Info" [size]="15" /></button>
+        ¿Cómo quieres ver lo que te deben y lo que debes?
+        <button type="button" class="info" aria-label="Explicación: saldos de clientes y proveedores" title="Ver explicación" (click)="openHelp('parties')"><lucide-icon [img]="Info" [size]="15" /></button>
       </legend>
       <label class="option" [class.is-on]="partyAccounts() === 'individual'">
         <input type="radio" name="party" [checked]="partyAccounts() === 'individual'" (change)="partyAccounts.set('individual')" />
-        <span><strong>Una subcuenta por cada uno</strong><small>Se crean solas al generar pólizas.</small></span>
+        <span>
+          <strong>Uno por uno <em>Recomendado</em></strong>
+          <small>Ves el saldo de cada cliente y de cada proveedor. Sus cuentas se crean solas.</small>
+        </span>
       </label>
       <label class="option" [class.is-on]="partyAccounts() === 'single'">
         <input type="radio" name="party" [checked]="partyAccounts() === 'single'" (change)="partyAccounts.set('single')" />
-        <span><strong>Una sola cuenta para todos</strong><small>Catálogo más corto; el nombre queda en cada movimiento.</small></span>
+        <span>
+          <strong>Todo junto</strong>
+          <small>Ves un total de clientes y un total de proveedores, sin separar por nombre.</small>
+        </span>
       </label>
     </fieldset>
 
     <fieldset>
       <legend>
-        ¿Cuándo vuelve a empezar la numeración?
-        <button type="button" class="info" aria-label="Más información: ¿Cuándo vuelve a empezar la numeración?" title="Más información" (click)="openHelp('numbering')"><lucide-icon [img]="Info" [size]="15" /></button>
+        ¿Cómo se numeran las pólizas?
+        <button type="button" class="info" aria-label="Explicación: numeración de las pólizas" title="Ver explicación" (click)="openHelp('numbering')"><lucide-icon [img]="Info" [size]="15" /></button>
       </legend>
+      <p class="hint">Es solo su número de folio. No cambia tus importes.</p>
       <label class="option" [class.is-on]="numbering() === 'month'">
         <input type="radio" name="numbering" [checked]="numbering() === 'month'" (change)="numbering.set('month')" />
-        <span><strong>Cada mes</strong><small>Ingresos 1, 2, 3… en cada mes.</small></span>
+        <span>
+          <strong>Desde 1 cada mes <em>Recomendado</em></strong>
+          <small>Enero: 1, 2, 3. Febrero: 1, 2, 3.</small>
+        </span>
       </label>
       <label class="option" [class.is-on]="numbering() === 'year'">
         <input type="radio" name="numbering" [checked]="numbering() === 'year'" (change)="numbering.set('year')" />
-        <span><strong>Cada año</strong><small>El consecutivo sigue de enero a diciembre.</small></span>
+        <span>
+          <strong>Corrida todo el año</strong>
+          <small>Enero: 1, 2, 3. Febrero: 4, 5, 6.</small>
+        </span>
       </label>
     </fieldset>
 
     <footer>
+      <p>Puedes cambiarlo después en Configuración. La numeración, solo antes de contabilizar la primera póliza.</p>
       <button type="button" class="lp-btn lp-btn--primary" [disabled]="saving()" (click)="start()">
         {{ saving() ? 'Creando catálogo…' : 'Iniciar contabilidad' }}
       </button>
