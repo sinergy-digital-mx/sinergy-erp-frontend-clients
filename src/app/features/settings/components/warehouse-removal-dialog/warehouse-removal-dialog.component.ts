@@ -1,7 +1,10 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { LucideAngularModule, X } from 'lucide-angular';
+import {
+  ArrowLeftRight, ArrowRight, ClipboardCheck, FileText, LucideAngularModule, LucideIconData, Package, ShoppingCart, Truck,
+  UserCheck, Users, Warehouse, X,
+} from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
@@ -29,6 +32,18 @@ export class WarehouseRemovalDialogComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   readonly X = X;
+  readonly ArrowRight = ArrowRight;
+  readonly icons: Record<string, LucideIconData> = {
+    stock: Package,
+    orders: ShoppingCart,
+    transfers: ArrowLeftRight,
+    purchases: Warehouse,
+    audits: ClipboardCheck,
+    quotations: FileText,
+    shippings: Truck,
+    customers: Users,
+    users: UserCheck,
+  };
   readonly summary = signal<WarehouseRemovalSummary | null>(null);
   readonly loadError = signal<string | null>(null);
   readonly destinationId = signal('');

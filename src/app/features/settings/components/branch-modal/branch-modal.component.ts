@@ -212,7 +212,7 @@ export class BranchModalComponent implements OnInit {
     const id = warehouse.id;
     this.dialog
       .open(WarehouseRemovalDialogComponent, {
-        width: '520px',
+        width: '760px',
         maxWidth: '96vw',
         data: {
           warehouse: { id, name: warehouse.name },

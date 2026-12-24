@@ -6,6 +6,9 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-24 — Diálogo de quitar almacén en tarjetas
+- 760px de ancho; una tarjeta por tipo de registro (2 columnas, 1 en móvil) con ícono, total y folios en etiquetas, y un bloque «Sale de → Mover todo a». Pedido porque la lista gris se veía apretada y sin estructura.
+
 ## 2026-12-24 — Quitar un almacén describe y mueve todo lo que tiene
 - El diálogo lista lo que hay en el almacén con cantidad y folios (existencia, órdenes con producto apartado o por surtir, transferencias, compras, auditorías, cotizaciones, envíos, clientes, usuarios) y pide un solo destino. Al confirmar todo pasa a ese almacén y el viejo queda inactivo.
 - Ya no se detiene por órdenes o transferencias pendientes ni por cantidad de lotes; solo si la sucursal no tiene otro almacén activo.

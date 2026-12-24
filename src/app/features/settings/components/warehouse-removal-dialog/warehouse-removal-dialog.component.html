@@ -15,39 +15,53 @@
         @if (info.blocker) {
           <p class="wr-text">{{ info.blocker }}</p>
         } @else if (info.dependencies.length) {
-          <p class="wr-text">
-            Vas a quitar <strong>{{ data.warehouse.name }}</strong>. Todo esto está ahí y se tiene que mover a otro almacén:
-          </p>
-          <ul class="wr-list">
+          <div class="wr-intro">
+            <h3 class="wr-title">Esto es lo que hay en {{ data.warehouse.name }}</h3>
+            <p class="wr-sub">Todo se mueve junto al almacén que elijas.</p>
+          </div>
+          <ul class="wr-grid">
             @for (item of info.dependencies; track item.key) {
-              <li class="wr-item">
-                <span class="wr-item__count">{{ item.count | number }}</span>
-                <div class="wr-item__body">
-                  <span class="wr-item__label">{{ item.label }}</span>
-                  @if (item.detail) { <span class="wr-item__detail">{{ item.detail }}</span> }
-                  @if (item.folios.length) {
-                    <span class="wr-item__detail">{{ item.folios.join(', ') }}{{ item.count > item.folios.length ? ' y ' + (item.count - item.folios.length) + ' más' : '' }}</span>
-                  }
+              <li class="wr-card">
+                <div class="wr-card__head">
+                  <span class="wr-card__icon"><lucide-icon [img]="icons[item.key] ?? icons['stock']" [size]="16"></lucide-icon></span>
+                  <span class="wr-card__label">{{ item.label }}</span>
+                  <span class="wr-card__count">{{ item.count | number }}</span>
                 </div>
+                @if (item.detail) { <p class="wr-card__detail">{{ item.detail }}</p> }
+                @if (item.folios.length) {
+                  <div class="wr-card__folios">
+                    @for (folio of item.folios; track folio) { <span class="wr-folio">{{ folio }}</span> }
+                    @if (item.count > item.folios.length) {
+                      <span class="wr-folio wr-folio--more">+{{ item.count - item.folios.length }} más</span>
+                    }
+                  </div>
+                }
               </li>
             }
           </ul>
-          <div class="wr-field">
-            <label class="fd-label" for="wr_destination">Mover todo a <span class="fd-req">*</span></label>
-            <select id="wr_destination" [disabled]="saving()" (change)="destinationId.set($any($event.target).value)">
-              <option value="">Selecciona un almacén</option>
-              @for (item of destinations(); track item.id) {
-                <option [value]="item.id" [selected]="item.id === destinationId()">{{ item.name }}{{ item.prefix ? ' · ' + item.prefix : '' }}</option>
+          <div class="wr-move">
+            <div class="wr-move__side">
+              <span class="fd-label">Sale de</span>
+              <span class="wr-move__name">{{ data.warehouse.name }}</span>
+            </div>
+            <lucide-icon class="wr-move__arrow" [img]="ArrowRight" [size]="18"></lucide-icon>
+            <div class="wr-move__side">
+              <label class="fd-label" for="wr_destination">Mover todo a <span class="fd-req">*</span></label>
+              <select id="wr_destination" [disabled]="saving()" (change)="destinationId.set($any($event.target).value)">
+                <option value="">Selecciona un almacén</option>
+                @for (item of destinations(); track item.id) {
+                  <option [value]="item.id" [selected]="item.id === destinationId()">{{ item.name }}{{ item.prefix ? ' · ' + item.prefix : '' }}</option>
+                }
+              </select>
+            </div>
+            <p class="wr-move__note">
+              @if (destinationId()) {
+                {{ data.warehouse.name }} queda inactivo y conserva su historial. No se puede deshacer; mueve también la mercancía física.
+              } @else {
+                Solo aparecen almacenes activos y ya guardados de esta sucursal.
               }
-            </select>
-            <p class="fd-hint">Solo almacenes activos y ya guardados de esta sucursal.</p>
-          </div>
-          @if (destinationId()) {
-            <p class="fd-hint fd-hint--warn">
-              Al confirmar, todo pasa a {{ destinationName() }} en este momento y {{ data.warehouse.name }} queda inactivo, con su historial. No se puede deshacer.
-              Mueve también la mercancía física.
             </p>
-          }
+          </div>
         } @else if (info.status === 'inactive') {
           <p class="wr-text">Ya está inactivo y sin nada pendiente. No se borra para conservar su historial.</p>
         } @else {

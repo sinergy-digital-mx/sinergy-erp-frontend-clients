@@ -1,12 +1,12 @@
 {
-  "version": "0.0.511",
-  "buildId": "0.0.511-1798143972647",
-  "builtAt": "2026-12-24T20:26:12.647Z",
+  "version": "0.0.512",
+  "buildId": "0.0.512-1798144132572",
+  "builtAt": "2026-12-24T20:28:52.572Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Al quitar un almacén ahora se describe todo lo que tiene (existencia, órdenes con producto apartado, transferencias, compras, auditorías y cotizaciones, con sus folios), eliges a qué almacén va y todo se mueve en un solo paso.",
+      "message": "La ventana para quitar un almacén es más ancha y muestra cada cosa en su tarjeta, con sus folios.",
       "module": "settings",
       "moduleLabel": "Configuración"
     }
