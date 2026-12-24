@@ -1,0 +1,14 @@
+// Quitar almacén: spec de modales compartida (settings/styles/_fiscal-dialog.scss).
+@use '../../styles/fiscal-dialog';
+
+.wr-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.wr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}

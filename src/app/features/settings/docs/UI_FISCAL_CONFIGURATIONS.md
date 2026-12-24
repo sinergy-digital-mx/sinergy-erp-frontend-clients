@@ -6,6 +6,10 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-24 — Quitar un almacén mueve su inventario
+- «Eliminar» en un almacén con movimientos abre `warehouse-removal-dialog`: dice cuánta existencia tiene, pregunta a qué almacén de la sucursal moverla y al confirmar crea la transferencia y lo deja inactivo. Uno nuevo o sin movimientos se quita de la lista como antes.
+- Si algo lo impide (órdenes apartadas, transferencias sin recibir), el diálogo dice qué y con qué folios. Pedido porque al guardar salía el error genérico del servidor.
+
 ## 2026-12-21 — «Venta directa (sin caja)» por sucursal
 - En el modal de sucursal sale la sección «Punto de venta» con la casilla «Venta directa (sin caja)», solo si la organización tiene el submódulo Venta directa. Apagada, esa sucursal usa POS Ventas y POS Caja. Se manda `pos_direct_sale` (1/0).
 - Antes la venta directa era para toda la organización; La Góndola necesitaba Las Palmas sin caja y Otay con caja.

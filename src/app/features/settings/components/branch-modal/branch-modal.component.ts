@@ -7,6 +7,7 @@ import { Branch, BranchWarehouse } from '../../models/branch.model';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { SelectComponent } from '../../../../core/components/select/select.component';
 import { LocationMapFieldsComponent } from '../../../../core/components/location-map-fields/location-map-fields.component';
+import { WarehouseRemovalDialogComponent } from '../warehouse-removal-dialog/warehouse-removal-dialog.component';
 import { WarehouseDetailModalComponent } from '../warehouse-detail-modal/warehouse-detail-modal.component';
 import {
   DOCUMENT_PREFIX_ERROR,
@@ -201,8 +202,33 @@ export class BranchModalComponent implements OnInit {
     });
   }
 
+  /** Nuevo o sin movimientos: se quita de la lista. Con historia: se mueve su inventario y queda inactivo. */
   removeWarehouse(index: number): void {
-    this.warehouses.update((list) => list.filter((_, i) => i !== index));
+    const warehouse = this.warehouses()[index];
+    if (!warehouse?.id || !warehouse.in_use) {
+      this.warehouses.update((list) => list.filter((_, i) => i !== index));
+      return;
+    }
+    const id = warehouse.id;
+    this.dialog
+      .open(WarehouseRemovalDialogComponent, {
+        width: '460px',
+        maxWidth: '96vw',
+        data: {
+          warehouse: { id, name: warehouse.name },
+          currentNames: Object.fromEntries(
+            this.warehouses().filter((item) => item.id).map((item) => [item.id, item.name]),
+          ),
+        },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        // Ya está en el servidor; aquí solo se refleja (el destino ahora también tiene movimientos).
+        this.warehouses.update((list) =>
+          list.map((item) => (item.id === id ? { ...item, status: 'inactive' as const } : item)),
+        );
+      });
   }
 
   getWarehouseStatusClass(status?: string): string {

@@ -1,0 +1,57 @@
+<div class="fd">
+  <header class="fd-head">
+    <div class="fd-head__body">
+      <h2 class="fd-head__title">Quitar almacén</h2>
+      <p class="fd-head__sub">{{ data.warehouse.name }}</p>
+    </div>
+    <button type="button" class="fd-close" aria-label="Cerrar" [disabled]="saving()" (click)="dialogRef.close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="fd-body">
+    @if (summary(); as info) {
+      <section class="fd-section">
+        @if (info.blocker) {
+          <p class="wr-text">{{ info.blocker }}</p>
+        } @else if (info.batches > 0) {
+          <p class="wr-text">
+            Tiene existencia de <strong>{{ info.products }} {{ info.products === 1 ? 'producto' : 'productos' }}</strong>
+            en {{ info.batches }} {{ info.batches === 1 ? 'lote' : 'lotes' }}. Elige a dónde moverla.
+          </p>
+          <div class="wr-field">
+            <label class="fd-label" for="wr_destination">Mover a <span class="fd-req">*</span></label>
+            <select id="wr_destination" [disabled]="saving()" (change)="destinationId.set($any($event.target).value)">
+              <option value="">Selecciona un almacén</option>
+              @for (item of destinations(); track item.id) {
+                <option [value]="item.id" [selected]="item.id === destinationId()">{{ item.name }}{{ item.prefix ? ' · ' + item.prefix : '' }}</option>
+              }
+            </select>
+            <p class="fd-hint">Solo almacenes ya guardados de esta sucursal. Si el nuevo no aparece, guarda la sucursal primero.</p>
+          </div>
+          <p class="fd-hint">Se hace una transferencia con folio en este momento y el almacén queda inactivo, con su historial.</p>
+        } @else if (info.status === 'inactive') {
+          <p class="wr-text">Ya está inactivo y sin existencia. No se borra para conservar su historial.</p>
+        } @else {
+          <p class="wr-text">No tiene existencia. Quedará inactivo en este momento, con su historial.</p>
+        }
+      </section>
+    } @else if (loadError()) {
+      <div class="fd-empty"><p>{{ loadError() }}</p></div>
+    } @else {
+      <div class="fd-loading"><app-spinner></app-spinner><p>Revisando existencia…</p></div>
+    }
+  </div>
+
+  <footer class="fd-foot">
+    <button type="button" class="fd-btn fd-btn--ghost" [disabled]="saving()" (click)="dialogRef.close()">
+      {{ canRemove() ? 'Cancelar' : 'Cerrar' }}
+    </button>
+    @if (canRemove()) {
+      <button type="button" class="fd-btn fd-btn--primary" [disabled]="saving() || (needsDestination() && !destinationId())" (click)="confirm()">
+        @if (saving()) { <span class="fd-spin" aria-hidden="true"></span> }
+        {{ needsDestination() ? (saving() ? 'Moviendo…' : 'Mover y desactivar') : 'Desactivar' }}
+      </button>
+    }
+  </footer>
+</div>

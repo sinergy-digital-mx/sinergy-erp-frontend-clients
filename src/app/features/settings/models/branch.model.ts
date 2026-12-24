@@ -12,6 +12,8 @@ export interface BranchWarehouse {
   latitude?: number | null;
   longitude?: number | null;
   status?: 'active' | 'inactive';
+  /** Ya tiene inventario o movimientos: no se borra, se mueve y queda inactivo. */
+  in_use?: boolean;
   metadata?: Record<string, unknown> | null;
 }
 

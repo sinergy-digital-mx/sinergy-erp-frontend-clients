@@ -68,3 +68,24 @@ export interface WarehouseQueryParams {
   country?: string;
   code?: string;
 }
+
+/** Qué pasa si se quita el almacén (GET tenant/warehouses/:id/removal). */
+export interface WarehouseRemovalSummary {
+  id: string;
+  name: string;
+  status: string;
+  in_use: boolean;
+  batches: number;
+  products: number;
+  open_transfers: number;
+  open_orders: number;
+  blocker: string | null;
+  destinations: Array<{ id: string; name: string; prefix: string | null }>;
+}
+
+export interface WarehouseRemovalResult {
+  id: string;
+  status: 'inactive';
+  transfer_folio: string | null;
+  batches_moved: number;
+}

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { Warehouse, CreateWarehouseDto, UpdateWarehouseDto, WarehouseListResponse, WarehouseQueryParams } from '../models/warehouse.model';
+import { WarehouseRemovalResult, WarehouseRemovalSummary, Warehouse, CreateWarehouseDto, UpdateWarehouseDto, WarehouseListResponse, WarehouseQueryParams } from '../models/warehouse.model';
 
 @Injectable({
   providedIn: 'root'
@@ -28,6 +28,19 @@ export class WarehouseService {
 
   updateWarehouse(id: string, data: UpdateWarehouseDto): Observable<Warehouse> {
     return this.http.put<Warehouse>(`${this.api}/tenant/warehouses/${id}`, data);
+  }
+
+  /** Existencia del almacén, a dónde se puede mover y qué impide quitarlo. */
+  getRemovalSummary(id: string): Observable<WarehouseRemovalSummary> {
+    return this.http.get<WarehouseRemovalSummary>(`${this.api}/tenant/warehouses/${id}/removal`);
+  }
+
+  /** Mueve la existencia (si hay) y deja el almacén inactivo. */
+  removeWarehouse(id: string, destinationId: string | null): Observable<WarehouseRemovalResult> {
+    return this.http.post<WarehouseRemovalResult>(
+      `${this.api}/tenant/warehouses/${id}/removal`,
+      destinationId ? { destination_warehouse_id: destinationId } : {},
+    );
   }
 
   deleteWarehouse(id: string): Observable<void> {
