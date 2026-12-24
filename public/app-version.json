@@ -1,20 +1,14 @@
 {
-  "version": "0.0.509",
-  "buildId": "0.0.509-1798066963745",
-  "builtAt": "2026-12-23T23:02:43.745Z",
+  "version": "0.0.510",
+  "buildId": "0.0.510-1798141908152",
+  "builtAt": "2026-12-24T19:51:48.152Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Cuentas por cobrar incluye las órdenes pendientes sin almacén asignado, que antes no aparecían.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
-    },
-    {
-      "scope": "backend",
-      "message": "Flujo de deuda muestra las órdenes pendientes de clientes con crédito activo, aunque la orden no se haya marcado a crédito.",
-      "module": "accounting",
-      "moduleLabel": "Cobranza y pagos"
+      "scope": "frontend",
+      "message": "Al quitar un almacén que ya tiene inventario, el sistema pregunta a qué almacén de la sucursal moverlo, hace la transferencia y lo deja inactivo con su historial. Antes, guardar la sucursal daba un error del servidor. Si hay órdenes apartad",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }
