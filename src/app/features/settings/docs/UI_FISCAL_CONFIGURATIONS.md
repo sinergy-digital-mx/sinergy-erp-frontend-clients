@@ -6,6 +6,11 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-24 — Quitar un almacén describe y mueve todo lo que tiene
+- El diálogo lista lo que hay en el almacén con cantidad y folios (existencia, órdenes con producto apartado o por surtir, transferencias, compras, auditorías, cotizaciones, envíos, clientes, usuarios) y pide un solo destino. Al confirmar todo pasa a ese almacén y el viejo queda inactivo.
+- Ya no se detiene por órdenes o transferencias pendientes ni por cantidad de lotes; solo si la sucursal no tiene otro almacén activo.
+- Pedido porque había que surtir, cancelar o recibir todo antes de poder quitarlo.
+
 ## 2026-12-24 — Quitar un almacén mueve su inventario
 - «Eliminar» en un almacén con movimientos abre `warehouse-removal-dialog`: dice cuánta existencia tiene, pregunta a qué almacén de la sucursal moverla y al confirmar crea la transferencia y lo deja inactivo. Uno nuevo o sin movimientos se quita de la lista como antes.
 - Si algo lo impide (órdenes apartadas, transferencias sin recibir), el diálogo dice qué y con qué folios. Pedido porque al guardar salía el error genérico del servidor.

@@ -1,12 +1,12 @@
 {
-  "version": "0.0.510",
-  "buildId": "0.0.510-1798141908152",
-  "builtAt": "2026-12-24T19:51:48.152Z",
+  "version": "0.0.511",
+  "buildId": "0.0.511-1798143972647",
+  "builtAt": "2026-12-24T20:26:12.647Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Al quitar un almacén que ya tiene inventario, el sistema pregunta a qué almacén de la sucursal moverlo, hace la transferencia y lo deja inactivo con su historial. Antes, guardar la sucursal daba un error del servidor. Si hay órdenes apartad",
+      "message": "Al quitar un almacén ahora se describe todo lo que tiene (existencia, órdenes con producto apartado, transferencias, compras, auditorías y cotizaciones, con sus folios), eliges a qué almacén va y todo se mueve en un solo paso.",
       "module": "settings",
       "moduleLabel": "Configuración"
     }

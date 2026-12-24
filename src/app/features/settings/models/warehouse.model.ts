@@ -69,23 +69,36 @@ export interface WarehouseQueryParams {
   code?: string;
 }
 
-/** Qué pasa si se quita el almacén (GET tenant/warehouses/:id/removal). */
+/** Algo vivo que apunta al almacén y se mueve con él. */
+export interface WarehouseDependency {
+  key: string;
+  label: string;
+  count: number;
+  detail: string | null;
+  /** Los primeros folios; `count` trae el total. */
+  folios: string[];
+}
+
+export interface WarehouseRemovalDestination {
+  id: string;
+  name: string;
+  prefix: string | null;
+}
+
+/** Qué se mueve si se quita el almacén (GET tenant/warehouses/:id/removal). */
 export interface WarehouseRemovalSummary {
   id: string;
   name: string;
   status: string;
   in_use: boolean;
-  batches: number;
-  products: number;
-  open_transfers: number;
-  open_orders: number;
+  dependencies: WarehouseDependency[];
   blocker: string | null;
-  destinations: Array<{ id: string; name: string; prefix: string | null }>;
+  destinations: WarehouseRemovalDestination[];
 }
 
 export interface WarehouseRemovalResult {
   id: string;
   status: 'inactive';
-  transfer_folio: string | null;
-  batches_moved: number;
+  destination: WarehouseRemovalDestination | null;
+  moved: WarehouseDependency[];
 }

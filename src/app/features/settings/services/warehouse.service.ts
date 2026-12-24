@@ -30,12 +30,12 @@ export class WarehouseService {
     return this.http.put<Warehouse>(`${this.api}/tenant/warehouses/${id}`, data);
   }
 
-  /** Existencia del almacén, a dónde se puede mover y qué impide quitarlo. */
+  /** Todo lo que tiene el almacén, a dónde se puede mover y qué impide quitarlo. */
   getRemovalSummary(id: string): Observable<WarehouseRemovalSummary> {
     return this.http.get<WarehouseRemovalSummary>(`${this.api}/tenant/warehouses/${id}/removal`);
   }
 
-  /** Mueve la existencia (si hay) y deja el almacén inactivo. */
+  /** Mueve todo a otro almacén (si hay algo) y deja este inactivo. */
   removeWarehouse(id: string, destinationId: string | null): Observable<WarehouseRemovalResult> {
     return this.http.post<WarehouseRemovalResult>(
       `${this.api}/tenant/warehouses/${id}/removal`,

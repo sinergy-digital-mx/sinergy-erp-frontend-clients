@@ -14,32 +14,50 @@
       <section class="fd-section">
         @if (info.blocker) {
           <p class="wr-text">{{ info.blocker }}</p>
-        } @else if (info.batches > 0) {
+        } @else if (info.dependencies.length) {
           <p class="wr-text">
-            Tiene existencia de <strong>{{ info.products }} {{ info.products === 1 ? 'producto' : 'productos' }}</strong>
-            en {{ info.batches }} {{ info.batches === 1 ? 'lote' : 'lotes' }}. Elige a dónde moverla.
+            Vas a quitar <strong>{{ data.warehouse.name }}</strong>. Todo esto está ahí y se tiene que mover a otro almacén:
           </p>
+          <ul class="wr-list">
+            @for (item of info.dependencies; track item.key) {
+              <li class="wr-item">
+                <span class="wr-item__count">{{ item.count | number }}</span>
+                <div class="wr-item__body">
+                  <span class="wr-item__label">{{ item.label }}</span>
+                  @if (item.detail) { <span class="wr-item__detail">{{ item.detail }}</span> }
+                  @if (item.folios.length) {
+                    <span class="wr-item__detail">{{ item.folios.join(', ') }}{{ item.count > item.folios.length ? ' y ' + (item.count - item.folios.length) + ' más' : '' }}</span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
           <div class="wr-field">
-            <label class="fd-label" for="wr_destination">Mover a <span class="fd-req">*</span></label>
+            <label class="fd-label" for="wr_destination">Mover todo a <span class="fd-req">*</span></label>
             <select id="wr_destination" [disabled]="saving()" (change)="destinationId.set($any($event.target).value)">
               <option value="">Selecciona un almacén</option>
               @for (item of destinations(); track item.id) {
                 <option [value]="item.id" [selected]="item.id === destinationId()">{{ item.name }}{{ item.prefix ? ' · ' + item.prefix : '' }}</option>
               }
             </select>
-            <p class="fd-hint">Solo almacenes ya guardados de esta sucursal. Si el nuevo no aparece, guarda la sucursal primero.</p>
+            <p class="fd-hint">Solo almacenes activos y ya guardados de esta sucursal.</p>
           </div>
-          <p class="fd-hint">Se hace una transferencia con folio en este momento y el almacén queda inactivo, con su historial.</p>
+          @if (destinationId()) {
+            <p class="fd-hint fd-hint--warn">
+              Al confirmar, todo pasa a {{ destinationName() }} en este momento y {{ data.warehouse.name }} queda inactivo, con su historial. No se puede deshacer.
+              Mueve también la mercancía física.
+            </p>
+          }
         } @else if (info.status === 'inactive') {
-          <p class="wr-text">Ya está inactivo y sin existencia. No se borra para conservar su historial.</p>
+          <p class="wr-text">Ya está inactivo y sin nada pendiente. No se borra para conservar su historial.</p>
         } @else {
-          <p class="wr-text">No tiene existencia. Quedará inactivo en este momento, con su historial.</p>
+          <p class="wr-text">No tiene nada pendiente. Quedará inactivo en este momento, con su historial.</p>
         }
       </section>
     } @else if (loadError()) {
       <div class="fd-empty"><p>{{ loadError() }}</p></div>
     } @else {
-      <div class="fd-loading"><app-spinner></app-spinner><p>Revisando existencia…</p></div>
+      <div class="fd-loading"><app-spinner></app-spinner><p>Revisando qué tiene…</p></div>
     }
   </div>
 
@@ -50,7 +68,7 @@
     @if (canRemove()) {
       <button type="button" class="fd-btn fd-btn--primary" [disabled]="saving() || (needsDestination() && !destinationId())" (click)="confirm()">
         @if (saving()) { <span class="fd-spin" aria-hidden="true"></span> }
-        {{ needsDestination() ? (saving() ? 'Moviendo…' : 'Mover y desactivar') : 'Desactivar' }}
+        {{ needsDestination() ? (saving() ? 'Moviendo todo…' : 'Mover todo y quitar') : 'Desactivar' }}
       </button>
     }
   </footer>

@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
@@ -13,11 +14,11 @@ export interface WarehouseRemovalDialogData {
   currentNames: Record<string, string>;
 }
 
-/** Quitar un almacén con historia: pregunta a dónde mover la existencia y lo deja inactivo. */
+/** Quitar un almacén con historia: describe todo lo que tiene, pregunta a dónde moverlo y lo deja inactivo. */
 @Component({
   selector: 'app-warehouse-removal-dialog',
   standalone: true,
-  imports: [LucideAngularModule, SpinnerComponent],
+  imports: [DecimalPipe, LucideAngularModule, SpinnerComponent],
   templateUrl: './warehouse-removal-dialog.component.html',
   styleUrl: './warehouse-removal-dialog.component.scss',
 })
@@ -38,10 +39,13 @@ export class WarehouseRemovalDialogComponent implements OnInit {
       .filter((item) => item.id in this.data.currentNames)
       .map((item) => ({ ...item, name: this.data.currentNames[item.id] || item.name })),
   );
-  readonly needsDestination = computed(() => (this.summary()?.batches ?? 0) > 0);
+  readonly destinationName = computed(
+    () => this.destinations().find((item) => item.id === this.destinationId())?.name ?? '',
+  );
+  readonly needsDestination = computed(() => (this.summary()?.dependencies.length ?? 0) > 0);
   readonly canRemove = computed(() => {
     const info = this.summary();
-    return !!info && !info.blocker && (info.batches > 0 || info.status !== 'inactive');
+    return !!info && !info.blocker && (info.dependencies.length > 0 || info.status !== 'inactive');
   });
 
   constructor() {
@@ -62,8 +66,8 @@ export class WarehouseRemovalDialogComponent implements OnInit {
     this.warehouses.removeWarehouse(this.data.warehouse.id, this.destinationId() || null).subscribe({
       next: (result) => {
         this.toast.notify({
-          message: result.transfer_folio
-            ? `Inventario movido con la transferencia ${result.transfer_folio}. El almacén quedó inactivo.`
+          message: result.destination
+            ? `Todo lo de ${this.data.warehouse.name} pasó a ${this.destinationName() || result.destination.name}. El almacén quedó inactivo.`
             : 'El almacén quedó inactivo.',
           type: 'success',
           duration: 6000,
