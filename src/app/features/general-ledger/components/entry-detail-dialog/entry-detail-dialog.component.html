@@ -37,7 +37,7 @@
       @if (tab() === 'lines') {
         <table class="acc-table">
           <thead>
-            <tr><th>Mov.</th><th>Cuenta</th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargos</th><th class="is-num">Abonos</th></tr>
+            <tr><th>Mov.</th><th>Cuenta <app-term-info name="Cuenta" /></th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargos <app-term-info name="Cargos" /></th><th class="is-num">Abonos <app-term-info name="Abonos" /></th></tr>
           </thead>
           <tbody>
             @for (line of e.lines; track line.line_number) {
@@ -45,7 +45,7 @@
                 <td class="muted lp-num hide-phone">{{ line.line_number }}</td>
                 <td class="acc-table__lead" [class.is-credit]="line.credit">
                   <span class="code">{{ line.account_code }}</span>
-                  <span class="account">{{ line.account_name }}</span>
+                  <span class="account">{{ line.account_name }} <app-term-info [name]="line.account_name" /></span>
                 </td>
                 <td data-label="Referencia">{{ line.reference || '—' }}</td>
                 <td data-label="Descripción" class="muted">{{ line.description || '—' }}</td>

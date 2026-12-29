@@ -8,6 +8,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
 import { ExpensesDialogComponent } from '../../components/expenses-dialog/expenses-dialog.component';
 import { SatConnectionDialogComponent } from '../../components/sat-connection-dialog/sat-connection-dialog.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { explain } from '../../config/glossary.config';
 import { RECEIVED_STATES, RECEIVED_TYPES } from '../../config/labels.config';
 import type { ReceivedInvoice, ReceivedPage } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
@@ -28,7 +30,7 @@ const MAX_SELECTED = 60;
 /** Facturas que los proveedores emitieron a la empresa. El sistema las trae del SAT; aquí se registran como gasto. */
 @Component({
   selector: 'app-ledger-received',
-  imports: [LucideAngularModule, NgTemplateOutlet, StatStripComponent],
+  imports: [LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './received.component.html',
   styleUrl: './received.component.scss',
@@ -72,6 +74,7 @@ export class ReceivedComponent {
         amount:
           key === 'rest' ? undefined : formatMoney(rows.reduce((sum, row) => sum + (row.currency === 'MXN' ? row.total : 0), 0)),
         meta,
+        info: explain(label),
         tone: key === 'pending' && rows.length ? 'late' : undefined,
       };
     }),

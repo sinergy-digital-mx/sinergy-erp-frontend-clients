@@ -4,6 +4,7 @@ import { LucideAngularModule, X } from 'lucide-angular';
 import { Observable } from 'rxjs';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { ToastService } from '../../../../core/services/toast.service';
+import { TermInfoComponent } from '../term-info/term-info.component';
 import { ENTRY_STATUSES, ENTRY_TYPES, originOf } from '../../config/labels.config';
 import type { LedgerEntryDetail } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
@@ -21,7 +22,7 @@ export interface EntryDetailData {
 /** Póliza con sus movimientos y los comprobantes que la respaldan. Cierra con true si algo cambió. */
 @Component({
   selector: 'app-entry-detail-dialog',
-  imports: [LucideAngularModule, SpinnerComponent],
+  imports: [LucideAngularModule, SpinnerComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './entry-detail-dialog.component.html',
   styleUrl: './entry-detail-dialog.component.scss',

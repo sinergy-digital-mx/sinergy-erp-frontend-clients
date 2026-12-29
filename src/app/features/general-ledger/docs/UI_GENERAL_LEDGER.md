@@ -2,6 +2,13 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-29 — Explicación de cada concepto
+
+- Cada cuenta, total y columna de Contabilidad tiene una «i» con su explicación en lenguaje sencillo: al pasar el mouse o con un toque.
+- Los textos están en `config/glossary.config.ts` y se buscan por nombre. Lo que la empresa dio de alta (clientes, proveedores, cuentas propias o renombradas) no lleva «i».
+- `components/term-info` busca el término; el globo es `core/components/info-tip`. En `app-stat-strip` se usa `info` en cada número (`withInfo` lo llena).
+- `glossary.config.spec.ts` revisa que todo término fijo de las plantillas esté explicado. La pestaña Configuración no lleva.
+
 ## 2026-12-29 — Facturas recibidas, guía visual y textos sin siglas
 
 - **Facturas recibidas** (`pages/received`): lo que los proveedores facturaron, traído del SAT. Se eligen las que faltan y «Registrar» abre `expenses-dialog` ya lleno. Se pueden descartar y descargar. Subir el XML a mano sigue disponible.

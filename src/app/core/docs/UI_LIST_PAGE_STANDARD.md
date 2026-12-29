@@ -1,5 +1,10 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-29 — «i» con explicación
+
+- `core/components/info-tip`: globo que explica un término (mouse o toque). Se pone al lado de un botón, nunca dentro.
+- `app-stat-strip` acepta `info` por número y muestra la «i» junto a la etiqueta. Solo para términos que no se entienden solos.
+
 ## 2026-12-03 — Paginador más simple
 
 `.lp-cards__pager` sin caja alrededor: dos botones iguales con borde (el desactivado solo se atenúa) y la página al centro. Antes un botón era gris relleno y el otro solo texto, y se veía disparejo.

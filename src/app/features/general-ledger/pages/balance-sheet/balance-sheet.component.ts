@@ -5,6 +5,8 @@ import { StatStripComponent, StatStripItem } from '../../../../core/components/l
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
 import { ReportPeriodComponent } from '../../components/report-period/report-period.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import type { BalanceSheet, BalanceSheetGroup, ReportQuery } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -13,7 +15,7 @@ import { formatAmount, formatMoney, sum } from '../../utils/ledger-format.util';
 /** Balance general al cierre del mes: lo que se tiene, lo que se debe y el capital. */
 @Component({
   selector: 'app-balance-sheet',
-  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent],
+  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './balance-sheet.component.html',
   styleUrl: './balance-sheet.component.scss',
@@ -48,7 +50,7 @@ export class BalanceSheetComponent {
   readonly stats = computed<StatStripItem[]>(() => {
     const sheet = this.sheet();
     const difference = sum([sheet?.assets ?? 0, -(sheet?.liabilities ?? 0), -(sheet?.equity ?? 0)]);
-    return [
+    return withInfo([
       { key: 'assets', label: 'Activo', amount: formatMoney(sheet?.assets ?? 0), meta: 'Lo que tiene la empresa', clickable: false },
       { key: 'liabilities', label: 'Pasivo', amount: formatMoney(sheet?.liabilities ?? 0), meta: 'Lo que debe', clickable: false },
       {
@@ -59,7 +61,7 @@ export class BalanceSheetComponent {
         tone: difference ? 'late' : 'good',
         clickable: false,
       },
-    ];
+    ]);
   });
 
   private readonly query = computed<ReportQuery>(() => {

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
+import { TermInfoComponent } from '../term-info/term-info.component';
 import { ENTRY_TYPES } from '../../config/labels.config';
 import type { AccountMovement, AccountMovements } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
@@ -21,7 +22,7 @@ export interface AccountMovementsData {
 /** Auxiliar: movimientos de una cuenta y sus subcuentas, con su saldo. Cada uno abre su póliza. */
 @Component({
   selector: 'app-account-movements-dialog',
-  imports: [LucideAngularModule, SpinnerComponent],
+  imports: [LucideAngularModule, SpinnerComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-movements-dialog.component.html',
   styleUrl: './account-movements-dialog.component.scss',

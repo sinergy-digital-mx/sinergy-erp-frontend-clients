@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, LucideAngularModule } from 'lucide-angular';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { AccountDialogComponent } from '../../components/account-dialog/account-dialog.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
 import { ACCOUNT_TYPES, STATEMENT_SECTIONS } from '../../config/labels.config';
 import type { AccountType, LedgerAccount } from '../../models/general-ledger.model';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -11,7 +12,7 @@ import { accountRows } from '../../utils/account-tree.util';
 
 @Component({
   selector: 'app-ledger-accounts',
-  imports: [LucideAngularModule, SearchComponent],
+  imports: [LucideAngularModule, SearchComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './accounts.component.html',
   styleUrl: './accounts.component.scss',

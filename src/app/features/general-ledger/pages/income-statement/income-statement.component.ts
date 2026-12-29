@@ -5,6 +5,8 @@ import { Subscription } from 'rxjs';
 import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import type { IncomeStatement, StatementLine } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -13,7 +15,7 @@ import { formatMoney, formatWhole, monthName, monthsWithData, percentOf, sum } f
 /** Estado de resultados por mes. Cada importe de cuenta abre los movimientos que lo forman. */
 @Component({
   selector: 'app-income-statement',
-  imports: [LucideAngularModule, SpinnerComponent, StatStripComponent],
+  imports: [LucideAngularModule, SpinnerComponent, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './income-statement.component.html',
   styleUrl: './income-statement.component.scss',
@@ -58,7 +60,7 @@ export class IncomeStatementComponent {
   readonly stats = computed<StatStripItem[]>(() => {
     const sales = this.total('net_sales');
     const margin = (key: string) => `${percentOf(this.total(key), sales)} de las ventas`;
-    return [
+    return withInfo([
       { key: 'net_sales', label: 'Ventas netas', amount: formatMoney(sales), meta: this.versus('net_sales'), clickable: false },
       { key: 'gross_profit', label: 'Utilidad bruta', amount: formatMoney(this.total('gross_profit')), meta: margin('gross_profit'), clickable: false },
       { key: 'operating_expenses', label: 'Gastos de operación', amount: formatMoney(this.total('operating_expenses')), meta: margin('operating_expenses'), clickable: false },
@@ -70,7 +72,7 @@ export class IncomeStatementComponent {
         tone: this.total('net_profit') < 0 ? 'late' : 'good',
         clickable: false,
       },
-    ];
+    ]);
   });
 
   private request?: Subscription;

@@ -1,0 +1,62 @@
+:host {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+button {
+  position: relative;
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #94a3b8;
+  cursor: help;
+
+  // Área cómoda para el dedo sin mover el texto.
+  &::after {
+    position: absolute;
+    inset: -4px;
+    content: '';
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: #2563eb;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a5b4fc;
+  }
+}
+
+.tip {
+  width: max-content;
+  max-width: min(300px, calc(100vw - 20px));
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 16%);
+  color: #334155;
+  font-size: 0.82rem;
+  line-height: 1.45;
+
+  strong {
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+  }
+}
+
+@media (pointer: coarse) {
+  button::after {
+    inset: -10px;
+  }
+}

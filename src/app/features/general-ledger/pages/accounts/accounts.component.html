@@ -21,7 +21,7 @@
   } @else {
     <div class="lg-table-wrap lp-desktop-only">
       <table class="lg-table">
-        <thead><tr><th>Cuenta</th><th>Tipo</th><th>Naturaleza</th><th>Estado de resultados</th><th>Código SAT</th><th></th></tr></thead>
+        <thead><tr><th>Cuenta <app-term-info name="Cuenta" /></th><th>Tipo <app-term-info name="Tipo de cuenta" /></th><th>Naturaleza <app-term-info name="Naturaleza" /></th><th>Estado de resultados <app-term-info name="Estado de resultados" /></th><th>Código SAT <app-term-info name="Código SAT" /></th><th></th></tr></thead>
         <tbody>
           @for (row of rows(); track row.account.id) {
             <tr class="is-link" tabindex="0" [class.is-group]="!row.account.is_postable" [class.is-inactive]="!row.account.is_active" (click)="edit(row.account)" (keydown.enter)="edit(row.account)">
@@ -36,6 +36,7 @@
                   }
                   <span class="code">{{ row.account.code }}</span>
                   <span class="name">{{ row.account.name }}</span>
+                  <app-term-info [name]="row.account.name" />
                   @if (row.children && row.account.is_postable) { <span class="lp-tag">{{ row.children }} subcuentas</span> }
                   @if (!row.account.is_active) { <span class="lp-tag">Inactiva</span> }
                 </span>
@@ -69,6 +70,7 @@
             <span class="name">{{ row.account.name }}</span>
             <small>{{ row.account.code }} · {{ types[row.account.type] }}@if (row.children && row.account.is_postable) { · {{ row.children }} subcuentas}</small>
           </button>
+          <app-term-info [name]="row.account.name" />
           @if (row.account.is_postable) {
             <button type="button" class="link" (click)="movements(row.account)">Ver</button>
           }

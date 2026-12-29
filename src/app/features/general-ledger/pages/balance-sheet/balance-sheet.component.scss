@@ -46,33 +46,27 @@ h3 {
   }
 }
 
+.term {
+  min-width: 0;
+}
+
 .line {
-  width: 100%;
+  position: relative;
   padding-block: 0.38rem;
-  border: 0;
-  background: transparent;
   color: ledger.$muted;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 
   &.is-main {
     color: ledger.$body;
     font-weight: 500;
   }
 
-  &:disabled {
-    cursor: default;
-  }
-
-  &:not(:disabled):hover {
+  &.is-link:hover {
     background: #f8fafc;
   }
+}
 
-  &:focus-visible {
-    outline: 2px solid #a5b4fc;
-    outline-offset: -2px;
-  }
+.line__open {
+  @include ledger.row-button;
 }
 
 .amount {

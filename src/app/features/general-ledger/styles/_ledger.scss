@@ -163,6 +163,36 @@ $accent: #2563eb;
   }
 }
 
+// Botón que ocupa todo su renglón (el renglón lleva position: relative). Deja sitio a la «i» de al lado.
+@mixin row-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 0;
+
+    &::after {
+      outline: 2px solid #a5b4fc;
+      outline-offset: -2px;
+    }
+  }
+}
+
 @mixin table {
   .lg-table-wrap {
     flex: 0 1 auto;

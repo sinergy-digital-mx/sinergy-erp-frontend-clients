@@ -2,7 +2,7 @@
   <div class="acc-modal__head">
     <div class="acc-modal__heading">
       <h2 class="acc-modal__title">
-        @if (result(); as r) { {{ r.account.code }} · {{ r.account.name }} } @else { Movimientos }
+        @if (result(); as r) { {{ r.account.code }} · {{ r.account.name }} <app-term-info [name]="r.account.name" /> } @else { Movimientos }
       </h2>
       <p class="acc-modal__sub">{{ period }}</p>
     </div>
@@ -11,16 +11,16 @@
   <div class="acc-modal__body">
     @if (result(); as r) {
       <div class="acc-strip">
-        <div class="acc-strip__item"><span class="acc-strip__label">Saldo inicial</span><span class="acc-strip__value">{{ formatMoney(r.opening) }}</span></div>
-        <div class="acc-strip__item"><span class="acc-strip__label">Cargos</span><span class="acc-strip__value">{{ formatMoney(r.debit) }}</span></div>
-        <div class="acc-strip__item"><span class="acc-strip__label">Abonos</span><span class="acc-strip__value">{{ formatMoney(r.credit) }}</span></div>
-        <div class="acc-strip__item"><span class="acc-strip__label">Saldo final</span><span class="acc-strip__value">{{ formatMoney(r.closing) }}</span></div>
+        <div class="acc-strip__item"><span class="acc-strip__label">Saldo inicial <app-term-info name="Saldo inicial" /></span><span class="acc-strip__value">{{ formatMoney(r.opening) }}</span></div>
+        <div class="acc-strip__item"><span class="acc-strip__label">Cargos <app-term-info name="Cargos" /></span><span class="acc-strip__value">{{ formatMoney(r.debit) }}</span></div>
+        <div class="acc-strip__item"><span class="acc-strip__label">Abonos <app-term-info name="Abonos" /></span><span class="acc-strip__value">{{ formatMoney(r.credit) }}</span></div>
+        <div class="acc-strip__item"><span class="acc-strip__label">Saldo final <app-term-info name="Saldo final" /></span><span class="acc-strip__value">{{ formatMoney(r.closing) }}</span></div>
       </div>
       @if (!r.data.length) {
         <p class="acc-modal__state">Sin movimientos en este periodo.</p>
       } @else {
         <table class="acc-table">
-          <thead><tr><th>Fecha</th><th>Póliza</th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargo</th><th class="is-num">Abono</th><th class="is-num">Saldo</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Póliza <app-term-info name="Póliza" /></th><th>Referencia</th><th>Descripción</th><th class="is-num">Cargo</th><th class="is-num">Abono</th><th class="is-num">Saldo <app-term-info name="Saldo" /></th></tr></thead>
           <tbody>
             @for (row of r.data; track $index) {
               <tr>

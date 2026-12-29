@@ -24,15 +24,15 @@
       @for (side of sides(); track side.total) {
         <section class="side">
           @for (group of side.groups; track group.key) {
-            <h3><span>{{ group.label }}</span><span>{{ formatAmount(group.total) }}</span></h3>
+            <h3><span class="term">{{ group.label }} <app-term-info [name]="group.label" /></span><span>{{ formatAmount(group.total) }}</span></h3>
             @for (line of group.lines; track line.account_id ?? line.name) {
-              <button type="button" class="line" [class.is-main]="line.level === 0" [disabled]="!line.account_id" [style.padding-left.px]="14 + line.level * 16" (click)="openAccount(line.account_id)">
-                <span>{{ line.name }}</span>
+              <div class="line" [class.is-main]="line.level === 0" [class.is-link]="line.account_id" [style.padding-left.px]="14 + line.level * 16">
+                <span class="term"><button type="button" class="line__open" [disabled]="!line.account_id" (click)="openAccount(line.account_id)">{{ line.name }}</button> <app-term-info [name]="line.name" /></span>
                 <span class="amount" [class.is-negative]="line.amount < 0">{{ formatAmount(line.amount) }}</span>
-              </button>
+              </div>
             }
           }
-          <p class="total"><span>{{ side.total }}</span><span>{{ formatAmount(side.amount) }}</span></p>
+          <p class="total"><span class="term">{{ side.total }} <app-term-info [name]="side.total" /></span><span>{{ formatAmount(side.amount) }}</span></p>
         </section>
       }
     </div>

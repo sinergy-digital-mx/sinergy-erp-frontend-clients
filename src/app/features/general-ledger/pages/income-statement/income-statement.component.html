@@ -54,7 +54,7 @@
               <th class="is-num" [title]="monthName(index)">{{ monthName(index).slice(0, 3) }}</th>
             }
             <th class="is-num total">Total</th>
-            <th class="is-num" title="Porcentaje de las ventas netas">% ventas</th>
+            <th class="is-num" >% ventas <app-term-info name="% ventas" /></th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +62,7 @@
             <tr [class]="'is-' + line.kind" [class.is-final]="line.key === 'net_profit'">
               <th scope="row" class="name">
                 @if (line.code) { <span class="code">{{ line.code }}</span> }
-                {{ line.label }}
+                {{ line.label }} <app-term-info [name]="line.label" />
               </th>
               @for (index of months(); track index) {
                 <td class="is-num" [class.is-negative]="line.months[index] < 0">
@@ -89,11 +89,11 @@
 
     <div class="sheet lp-mobile-only" [class.is-loading]="loading()">
       @for (line of lines(); track line.key) {
-        <button type="button" class="sheet__row" [class]="'is-' + line.kind" [class.is-final]="line.key === 'net_profit'" [disabled]="!line.account_id" (click)="openAccount(line, month())">
-          <span class="sheet__name">{{ line.label }}</span>
+        <div class="sheet__row" [class]="'is-' + line.kind" [class.is-final]="line.key === 'net_profit'">
+          <span class="sheet__name"><button type="button" [disabled]="!line.account_id" (click)="openAccount(line, month())">{{ line.label }}</button> <app-term-info [name]="line.label" /></span>
           <span class="sheet__amount" [class.is-negative]="lineTotal(line) < 0">{{ formatWhole(lineTotal(line)) }}</span>
           <span class="sheet__share">{{ percentOf(lineTotal(line), salesBase()) }}</span>
-        </button>
+        </div>
       }
     </div>
   }

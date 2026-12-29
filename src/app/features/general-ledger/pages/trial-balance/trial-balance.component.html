@@ -24,12 +24,12 @@
     <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
       <table class="lg-table">
         <thead>
-          <tr><th>Cuenta</th><th class="is-num">Saldo inicial</th><th class="is-num">Cargos</th><th class="is-num">Abonos</th><th class="is-num">Saldo final</th></tr>
+          <tr><th>Cuenta <app-term-info name="Cuenta" /></th><th class="is-num">Saldo inicial <app-term-info name="Saldo inicial" /></th><th class="is-num">Cargos <app-term-info name="Cargos" /></th><th class="is-num">Abonos <app-term-info name="Abonos" /></th><th class="is-num">Saldo final <app-term-info name="Saldo final" /></th></tr>
         </thead>
         <tbody>
           @for (row of rows(); track row.account_id) {
             <tr [class.is-link]="row.account_id" [class.is-group]="row.level === 0" [attr.tabindex]="row.account_id ? 0 : null" (click)="openAccount(row.account_id)" (keydown.enter)="openAccount(row.account_id)">
-              <td [style.padding-left.px]="12 + row.level * 20"><span class="code">{{ row.code }}</span>{{ row.name }}</td>
+              <td [style.padding-left.px]="12 + row.level * 20"><span class="code">{{ row.code }}</span>{{ row.name }} <app-term-info [name]="row.name" /></td>
               <td class="is-num" [class.is-negative]="row.opening < 0">{{ formatAmount(row.opening) }}</td>
               <td class="is-num">{{ formatAmount(row.debit) }}</td>
               <td class="is-num">{{ formatAmount(row.credit) }}</td>
@@ -38,7 +38,7 @@
           }
         </tbody>
         <tfoot>
-          <tr><td>Sumas iguales</td><td></td><td class="is-num">{{ formatAmount(trial()!.debit) }}</td><td class="is-num">{{ formatAmount(trial()!.credit) }}</td><td></td></tr>
+          <tr><td>Sumas iguales <app-term-info name="Sumas iguales" /></td><td></td><td class="is-num">{{ formatAmount(trial()!.debit) }}</td><td class="is-num">{{ formatAmount(trial()!.credit) }}</td><td></td></tr>
         </tfoot>
       </table>
     </div>
@@ -46,11 +46,11 @@
     <ul class="cards lp-mobile-only" [class.is-loading]="loading()">
       @for (row of rows(); track row.account_id) {
         <li>
-          <button type="button" [class.is-group]="row.level === 0" [disabled]="!row.account_id" [style.padding-left.px]="12 + row.level * 12" (click)="openAccount(row.account_id)">
-            <span class="cards__name">{{ row.name }}</span>
+          <div class="cards__row" [class.is-group]="row.level === 0" [style.padding-left.px]="12 + row.level * 12">
+            <span class="cards__name"><button type="button" [disabled]="!row.account_id" (click)="openAccount(row.account_id)">{{ row.name }}</button> <app-term-info [name]="row.name" /></span>
             <span class="cards__amount" [class.is-negative]="row.closing < 0">{{ formatAmount(row.closing) }}</span>
             <small>{{ row.code }}@if (row.code) { · }Cargos {{ formatAmount(row.debit) }} · Abonos {{ formatAmount(row.credit) }}</small>
-          </button>
+          </div>
         </li>
       }
     </ul>

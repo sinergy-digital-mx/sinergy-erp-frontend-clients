@@ -10,7 +10,7 @@
   @if (summary(); as data) {
     <div class="lg-table-wrap" [class.is-loading]="loading()">
       <table class="lg-table">
-        <thead><tr><th>Mes</th><th class="is-num">Cobrado</th><th class="is-num">Pagado</th><th class="is-num">Diferencia</th><th class="result">Resultado</th></tr></thead>
+        <thead><tr><th>Mes</th><th class="is-num">Cobrado <app-term-info name="IVA cobrado" /></th><th class="is-num">Pagado <app-term-info name="IVA pagado" /></th><th class="is-num">Diferencia <app-term-info name="Diferencia de IVA" /></th><th class="result">Resultado <app-term-info name="Resultado de IVA" /></th></tr></thead>
         <tbody>
           @for (month of data.months; track month.period) {
             <tr class="is-link" [class.is-selected]="$index === selected()" (click)="select(month.period)">

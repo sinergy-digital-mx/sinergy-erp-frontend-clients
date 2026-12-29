@@ -10,6 +10,8 @@ import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog
 import { EntryEditorDialogComponent } from '../../components/entry-editor-dialog/entry-editor-dialog.component';
 import { ExpensesDialogComponent } from '../../components/expenses-dialog/expenses-dialog.component';
 import { GenerateEntriesDialogComponent } from '../../components/generate-entries-dialog/generate-entries-dialog.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import { ENTRY_STATUSES, ENTRY_TYPES, originOf } from '../../config/labels.config';
 import type { EntriesPage, EntryStatus, EntryType, LedgerEntry, PendingSummary } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
@@ -20,7 +22,7 @@ const PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-ledger-entries',
-  imports: [LucideAngularModule, SearchComponent, StatStripComponent],
+  imports: [LucideAngularModule, SearchComponent, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
@@ -66,7 +68,7 @@ export class EntriesComponent {
     });
     const pending = this.pending();
     const issues = pending?.issues.length ?? 0;
-    return [
+    return withInfo([
       byType('income'),
       byType('expense'),
       byType('journal'),
@@ -84,7 +86,7 @@ export class EntriesComponent {
         tone: this.pendingDocuments() || issues ? 'late' : 'good',
         hint: 'Ver los documentos que faltan',
       },
-    ];
+    ]);
   });
   readonly activeStat = computed(() => this.type() || (this.status() === 'draft' ? 'draft' : ''));
 

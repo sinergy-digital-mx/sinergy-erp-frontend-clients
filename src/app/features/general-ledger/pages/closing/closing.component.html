@@ -79,14 +79,14 @@
             }
           </header>
           <dl class="sum">
-            <div><dt>IVA que cobraste a clientes</dt><dd>{{ formatMoney(data.taxes.vat.collected) }}</dd></div>
-            <div><dt>Menos IVA que pagaste</dt><dd>{{ formatMoney(-data.taxes.vat.paid) }}</dd></div>
+            <div><dt>IVA que cobraste a clientes <app-term-info name="IVA que cobraste a clientes" /></dt><dd>{{ formatMoney(data.taxes.vat.collected) }}</dd></div>
+            <div><dt>Menos IVA que pagaste <app-term-info name="Menos IVA que pagaste" /></dt><dd>{{ formatMoney(-data.taxes.vat.paid) }}</dd></div>
             @if (data.taxes.vat.credit_used) {
-              <div><dt>Menos saldo a favor de otros meses</dt><dd>{{ formatMoney(-data.taxes.vat.credit_used) }}</dd></div>
+              <div><dt>Menos saldo a favor de otros meses <app-term-info name="Menos saldo a favor de otros meses" /></dt><dd>{{ formatMoney(-data.taxes.vat.credit_used) }}</dd></div>
             }
-            <div class="is-total"><dt>Por pagar</dt><dd>{{ formatMoney(data.taxes.vat.payable) }}</dd></div>
+            <div class="is-total"><dt>Por pagar <app-term-info name="IVA por pagar" /></dt><dd>{{ formatMoney(data.taxes.vat.payable) }}</dd></div>
             @if (data.taxes.vat.credit_left) {
-              <div><dt>A favor para los siguientes meses</dt><dd>{{ formatMoney(data.taxes.vat.credit_left) }}</dd></div>
+              <div><dt>A favor para los siguientes meses <app-term-info name="A favor para los siguientes meses" /></dt><dd>{{ formatMoney(data.taxes.vat.credit_left) }}</dd></div>
             }
           </dl>
         </section>
@@ -138,13 +138,13 @@
           @if (data.taxes.income_tax; as tax) {
             <dl class="sum">
               <div><dt>Ingresos de enero a {{ monthName(+context.period().slice(5) - 1).toLowerCase() }}</dt><dd>{{ formatMoney(tax.income) }}</dd></div>
-              <div><dt>Ganancia por cada peso (coeficiente de utilidad)</dt><dd>{{ tax.coefficient }}</dd></div>
+              <div><dt>Ganancia por cada peso (coeficiente de utilidad) <app-term-info name="Coeficiente de utilidad" /></dt><dd>{{ tax.coefficient }}</dd></div>
               @if (tax.losses) {
-                <div><dt>Menos pérdidas de otros años</dt><dd>{{ formatMoney(-tax.losses) }}</dd></div>
+                <div><dt>Menos pérdidas de otros años <app-term-info name="Menos pérdidas de otros años" /></dt><dd>{{ formatMoney(-tax.losses) }}</dd></div>
               }
-              <div><dt>Se supone que ganaste</dt><dd>{{ formatMoney(tax.base) }}</dd></div>
-              <div><dt>El 30% de eso</dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
-              <div><dt>Menos lo que ya adelantaste</dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
+              <div><dt>Se supone que ganaste <app-term-info name="Se supone que ganaste" /></dt><dd>{{ formatMoney(tax.base) }}</dd></div>
+              <div><dt>El 30% de eso <app-term-info name="El 30% de eso" /></dt><dd>{{ formatMoney(tax.tax) }}</dd></div>
+              <div><dt>Menos lo que ya adelantaste <app-term-info name="Menos lo que ya adelantaste" /></dt><dd>{{ formatMoney(-tax.previous_payments) }}</dd></div>
               <div class="is-total"><dt>Pagas este mes</dt><dd>{{ formatMoney(tax.payable) }}</dd></div>
             </dl>
           } @else if (data.taxes.income_tax_supported) {
@@ -153,10 +153,10 @@
             <p class="empty">El régimen de esta empresa usa otro cálculo. Lo prepara tu contador con el estado de resultados.</p>
           }
           @if (data.taxes.withholdings.length) {
-            <h3>Retenciones que también se pagan</h3>
+            <h3>Retenciones que también se pagan <app-term-info name="Retenciones" /></h3>
             <dl class="sum">
               @for (row of data.taxes.withholdings; track row.name) {
-                <div><dt>{{ row.name }}</dt><dd>{{ formatMoney(row.amount) }}</dd></div>
+                <div><dt>{{ row.name }} <app-term-info [name]="row.name" /></dt><dd>{{ formatMoney(row.amount) }}</dd></div>
               }
             </dl>
           }
@@ -167,7 +167,7 @@
         @if (data.diot.vendors.length) {
           <div class="lg-table-wrap">
             <table class="lg-table">
-              <thead><tr><th>Proveedor</th><th class="hide-phone">Tipo</th><th class="is-num hide-phone">Base con IVA</th><th class="is-num hide-phone">Tasa 0% y exento</th><th class="is-num">IVA</th><th class="is-num hide-phone">IVA retenido</th></tr></thead>
+              <thead><tr><th>Proveedor</th><th class="hide-phone">Tipo <app-term-info name="Tipo de operación" /></th><th class="is-num hide-phone">Base con IVA <app-term-info name="Base con IVA" /></th><th class="is-num hide-phone">Tasa 0% y exento <app-term-info name="Tasa 0% y exento" /></th><th class="is-num">IVA</th><th class="is-num hide-phone">IVA retenido <app-term-info name="IVA retenido" /></th></tr></thead>
               <tbody>
                 @for (vendor of data.diot.vendors; track vendor.rfc + vendor.operation) {
                   <tr>

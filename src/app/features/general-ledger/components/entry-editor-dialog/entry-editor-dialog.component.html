@@ -35,7 +35,7 @@
 
     <div class="lines">
       <div class="line line--head" aria-hidden="true">
-        <span>Cuenta</span><span>Referencia</span><span>Descripción</span><span class="num">Cargo</span><span class="num">Abono</span><span></span>
+        <span>Cuenta <app-term-info name="Cuenta" /></span><span>Referencia</span><span>Descripción</span><span class="num">Cargo <app-term-info name="Cargos" /></span><span class="num">Abono <app-term-info name="Abonos" /></span><span></span>
       </div>
       @for (line of lines(); track line.key) {
         <div class="line">

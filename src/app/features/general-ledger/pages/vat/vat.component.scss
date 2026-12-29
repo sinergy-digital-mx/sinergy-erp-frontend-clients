@@ -56,7 +56,9 @@
     padding: 10px 8px;
   }
 
-  .lg-table .result {
+  // La explicación ya está en los números de arriba.
+  .lg-table .result,
+  .lg-table app-term-info {
     display: none;
   }
 }

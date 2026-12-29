@@ -12,6 +12,8 @@ import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog
 import { FilingDialogComponent } from '../../components/filing-dialog/filing-dialog.component';
 import { SatEntriesDialogComponent } from '../../components/sat-entries-dialog/sat-entries-dialog.component';
 import { TaxProfileDialogComponent } from '../../components/tax-profile-dialog/tax-profile-dialog.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import { VENDOR_OPERATIONS, FILINGS } from '../../config/labels.config';
 import type { ClosingCheck, ClosingSummary, Obligation, SatFileKind } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
@@ -35,7 +37,7 @@ interface CheckView {
 /** Cierre del mes: qué falta, cuánto se debe declarar y los archivos para el SAT. */
 @Component({
   selector: 'app-ledger-closing',
-  imports: [LucideAngularModule, RouterLink, SpinnerComponent, StatStripComponent],
+  imports: [LucideAngularModule, RouterLink, SpinnerComponent, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './closing.component.html',
   styleUrl: './closing.component.scss',
@@ -67,7 +69,7 @@ export class ClosingComponent {
     const incomeTax = data?.taxes.income_tax;
     const next = data?.obligations.find((item) => !item.filing);
     const favor = !!vat && !vat.payable && vat.credit_left > 0;
-    return [
+    return withInfo([
       {
         key: 'vat',
         label: favor ? 'IVA a favor' : 'IVA por pagar',
@@ -98,7 +100,7 @@ export class ClosingComponent {
         tone: next && isLate(next) ? 'late' : next ? undefined : 'good',
         clickable: false,
       },
-    ];
+    ]);
   });
   private request?: Subscription;
 

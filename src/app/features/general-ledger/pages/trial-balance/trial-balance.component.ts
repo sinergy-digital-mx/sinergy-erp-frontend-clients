@@ -5,6 +5,8 @@ import { StatStripComponent, StatStripItem } from '../../../../core/components/l
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
 import { ReportPeriodComponent } from '../../components/report-period/report-period.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import type { ReportQuery, TrialBalance } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -13,7 +15,7 @@ import { formatAmount, formatMoney } from '../../utils/ledger-format.util';
 /** Balanza de comprobación. Cada cuenta abre su auxiliar. */
 @Component({
   selector: 'app-trial-balance',
-  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent],
+  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trial-balance.component.html',
   styleUrl: './trial-balance.component.scss',
@@ -35,7 +37,7 @@ export class TrialBalanceComponent {
   readonly stats = computed<StatStripItem[]>(() => {
     const trial = this.trial();
     const difference = Math.round(((trial?.debit_balance ?? 0) - (trial?.credit_balance ?? 0)) * 100) / 100;
-    return [
+    return withInfo([
       { key: 'debit', label: 'Cargos', amount: formatMoney(trial?.debit ?? 0), clickable: false },
       { key: 'credit', label: 'Abonos', amount: formatMoney(trial?.credit ?? 0), clickable: false },
       { key: 'debit_balance', label: 'Saldos deudores', amount: formatMoney(trial?.debit_balance ?? 0), clickable: false },
@@ -47,7 +49,7 @@ export class TrialBalanceComponent {
         tone: difference ? 'late' : 'good',
         clickable: false,
       },
-    ];
+    ]);
   });
 
   private readonly query = computed<ReportQuery>(() => {

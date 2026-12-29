@@ -7,6 +7,7 @@ import type { EntryInput, EntryType, LedgerEntryDetail } from '../../models/gene
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import type { LedgerContextService } from '../../services/ledger-context.service';
 import { formatMoney, sum } from '../../utils/ledger-format.util';
+import { TermInfoComponent } from '../term-info/term-info.component';
 
 export interface EntryEditorData {
   context: LedgerContextService;
@@ -27,7 +28,7 @@ interface LineDraft {
 /** Captura y edición de borradores. Cierra con la póliza guardada. */
 @Component({
   selector: 'app-entry-editor-dialog',
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './entry-editor-dialog.component.html',
   styleUrl: './entry-editor-dialog.component.scss',

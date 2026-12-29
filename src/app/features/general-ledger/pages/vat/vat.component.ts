@@ -5,6 +5,8 @@ import { StatStripComponent, StatStripItem } from '../../../../core/components/l
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
 import { ReportPeriodComponent } from '../../components/report-period/report-period.component';
+import { TermInfoComponent } from '../../components/term-info/term-info.component';
+import { withInfo } from '../../config/glossary.config';
 import type { VatSummary } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
@@ -13,7 +15,7 @@ import { formatAmount, formatMoney, monthName, periodLabel } from '../../utils/l
 /** IVA de cada mes: lo cobrado a clientes menos lo pagado a proveedores. */
 @Component({
   selector: 'app-ledger-vat',
-  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent],
+  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vat.component.html',
   styleUrl: './vat.component.scss',
@@ -34,7 +36,7 @@ export class VatComponent {
     const month = this.summary()?.months[this.selected()];
     const difference = month?.difference ?? 0;
     const meta = periodLabel(this.context.period());
-    return [
+    return withInfo([
       { key: 'collected', label: 'IVA cobrado', amount: formatMoney(month?.collected ?? 0), meta, clickable: false },
       { key: 'paid', label: 'IVA pagado', amount: formatMoney(month?.paid ?? 0), meta, clickable: false },
       {
@@ -45,7 +47,7 @@ export class VatComponent {
         tone: difference < 0 ? 'good' : undefined,
         clickable: false,
       },
-    ];
+    ]);
   });
   private request?: Subscription;
 
