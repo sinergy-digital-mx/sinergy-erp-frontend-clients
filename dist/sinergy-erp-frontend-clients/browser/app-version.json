@@ -1,14 +1,20 @@
 {
-  "version": "0.0.542",
-  "buildId": "0.0.542-1798583529628",
-  "builtAt": "2026-12-29T22:32:09.628Z",
+  "version": "0.0.543",
+  "buildId": "0.0.543-1798586969841",
+  "builtAt": "2026-12-29T23:29:29.841Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Folios por razón social: órdenes, compras, cotizaciones, inventario, remisiones y facturas llevan una cuenta por cada una. Se enciende en Razones sociales.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Agente de IA en Contabilidad: pregunta por cuentas, clientes, impuestos y qué falta para cerrar; prepara y cambia pólizas. No toca meses cerrados ni ya presentados.",
+      "module": "general-ledger",
+      "moduleLabel": "Contabilidad"
+    },
+    {
+      "scope": "frontend",
+      "message": "Agente de IA en listas de precio: precio, últimas compras, costo y precio recomendado de un producto; cambia precios en el borrador y publica al confirmar.",
+      "module": "products",
+      "moduleLabel": "Productos"
     }
   ]
 }
