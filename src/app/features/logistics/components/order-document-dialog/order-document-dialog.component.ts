@@ -81,7 +81,8 @@ export class OrderDocumentDialogComponent {
     this.isInvoice() && !this.isPublic() ? this.order.missing_fiscal.filter((item) => item !== 'régimen fiscal').join(', ') : '',
   );
   readonly nextFolio = computed(() => {
-    const series = this.data.series;
+    const series =
+      this.data.series?.companies?.find((company) => company.id === this.order.fiscal_configuration_id) ?? this.data.series;
     if (!series) return '';
     const kind = this.document() === 'remission' ? 'RE' : this.document() === 'notice' ? 'N' : this.currentPayment().value === 'credit' ? 'CR' : 'CN';
     return `${kind}-${series[kind]}`;

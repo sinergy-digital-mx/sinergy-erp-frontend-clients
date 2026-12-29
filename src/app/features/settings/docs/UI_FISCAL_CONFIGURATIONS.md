@@ -6,6 +6,10 @@ Componentes: `components/fiscal-configuration-list`, `fiscal-configuration-modal
 `styles/_fiscal-dialog.scss`.
 
 
+## 2026-12-29 — Folios por razón social
+- Casilla arriba de la lista (`components/folio-scope-setting`), visible con dos o más razones sociales. Encendida, órdenes, compras, cotizaciones, inventario, remisiones y facturas llevan una cuenta por razón social; muestra un ejemplo de cada una. Editar pide `FiscalConfiguration:Update`.
+- Los folios ya dados no cambian.
+
 ## 2026-12-24 — Diálogo de quitar almacén en tarjetas
 - 760px de ancho; una tarjeta por tipo de registro (2 columnas, 1 en móvil) con ícono, total y folios en etiquetas, y un bloque «Sale de → Mover todo a». Pedido porque la lista gris se veía apretada y sin estructura.
 

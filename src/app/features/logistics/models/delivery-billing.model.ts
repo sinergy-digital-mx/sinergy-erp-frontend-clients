@@ -27,6 +27,7 @@ export interface BillingOrder {
   folio: string;
   /** Entrega de lo que faltó: sale con su propia N. */
   is_redelivery: boolean;
+  fiscal_configuration_id?: string | null;
   sequence: number;
   customer_name: string;
   fiscal_name: string | null;
@@ -70,7 +71,10 @@ export interface CreateOrderDocumentPayload {
   regimen_fiscal?: string;
 }
 
-export type DocumentSeries = Record<OrderDocumentKind, number>;
+export type CompanySeries = Record<OrderDocumentKind, number> & { id: string; name: string };
+
+/** `companies` solo con folios por razón social: entonces valen los de cada una. */
+export type DocumentSeries = Record<OrderDocumentKind, number> & { companies?: CompanySeries[] };
 
 export type DocumentCheck = 'pending' | 'received' | 'missing';
 

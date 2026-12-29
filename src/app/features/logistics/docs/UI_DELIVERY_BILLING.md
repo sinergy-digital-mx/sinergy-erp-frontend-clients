@@ -2,6 +2,9 @@
 
 Etapa entre Mesa de control e «Iniciar viaje». Proceso completo y reglas: backend `src/api/delivery-billing/docs/PROCESS_DELIVERY_PIPELINE.md`.
 
+## 2026-12-29 — Folios por razón social
+- «Folios» muestra RE, CN, CR y N de cada razón social cuando la regla está encendida. El diálogo del documento propone el que sigue en la razón social de la orden.
+
 ## 2026-12-29 — Reposiciones con su N
 - La orden que se repone dice «Reposición», con folio `-R{n}` y su N ya generada; no ofrece cancelarla ni facturar otra vez. Se imprime el documento de ese envío.
 

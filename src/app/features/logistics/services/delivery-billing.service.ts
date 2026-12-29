@@ -44,8 +44,12 @@ export class DeliveryBillingService {
     return this.http.get<DocumentSeries>(`${this.billing}/series`);
   }
 
-  setSeries(kind: OrderDocumentKind, nextNumber: number): Observable<DocumentSeries> {
-    return this.http.put<DocumentSeries>(`${this.billing}/series`, { kind, next_number: nextNumber });
+  setSeries(kind: OrderDocumentKind, nextNumber: number, companyId?: string): Observable<DocumentSeries> {
+    return this.http.put<DocumentSeries>(`${this.billing}/series`, {
+      kind,
+      next_number: nextNumber,
+      fiscal_configuration_id: companyId,
+    });
   }
 
   /** El documento con el que la orden sale en ese envío. */

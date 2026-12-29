@@ -27,3 +27,14 @@
   color: #b91c1c;
   font-size: 12.5px;
 }
+
+.ds-company {
+  margin: 12px 0 2px;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}

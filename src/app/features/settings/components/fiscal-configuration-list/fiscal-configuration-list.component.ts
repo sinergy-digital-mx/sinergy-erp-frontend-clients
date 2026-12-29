@@ -11,6 +11,7 @@ import { Branch } from '../../models/branch.model';
 import { getFinkokRegistrationStatusLabel } from '../../models/finkok-configuration.model';
 import { isBrandHex } from '../../../../core/brand/brand-nav-colors';
 import { FiscalConfigurationModalComponent } from '../fiscal-configuration-modal/fiscal-configuration-modal.component';
+import { FolioScopeSettingComponent } from '../folio-scope-setting/folio-scope-setting.component';
 import { FinkokIntegrationPanelComponent } from '../finkok-integration-panel/finkok-integration-panel.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
@@ -47,6 +48,7 @@ type StatusFilter = '' | 'active' | 'inactive';
   selector: 'app-fiscal-configuration-list',
   standalone: true,
   imports: [
+    FolioScopeSettingComponent,
     CommonModule,
     LucideAngularModule,
     DatatableWrapperComponent,
