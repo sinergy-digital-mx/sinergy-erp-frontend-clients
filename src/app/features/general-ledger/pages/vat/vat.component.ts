@@ -54,6 +54,7 @@ export class VatComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.year();
       this.context.drafts();
       untracked(() => this.load());

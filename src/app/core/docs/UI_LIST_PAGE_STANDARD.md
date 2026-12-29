@@ -1,5 +1,12 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-29 — Agente de IA por pantalla
+
+- `core/components/agent-chat`: botón para el encabezado y panel lateral de 440px (pantalla completa en celular) que no bloquea la página.
+- Uso: `<app-agent-chat pageActions [config]="agent" (changed)="load()" />`. La configuración (ruta, textos y sugerencias por grupo) va en `config/agent.config.ts` de cada módulo.
+- Una sugerencia que termina en espacio queda en la caja para completarla; las demás se envían.
+- No sale si la empresa no tiene prendido «Asistente IA».
+
 ## 2026-12-29 — «i» con explicación
 
 - `core/components/info-tip`: globo que explica un término (mouse o toque). Se pone al lado de un botón, nunca dentro.

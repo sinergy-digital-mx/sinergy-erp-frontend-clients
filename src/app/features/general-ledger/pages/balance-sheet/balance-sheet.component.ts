@@ -73,6 +73,7 @@ export class BalanceSheetComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.query();
       untracked(() => this.load());
     });

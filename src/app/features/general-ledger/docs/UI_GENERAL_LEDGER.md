@@ -2,6 +2,15 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-29 — Agente de IA
+
+- Botón **Preguntar a la IA** en el encabezado, en todas las pestañas. Usa la razón social y el mes abiertos.
+- Contesta qué falta para cerrar, impuestos estimados, errores posibles, movimientos de una cuenta y todo lo de un cliente o proveedor.
+- Prepara pólizas nuevas o cambios a borradores, contabiliza, cancela, elimina borradores y arma los del mes. También lee la foto o PDF de un comprobante.
+- Todo cambio sale en una tarjeta con cargos y abonos; se guarda al confirmar y la pestaña se actualiza (`context.revision`).
+- No cambia meses cerrados ni ya presentados al SAT, y explica por qué.
+- Las sugerencias de registrar solo salen con permiso de crear.
+
 ## 2026-12-29 — Explicación de cada concepto
 
 - Cada cuenta, total y columna de Contabilidad tiene una «i» con su explicación en lenguaje sencillo: al pasar el mouse o con un toque.

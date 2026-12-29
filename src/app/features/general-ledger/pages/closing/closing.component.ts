@@ -107,6 +107,7 @@ export class ClosingComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.context.period();
       untracked(() => {
         this.summary.set(null);

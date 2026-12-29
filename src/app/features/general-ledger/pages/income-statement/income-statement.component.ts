@@ -80,6 +80,7 @@ export class IncomeStatementComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.year();
       this.drafts();
       untracked(() => this.load());

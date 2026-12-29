@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { AgentChatComponent } from '../../../../core/components/agent-chat/agent-chat.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { priceAgentConfig } from '../../config/agent.config';
+import type { AgentChatConfig } from '../../../../core/components/agent-chat/agent-chat.model';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
 import { PurchaseCostFilter, PurchaseCostLog, PurchaseCostRow, PurchaseCostSheet } from '../../models/purchase-cost.model';
 import { PurchaseCostService } from '../../services/purchase-cost.service';
@@ -26,7 +29,7 @@ interface CostView extends PurchaseCostRow {
 @Component({
   selector: 'app-purchase-costs-page',
   standalone: true,
-  imports: [RouterLink, PageHeaderComponent, StatStripComponent],
+  imports: [RouterLink, AgentChatComponent, PageHeaderComponent, StatStripComponent],
   templateUrl: './purchase-costs-page.component.html',
   styleUrl: './purchase-costs-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +48,7 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
   /** Celda con un valor que no se pudo guardar. */
   readonly invalid = signal<{ id: string; message: string } | null>(null);
   readonly history = signal<{ row: CostView; logs: PurchaseCostLog[] | null } | null>(null);
+  readonly agent: AgentChatConfig;
   readonly canSeePrices: boolean;
 
   readonly total = computed(() => this.sheet()?.meta.total ?? 0);
@@ -72,6 +76,7 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
     private readonly toast: ToastService,
     auth: AuthService,
   ) {
+    this.agent = priceAgentConfig(auth);
     this.canSeePrices =
       auth.hasPermission(PRICE_UPDATE_PERMISSIONS.read) || auth.hasPermission(PRICE_UPDATE_PERMISSIONS.viewMenu);
   }
@@ -214,7 +219,7 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  private load(): void {
+  load(): void {
     const request = ++this.request;
     this.loading.set(true);
     this.api

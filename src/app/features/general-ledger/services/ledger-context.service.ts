@@ -24,6 +24,8 @@ export class LedgerContextService {
   readonly settings = signal<LedgerSettings | null>(null);
   readonly groupings = signal<Partial<Record<RuleKey, Grouping[]>>>({});
   readonly accounts = signal<LedgerAccount[]>([]);
+  /** Cambia cuando el agente de IA guarda algo: las pestañas vuelven a cargar. */
+  readonly revision = signal(0);
   readonly state = signal<'loading' | 'ready' | 'not_started' | 'error'>('loading');
 
   readonly fiscal = computed(() => this.fiscals().find((fiscal) => fiscal.id === this.fiscalId()) ?? null);
@@ -70,6 +72,10 @@ export class LedgerContextService {
     this.settings.set(settings);
     this.state.set('ready');
     this.loadAccounts();
+  }
+
+  refresh(): void {
+    this.revision.update((value) => value + 1);
   }
 
   loadAccounts(): void {

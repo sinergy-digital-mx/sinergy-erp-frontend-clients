@@ -66,6 +66,7 @@ export class TrialBalanceComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.query();
       untracked(() => this.load());
     });

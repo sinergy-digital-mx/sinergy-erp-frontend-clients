@@ -1,5 +1,13 @@
 # UI — Actualización de precios
 
+## 2026-12-29 — Agente de IA de precios
+
+- Botón **Preguntar a la IA** en Listas de precio, en el borrador y en Costos de compra. La conversación sigue al cambiar entre ellas.
+- De un producto dice precio por lista, últimas compras, costo de Compras, si va al alza o a la baja, cuánto se gana y qué precio conviene.
+- También lista lo que se vende al costo, lo que falta por ajustar y lo que no tiene precio.
+- Cambia precios (fijo, por margen, por porcentaje o el recomendado), trae costos, guarda el costo de Compras, crea el borrador y publica. Cada cambio sale en una tarjeta con antes y después.
+- Ventas usa el precio nuevo hasta publicar.
+
 ## 2026-12-22 — Versiones del costo, nota de Compras y ventana del producto
 
 Motivo: no se sabía qué costo se estaba usando ni de qué fecha, la nota de Compras no llegaba a la hoja y las tarjetas ocupaban mucha pantalla.

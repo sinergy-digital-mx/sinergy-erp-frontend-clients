@@ -84,6 +84,7 @@ export class ReceivedComponent {
   constructor() {
     effect(() => {
       this.context.fiscalId();
+      this.context.revision();
       this.context.period();
       untracked(() => {
         this.result.set(null);

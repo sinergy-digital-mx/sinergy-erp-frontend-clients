@@ -19,6 +19,9 @@
     } @else if (context.fiscal(); as fiscal) {
       <span pageActions class="fiscal-name">{{ fiscal.razon_social }}</span>
     }
+    @if (agent(); as config) {
+      <app-agent-chat pageActions [config]="config" (changed)="context.refresh()" />
+    }
   </app-page-header>
 
   @switch (context.state()) {

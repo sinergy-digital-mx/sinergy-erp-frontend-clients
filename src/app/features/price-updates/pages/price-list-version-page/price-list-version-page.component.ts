@@ -18,6 +18,7 @@ import {
   FilterChipsComponent,
   PageHeaderComponent,
 } from '../../../../core/components/list-page';
+import { AgentChatComponent } from '../../../../core/components/agent-chat/agent-chat.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ListAddEvent, ListSaveEvent } from '../../components/list-picker/list-picker.component';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -30,6 +31,8 @@ import {
 } from '../../components/product-price-editor/product-price-editor.component';
 import { PublishDialogComponent } from '../../components/publish-dialog/publish-dialog.component';
 import { VersionSendsPanelComponent } from '../../components/version-sends-panel/version-sends-panel.component';
+import { priceAgentConfig } from '../../config/agent.config';
+import type { AgentChatConfig } from '../../../../core/components/agent-chat/agent-chat.model';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
 import { ProductPriceChanges, SheetFilter, VersionDetail, VersionList } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
@@ -77,6 +80,7 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   standalone: true,
   imports: [
     ProductPriceEditorComponent,
+    AgentChatComponent,
     PageHeaderComponent,
     FilterChipsComponent,
     ListPickerComponent,
@@ -117,6 +121,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly pageSizes = [20, 40, 80, 100];
   readonly statusMap = VERSION_STATUS;
 
+  readonly agent: AgentChatConfig;
   readonly canEdit: boolean;
   readonly canPublish: boolean;
   readonly canSend: boolean;
@@ -183,6 +188,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     private readonly dialog: MatDialog,
     auth: AuthService,
   ) {
+    this.agent = priceAgentConfig(auth);
     this.canEdit = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.update);
     this.canPublish = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.publish);
     this.canSend = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.send);
@@ -708,7 +714,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   // Carga
   // ---------------------------------------------------------------------------
 
-  private loadDetail(withSheet: boolean): void {
+  loadDetail(withSheet: boolean): void {
     this.loading.set(true);
     this.api.detail(this.versionId).subscribe({
       next: (detail) => {

@@ -9,7 +9,7 @@ import { ShippingService } from '../../../logistics/services/shipping.service';
 import { ProductService } from '../../../settings/services/product.service';
 import { firstValueFrom } from 'rxjs';
 import { downscaleImage } from '../../../../core/utils/image-downscale.util';
-import { chatMarkdownToHtml } from '../../utils/chat-markdown.util';
+import { chatMarkdownToHtml } from '../../../../core/utils/chat-markdown.util';
 
 type DriverAction = Extract<AiAssistantAction, { type: 'create_driver' }>;
 type PhotoAction = Extract<AiAssistantAction, { type: 'assign_product_photo' }>;

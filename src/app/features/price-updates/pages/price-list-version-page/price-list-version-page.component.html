@@ -22,6 +22,7 @@
         <i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar listas
       </button>
     }
+    <app-agent-chat pageActions [config]="agent" (changed)="loadDetail(true)" />
   </app-page-header>
 
   @if (version(); as v) {

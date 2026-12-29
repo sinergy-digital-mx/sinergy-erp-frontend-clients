@@ -1,0 +1,171 @@
+@if (enabled) {
+  <button #launcher type="button" class="lp-btn ac-launch" [class.is-on]="open()" [attr.aria-expanded]="open()" (click)="toggle()">
+    <i class="fi fi-rr-sparkles" aria-hidden="true"></i> Preguntar a la IA
+  </button>
+
+  @if (open()) {
+    <section #panel class="ac-panel" role="complementary" [attr.aria-label]="config().title">
+      <header class="ac-head">
+        <span class="ac-head__icon"><i class="fi fi-rr-sparkles" aria-hidden="true"></i></span>
+        <div class="ac-head__text">
+          <strong>{{ config().title }}</strong>
+          @if (config().subtitle) { <span>{{ config().subtitle }}</span> }
+        </div>
+        @if (!chat().empty()) {
+          <button type="button" class="ac-icon" aria-label="Nueva conversación" title="Nueva conversación" (click)="chat().clear()">
+            <i class="fi fi-rr-edit" aria-hidden="true"></i>
+          </button>
+        }
+        <button type="button" class="ac-icon" aria-label="Cerrar" title="Cerrar" (click)="close()">
+          <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div #scroller class="ac-scroll" aria-live="polite">
+        @if (chat().empty()) {
+          <p class="ac-intro">{{ config().intro }}</p>
+          @for (group of config().groups; track group.title) {
+            <div class="ac-group">
+              <h4><i class="fi {{ group.icon }}" aria-hidden="true"></i> {{ group.title }}</h4>
+              @for (item of group.items; track item.label) {
+                <button type="button" class="ac-suggestion" (click)="use(item)">
+                  {{ item.label }} <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          }
+        }
+
+        @for (message of chat().messages(); track message.id) {
+          <article class="ac-msg" [class.ac-msg--user]="message.role === 'user'" [class.ac-msg--failed]="message.failed">
+            @if (message.html) {
+              <div class="ac-bubble ac-bubble--rich" [innerHTML]="message.html"></div>
+            } @else if (message.text) {
+              <div class="ac-bubble">{{ message.text }}</div>
+            }
+            @for (name of message.files; track $index) {
+              <span class="ac-file"><i class="fi fi-rr-clip" aria-hidden="true"></i> {{ name }}</span>
+            }
+
+            @for (state of message.cards; track $index; let i = $index) {
+              <div class="ac-card" [attr.data-status]="state.status" [class.is-danger]="state.card.danger">
+                <h5>{{ state.card.title }}</h5>
+                @if (state.card.subtitle) { <p class="ac-card__sub">{{ state.card.subtitle }}</p> }
+                @if (state.card.table; as table) {
+                  <div class="ac-card__table">
+                    <table>
+                      <thead>
+                        <tr>
+                          @for (column of table.columns; track $index) {
+                            <th scope="col" [class.num]="column.align === 'right'">{{ column.label }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of table.rows; track $index) {
+                          <tr>
+                            @for (cell of row; track $index; let c = $index) {
+                              <td [class.num]="table.columns[c].align === 'right'">{{ cell }}</td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                      @if (table.total; as total) {
+                        <tfoot>
+                          <tr>
+                            @for (cell of total; track $index; let c = $index) {
+                              <td [class.num]="table.columns[c].align === 'right'">{{ cell }}</td>
+                            }
+                          </tr>
+                        </tfoot>
+                      }
+                    </table>
+                  </div>
+                }
+                @if (state.status === 'done') {
+                  <p class="ac-card__done"><i class="fi fi-rr-check-circle" aria-hidden="true"></i> {{ state.result?.message }}</p>
+                  @if (state.result?.link; as link) {
+                    <button type="button" class="lp-btn" (click)="go(link)">{{ link.label }}</button>
+                  }
+                } @else if (state.status === 'dismissed') {
+                  <p class="ac-card__sub">Descartado. No se guardó nada.</p>
+                } @else {
+                  @for (note of state.card.notes; track $index) { <p class="ac-card__note">{{ note }}</p> }
+                  @if (state.error) { <p class="ac-card__error" role="alert">{{ state.error }}</p> }
+                  <div class="ac-card__actions">
+                    <button type="button" class="lp-btn" [disabled]="state.status === 'saving'" (click)="chat().dismiss(message.id, i)">Descartar</button>
+                    <button
+                      type="button"
+                      class="lp-btn lp-btn--primary ac-confirm"
+                      [disabled]="state.status === 'saving'"
+                      (click)="confirm(message.id, i)">
+                      {{ state.status === 'saving' ? 'Guardando…' : state.card.confirm_label }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @for (link of message.links; track $index) {
+              <button type="button" class="lp-btn" (click)="go(link)">
+                {{ link.label }} <i class="fi fi-rr-angle-small-right" aria-hidden="true"></i>
+              </button>
+            }
+          </article>
+        }
+
+        @if (chat().sending()) {
+          <div class="ac-bubble ac-typing" role="status" aria-label="Consultando"><span></span><span></span><span></span></div>
+        }
+      </div>
+
+      <footer class="ac-composer">
+        @if (files().length) {
+          <div class="ac-files">
+            @for (file of files(); track $index; let i = $index) {
+              <span class="ac-file">
+                <i class="fi fi-rr-clip" aria-hidden="true"></i> <span>{{ file.name }}</span>
+                <button type="button" [attr.aria-label]="'Quitar ' + file.name" (click)="removeFile(i)">
+                  <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+                </button>
+              </span>
+            }
+          </div>
+        }
+        <div class="ac-box">
+          <textarea
+            #box
+            rows="1"
+            maxlength="3500"
+            [placeholder]="recording() ? 'Te escucho…' : config().placeholder"
+            [attr.aria-label]="config().placeholder"
+            [value]="chat().draft()"
+            (input)="chat().draft.set($any($event.target).value)"
+            (keydown)="onKeydown($event)"
+            (paste)="onPaste($event)"></textarea>
+          <div class="ac-box__row">
+            <button type="button" class="ac-icon" aria-label="Adjuntar foto o PDF" title="Adjuntar foto o PDF" (click)="picker.click()">
+              <i class="fi fi-rr-clip" aria-hidden="true"></i>
+            </button>
+            <input #picker type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden (change)="pick($event)" />
+            @if (speechSupported) {
+              <button
+                type="button"
+                class="ac-icon"
+                [class.is-recording]="recording()"
+                [attr.aria-pressed]="recording()"
+                [attr.aria-label]="recording() ? 'Detener dictado' : 'Dictar'"
+                [title]="recording() ? 'Detener dictado' : 'Dictar'"
+                (click)="toggleRecording()">
+                <i class="fi" [class.fi-rr-microphone]="!recording()" [class.fi-rr-stop-circle]="recording()" aria-hidden="true"></i>
+              </button>
+            }
+            <span class="ac-box__hint">La IA puede equivocarse: revisa antes de confirmar.</span>
+            <button type="button" class="ac-send" [disabled]="!canSend()" aria-label="Enviar" (click)="send()">
+              <i class="fi fi-rr-arrow-small-up" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </section>
+  }
+}

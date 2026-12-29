@@ -14,6 +14,7 @@
         }
       </button>
     }
+    <app-agent-chat pageActions [config]="agent" (changed)="load()" />
   </app-page-header>
 
   @if (tab() === 'guide') {

@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { AgentChatComponent } from '../../../../core/components/agent-chat/agent-chat.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { NewVersionDialogComponent } from '../../components/new-version-dialog/new-version-dialog.component';
 import { PriceListGuideComponent } from '../../components/price-list-guide/price-list-guide.component';
+import { priceAgentConfig } from '../../config/agent.config';
+import type { AgentChatConfig } from '../../../../core/components/agent-chat/agent-chat.model';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
 import {
   PriceListOption,
@@ -23,7 +26,7 @@ type StatusFilter = VersionDisplayStatus | null;
 @Component({
   selector: 'app-price-list-versions-page',
   standalone: true,
-  imports: [RouterLink, PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
+  imports: [RouterLink, AgentChatComponent, PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
   templateUrl: './price-list-versions-page.component.html',
   styleUrl: './price-list-versions-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +38,7 @@ export class PriceListVersionsPageComponent implements OnInit {
   readonly tab = signal<Tab>('versions');
   readonly filter = signal<StatusFilter>(null);
   readonly showNew = signal(false);
+  readonly agent: AgentChatConfig;
   readonly canEdit: boolean;
   readonly canCosts: boolean;
   readonly status = VERSION_STATUS;
@@ -91,6 +95,7 @@ export class PriceListVersionsPageComponent implements OnInit {
     private readonly route: ActivatedRoute,
     auth: AuthService,
   ) {
+    this.agent = priceAgentConfig(auth);
     this.canEdit = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.update);
     this.canCosts = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.costs);
   }
@@ -153,7 +158,7 @@ export class PriceListVersionsPageComponent implements OnInit {
     return `Publicada ${shortDate(row.published_at)}${row.published_by_name ? ` · ${row.published_by_name}` : ''}`;
   }
 
-  private load(): void {
+  load(): void {
     this.loading.set(true);
     this.api.list().subscribe({
       next: (response) => {
