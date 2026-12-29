@@ -1,20 +1,17 @@
 {
-  "version": "0.0.543",
-  "buildId": "0.0.543-1798586969841",
-  "builtAt": "2026-12-29T23:29:29.841Z",
+  "version": "0.0.544",
+  "buildId": "0.0.544-1798587531088",
+  "builtAt": "2026-12-29T23:38:51.088Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Agente de IA en Contabilidad: pregunta por cuentas, clientes, impuestos y qué falta para cerrar; prepara y cambia pólizas. No toca meses cerrados ni ya presentados.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad"
-    },
-    {
-      "scope": "frontend",
-      "message": "Agente de IA en listas de precio: precio, últimas compras, costo y precio recomendado de un producto; cambia precios en el borrador y publica al confirmar.",
+      "scope": "backend",
+      "message": "Actualización de precios: un precio nuevo en una lista toma el IVA o IEPS que el producto ya usa en sus otras listas.",
       "module": "products",
-      "moduleLabel": "Productos"
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
     }
   ]
 }
