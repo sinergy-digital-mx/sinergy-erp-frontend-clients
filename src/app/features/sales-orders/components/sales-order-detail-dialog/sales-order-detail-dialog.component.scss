@@ -675,10 +675,9 @@ button.ship-flag {
   }
 }
 
+// Sin `overflow`: aquí o en la tabla atraparía las cabeceras fijas. Si no cabe a lo ancho, se desplaza la pestaña.
 .products-table-wrap {
-  width: 100%;
   min-width: 0;
-  overflow-x: auto;
 }
 
 .products-table {
@@ -690,7 +689,6 @@ button.ship-flag {
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 0;
-  overflow: hidden;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 
   thead {
@@ -698,7 +696,7 @@ button.ship-flag {
 
     th {
       position: sticky;
-      top: 0;
+      top: -1.25rem; // Descuenta el padding de la pestaña: sin esto se asoman filas arriba de la cabecera.
       z-index: 1;
       padding: 0.55rem 0.9rem;
       background: #f8fafc;
@@ -2529,6 +2527,21 @@ button.ship-flag {
     overflow: visible;
     padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom))
       max(0.75rem, env(safe-area-inset-left));
+  }
+
+  // Tabla de productos (768–1023px): cabe completa y sus cabeceras quedan debajo de las pestañas.
+  .products-table {
+    min-width: 0;
+
+    thead th {
+      top: 40px;
+      padding: 0.55rem 0.5rem;
+      white-space: normal;
+    }
+
+    tbody tr td {
+      padding: 0.65rem 0.5rem;
+    }
   }
 
   // Tabla de productos (768–1023px): editar/eliminar con área táctil de 32px.

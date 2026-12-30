@@ -1,6 +1,6 @@
 @if (enabled) {
   <button #launcher type="button" class="lp-btn ac-launch" [class.is-on]="open()" [attr.aria-expanded]="open()" (click)="toggle()">
-    <i class="fi fi-rr-sparkles" aria-hidden="true"></i> Preguntar a la IA
+    <i class="fi fi-rr-sparkles" aria-hidden="true"></i> {{ config().launcher ?? 'Preguntar a la IA' }}
   </button>
 
   @if (open()) {
@@ -11,7 +11,7 @@
           <strong>{{ config().title }}</strong>
           @if (config().subtitle) { <span>{{ config().subtitle }}</span> }
         </div>
-        @if (!chat().empty()) {
+        @if (!chat().empty() && !locked()) {
           <button type="button" class="ac-icon" aria-label="Nueva conversación" title="Nueva conversación" (click)="chat().clear()">
             <i class="fi fi-rr-edit" aria-hidden="true"></i>
           </button>
@@ -21,6 +21,10 @@
         </button>
       </header>
 
+      @if (locked()) {
+        <div class="ac-scroll"><ng-content select="[agentLock]" /></div>
+      } @else {
+      <ng-content select="[agentBar]" />
       <div #scroller class="ac-scroll" aria-live="polite">
         @if (chat().empty()) {
           <p class="ac-intro">{{ config().intro }}</p>
@@ -166,6 +170,7 @@
           </div>
         </div>
       </footer>
+      }
     </section>
   }
 }

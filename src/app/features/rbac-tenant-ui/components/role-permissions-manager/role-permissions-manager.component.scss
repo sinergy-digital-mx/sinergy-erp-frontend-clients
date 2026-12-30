@@ -1,263 +1,174 @@
 :host {
   display: block;
   height: 100%;
+  // La barra se acomoda al ancho de este panel, no al de la pantalla: el asistente abierto lo angosta.
+  container-type: inline-size;
 }
 
-.role-permissions-manager {
+.role-permissions-manager,
+.perm-loading {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  height: 100%;
   min-height: 0;
 }
 
-.perm-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #e0e7ff;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
-  box-shadow: 0 1px 2px rgba(49, 46, 129, 0.04);
-}
-
-.perm-toolbar__top,
-.perm-toolbar__tools {
+// Una sola barra: rol, cuenta, búsqueda, filtro y guardar. Si no cabe, las herramientas bajan a otra línea.
+.perm-bar {
   display: flex;
   flex-wrap: wrap;
+  flex-shrink: 0;
   align-items: center;
-  gap: 8px;
+  gap: 6px 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.perm-toolbar__top {
-  justify-content: space-between;
-}
-
-.perm-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.perm-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: #4338ca;
-  font-size: 12px;
-  font-weight: 600;
-
-  strong {
-    font-weight: 600;
-    color: #312e81;
-  }
-}
-
-.perm-stat--modules {
-  background: #ecfdf5;
-  color: #047857;
-
-  strong {
-    color: #065f46;
-  }
-}
-
-.perm-segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 11px;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
-}
-
-.perm-segment__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #4338ca;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+.perm-bar__count {
+  color: #64748b;
+  font-size: 0.78rem;
   white-space: nowrap;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.55);
-  }
-
-  &.is-on {
-    background: #fff;
-    color: #312e81;
-    box-shadow: 0 1px 2px rgba(49, 46, 129, 0.14);
-  }
-}
-
-.perm-segment__badge {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-
-  .is-on & {
-    background: #eef2ff;
-  }
-}
-
-.perm-toolbar__expand {
-  display: inline-flex;
-  gap: 6px;
-  margin-left: auto;
-}
-
-.perm-text-btn {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid #c7d2fe;
-  background: #fff;
-  color: #4338ca;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover {
-    background: #eef2ff;
-    border-color: #a5b4fc;
-  }
-
-  &--solid {
-    border-color: #4f46e5;
-    background: #4f46e5;
-    color: #fff;
-
-    &:hover {
-      background: #4338ca;
-      border-color: #4338ca;
-    }
-  }
-}
-
-.perm-toolbar--skeleton {
-  flex-direction: row;
-  align-items: center;
-  pointer-events: none;
-}
-
-.perm-toolbar__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-
-.perm-toolbar__count {
-  font-size: 13px;
-  color: #6b7280;
-
   strong {
-    color: #111827;
+    color: #0f172a;
     font-weight: 600;
   }
+}
+
+.perm-bar__tools {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
 }
 
 .perm-search {
   display: flex;
+  flex: 1 1 140px;
+  min-width: 0;
   align-items: center;
-  gap: 8px;
-  flex: 1 1 220px;
-  min-width: 180px;
-  max-width: 420px;
-  height: 36px;
-  padding: 0 8px 0 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  gap: 6px;
+  max-width: 280px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
   background: #fff;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  color: #94a3b8;
 
   &:focus-within {
     border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
-  }
-
-  &--has-clear {
-    padding-right: 4px;
+    box-shadow: 0 0 0 3px rgb(99 102 241 / 14%);
   }
 }
 
-.perm-search__icon {
-  flex-shrink: 0;
-  display: block;
-  width: 16px;
-  height: 16px;
-  color: #9ca3af;
-  pointer-events: none;
+.perm-search > i {
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  line-height: 1;
 }
 
+// `!important`: la regla global de `input` trae alto, borde y sombra de formulario.
 .perm-search__input {
   flex: 1;
-  min-width: 0;
   width: 100%;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  font-size: 13px;
-  color: #111827;
-  box-sizing: border-box;
-  box-shadow: none;
-  -webkit-appearance: none;
-  appearance: none;
-
-  &::placeholder {
-    color: #9ca3af;
-  }
-
-  &:hover,
-  &:focus {
-    outline: none;
-    border: none;
-    box-shadow: none;
-    background: transparent;
-  }
+  min-width: 0;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #0f172a;
+  font-size: 0.78rem !important;
 }
 
 .perm-search__clear {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
   background: transparent;
-  color: #6b7280;
-  font-size: 18px;
-  line-height: 1;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.perm-segment {
+  display: inline-flex;
+  height: 28px;
+  padding: 2px;
+  border-radius: 7px;
+  background: #f1f5f9;
+}
+
+.perm-segment__btn {
+  padding: 0 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 
-  &:hover {
-    background: #f3f4f6;
-    color: #111827;
+  &.is-on {
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 12%);
+  }
+}
+
+.perm-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.perm-loading > .perm-category {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+@media (max-width: 1023px) {
+  .perm-bar__tools {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .perm-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .perm-search,
+  .perm-segment {
+    height: 34px;
+  }
+
+  // iOS acerca la pantalla si la letra de la caja mide menos de 16px.
+  .perm-search__input {
+    font-size: 16px !important;
+  }
+
+  .perm-segment {
+    flex: 1 1 auto;
+  }
+
+  .perm-segment__btn {
+    flex: 1;
   }
 }
 
@@ -281,15 +192,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 7px 12px;
   border: none;
-  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  background: #f8fafc;
   cursor: pointer;
   text-align: left;
   transition: background 0.15s ease;
 
   &:hover {
-    background: linear-gradient(135deg, #f1f5f9 0%, #e0e7ff 100%);
+    background: #f1f5f9;
   }
 }
 
@@ -319,43 +230,24 @@
 
 .perm-category__title {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.84rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #312e81;
-}
-
-.perm-category__counts {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  color: #0f172a;
 }
 
 .perm-category__count {
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #047857;
-  background: #d1fae5;
-
-  &--perms {
-    color: #4338ca;
-    background: #e0e7ff;
-  }
+  color: #64748b;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .perm-category__body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  background: #f8fafc;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid #e5e7eb;
 }
 
 .perm-module-card {
@@ -388,7 +280,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 4px 6px 4px 10px;
 }
 
 .perm-module-card__toggle {
@@ -405,8 +297,8 @@
 }
 
 .perm-module-card__name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 500;
   color: #111827;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -572,12 +464,6 @@
   }
 }
 
-.perm-loading {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .perm-category--skeleton {
   pointer-events: none;
 }
@@ -587,18 +473,6 @@
   background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 50%, #f1f5f9 100%);
   background-size: 200% 100%;
   animation: perm-skel-pulse 1.2s ease-in-out infinite;
-}
-
-.perm-skel--search {
-  flex: 1;
-  height: 36px;
-  max-width: 280px;
-}
-
-.perm-skel--btn {
-  width: 130px;
-  height: 36px;
-  margin-left: auto;
 }
 
 .perm-skel--cat-title {
@@ -629,5 +503,22 @@
   }
   100% {
     background-position: -100% 0;
+  }
+}
+
+@container (max-width: 860px) {
+  .perm-bar__tools {
+    flex-basis: 100%;
+  }
+
+  .perm-search {
+    max-width: none;
+  }
+}
+
+// En celular «Guardar» cabe junto al filtro si se quita «Expandir».
+@container (max-width: 440px) {
+  .perm-toggle-all {
+    display: none;
   }
 }
