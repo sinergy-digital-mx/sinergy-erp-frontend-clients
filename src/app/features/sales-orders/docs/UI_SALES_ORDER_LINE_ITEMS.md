@@ -1,5 +1,9 @@
 # UI — Editar / eliminar líneas de orden de venta
 
+## 2026-12-30 — Cabeceras fijas al bajar
+
+Al bajar por los productos o los lotes, las cabeceras se quedan arriba; en tableta, debajo de las pestañas. Ya eran `sticky`, pero el `overflow` de la tabla, de su contenedor y del estilo compartido `_order-detail-dialog-layout.scss` las atrapaba. No agregar `overflow` a `.products-table` ni a `.products-table-wrap`: lo ancho se desplaza en `.tab-content-wrapper`.
+
 ## 2026-11-27 — Tarjetas del lateral
 
 Razón social, sucursal, folio público y envío ya no llevan título. Cada tarjeta queda en dos líneas, un poco más baja y con texto más chico. Cliente conserva el título y el nombre debajo.
