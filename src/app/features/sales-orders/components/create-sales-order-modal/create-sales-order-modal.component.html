@@ -1,6 +1,7 @@
 <div
   class="oc-modal"
   [class.oc-modal--window]="inWindow"
+  [class.oc-modal--dense]="dense()"
   (keydown.control.enter)="onSaveShortcut($event)"
   (keydown.meta.enter)="onSaveShortcut($event)">
   <!-- Header compacto (fijo: el scroll es del cuerpo) -->
@@ -345,6 +346,22 @@
           }
         </mat-autocomplete>
 
+        <ng-template #lineMeta let-item>
+                      <div class="oc-line-meta">
+                        <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
+                        <span
+                          class="stock-badge"
+                          [class.is-service]="item.item_kind === 'service'"
+                          [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
+                          {{ lineStockLabel(item) }}
+                        </span>
+                        @if (rules.product_history) {
+                          <button type="button" class="oc-history" tabindex="-1" (click)="openProductHistory(item)" title="Últimos movimientos (Ctrl+H)">Historial</button>
+                        }
+                        <button type="button" class="oc-history" tabindex="-1" (click)="openCustomerPurchases(item)" title="Últimas 10 compras de este cliente, con precio">Compras del cliente</button>
+                      </div>
+        </ng-template>
+
         <!-- Nombre del renglón: un clic lo vuelve buscador para cambiar el producto ahí mismo -->
         <ng-template #lineProduct let-item let-index="index">
           @if (changingLine() === item) {
@@ -424,14 +441,16 @@
                 <col />
                 <col class="col-uom" />
                 <col class="col-qty" />
-                <col class="col-note" />
+                @if (!dense()) { <col class="col-note" /> }
                 <col class="col-price" />
-                <col class="col-disc" />
-                @if (showIva) {
-                  <col class="col-iva" />
-                }
-                @if (showIeps) {
-                  <col class="col-ieps" />
+                @if (!dense()) {
+                  <col class="col-disc" />
+                  @if (showIva) {
+                    <col class="col-iva" />
+                  }
+                  @if (showIeps) {
+                    <col class="col-ieps" />
+                  }
                 }
                 <col class="col-amount" />
                 <col class="col-remove" />
@@ -441,14 +460,16 @@
                   <th>Producto</th>
                   <th>UOM</th>
                   <th class="num">Cant.</th>
-                  <th>Nota</th>
+                  @if (!dense()) { <th>Nota</th> }
                   <th class="num" title="Se llena con la lista del cliente; puedes escribir otro precio">Precio · lista</th>
-                  <th class="num">Desc. %</th>
-                  @if (showIva) {
-                    <th>IVA</th>
-                  }
-                  @if (showIeps) {
-                    <th class="num">IEPS %</th>
+                  @if (!dense()) {
+                    <th class="num">Desc. %</th>
+                    @if (showIva) {
+                      <th>IVA</th>
+                    }
+                    @if (showIeps) {
+                      <th class="num">IEPS %</th>
+                    }
                   }
                   <th class="num">Importe</th>
                   <th><span class="sr-only">Quitar</span></th>
@@ -460,19 +481,9 @@
                     <td>
                       <ng-container [ngTemplateOutlet]="lineProduct" [ngTemplateOutletContext]="{ $implicit: item, index: i }" />
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
-                      <div class="oc-line-meta">
-                        <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
-                        <span
-                          class="stock-badge"
-                          [class.is-service]="item.item_kind === 'service'"
-                          [class.is-empty]="item.item_kind !== 'service' && !(item.available_quantity > 0)">
-                          {{ lineStockLabel(item) }}
-                        </span>
-                        @if (rules.product_history) {
-                          <button type="button" class="oc-history" tabindex="-1" (click)="openProductHistory(item)" title="Últimos movimientos (Ctrl+H)">Historial</button>
-                        }
-                        <button type="button" class="oc-history" tabindex="-1" (click)="openCustomerPurchases(item)" title="Últimas 10 compras de este cliente, con precio">Compras del cliente</button>
-                      </div>
+                      @if (!dense()) {
+                        <ng-container [ngTemplateOutlet]="lineMeta" [ngTemplateOutletContext]="{ $implicit: item }" />
+                      }
                       @if (item.custom_description !== undefined) {
                         <input
                           type="text"
@@ -506,6 +517,7 @@
                       <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.quantity" [ngModelOptions]="{standalone: true}" [attr.min]="zeroQtyAllowed ? 0 : 0.001" step="any" aria-label="Cantidad" [attr.data-line]="i" data-col="qty" (keydown)="onLineKeydown($event, i, 'qty')">
                       @if (isToWeigh(item)) { <span class="oc-toweigh">Por pesar</span> }
                     </td>
+                    @if (!dense()) {
                     <td>
                       <input
                         type="text"
@@ -520,6 +532,7 @@
                         data-col="note"
                         (keydown)="onLineKeydown($event, i, 'note')">
                     </td>
+                    }
                     <td>
                       <div class="price-combo" [class.is-manual]="isManualPrice(item)">
                         <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA (puedes escribir otro)" aria-label="Precio unitario" [attr.data-line]="i" data-col="price" (keydown)="onLineKeydown($event, i, 'price')">
@@ -542,6 +555,7 @@
                       </div>
                       <span class="price-combo__src" [class.is-manual]="isManualPrice(item)" [title]="item.price_fallback_label ? priceFallbackTooltip : ''">{{ priceSourceLabel(item) }}</span>
                     </td>
+                    @if (!dense()) {
                     <td>
                       <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="Descuento">
                     </td>
@@ -564,6 +578,7 @@
                         <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01" aria-label="IEPS">
                       </td>
                     }
+                    }
                     <td class="num oc-amount">{{ isToWeigh(item) ? '—' : formatMoney(lineTotal(item)) }}</td>
                     <td>
                       <button type="button" class="oc-icon-btn" (click)="removeLineItem(i)" title="Quitar renglón" aria-label="Quitar renglón">
@@ -571,6 +586,48 @@
                       </button>
                     </td>
                   </tr>
+                  @if (dense()) {
+                    <tr class="oc-sub" [class.is-open]="item.details_open">
+                      <td [attr.colspan]="6">
+                        <div class="oc-sub__line">
+                          <ng-container [ngTemplateOutlet]="lineMeta" [ngTemplateOutletContext]="{ $implicit: item }" />
+                      <input
+                        type="text"
+                        class="cell-input capture-control oc-note-input"
+                        maxlength="500"
+                        [(ngModel)]="item.notes"
+                        [ngModelOptions]="{standalone: true}"
+                        [title]="item.notes || 'Nota de la línea'"
+                        placeholder="Nota"
+                        aria-label="Nota de la línea"
+                        [attr.data-line]="i"
+                        data-col="note"
+                        (keydown)="onLineKeydown($event, i, 'note')">
+                          <button type="button" class="oc-sub__more" tabindex="-1" (click)="toggleLineDetails(item)" [attr.aria-expanded]="!!item.details_open" [title]="denseSummary(item) + ' · ver descuento e impuestos'">
+                            <span>{{ denseSummary(item) }}</span>
+                            <i class="fi fi-rr-angle-small-down" aria-hidden="true"></i>
+                          </button>
+                        </div>
+                        @if (item.details_open) {
+                          <div class="oc-sub__taxes">
+                            <label>Desc. % <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.discount_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01"></label>
+                            @if (showIva) {
+                              <label>IVA
+                                <select class="cell-input" [ngModel]="item.iva_percentage" (ngModelChange)="setLineIva(i, $event)" [ngModelOptions]="{standalone: true}">
+                                  @for (preset of ivaChoices(item.iva_percentage); track preset) {
+                                    <option [ngValue]="preset">{{ preset }}%</option>
+                                  }
+                                </select>
+                              </label>
+                            }
+                            @if (showIeps) {
+                              <label>IEPS % <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.ieps_percentage" [ngModelOptions]="{standalone: true}" min="0" max="100" step="0.01"></label>
+                            }
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  }
                 }
               </tbody>
             </table>

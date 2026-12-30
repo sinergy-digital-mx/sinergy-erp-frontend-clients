@@ -1,3 +1,4 @@
+import { findUomByText } from '../../../../core/utils/uom-match.util';
 import { CustomerPurchasesWindowService } from '../../services/customer-purchases-window.service';
 import { openOrderConfirmation } from '../order-confirmation-dialog/order-confirmation-dialog.component';
 import { AfterViewInit, Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
@@ -383,6 +384,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   branches: Branch[] = [];
   /** < 1024px: una columna y renglones como tarjetas. */
   readonly compact = signal(false);
+  /** Ventana angosta en computadora (la ventanita aparte): tabla apretada en dos líneas, no tarjetas. */
+  readonly dense = signal(false);
   /** Pestaña visible: datos de la orden o productos. */
   readonly activeTab = signal<'data' | 'products'>('data');
   private readonly destroyRef = inject(DestroyRef);
@@ -813,14 +816,29 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     item.quantity = Math.max(next, 0.001);
   }
 
-  /** Sigue el ancho de pantalla para cambiar entre tabla y tarjetas. */
+  /** Lo que no cabe en el renglón apretado: lista, descuento e impuestos. */
+  denseSummary(item: LineItem): string {
+    const parts = [this.priceSourceLabel(item)];
+    if (Number(item.discount_percentage)) parts.push(`Desc. ${Number(item.discount_percentage)}%`);
+    if (this.showIva) parts.push(`IVA ${Number(item.iva_percentage || 0)}%`);
+    if (this.showIeps && Number(item.ieps_percentage)) parts.push(`IEPS ${Number(item.ieps_percentage)}%`);
+    return parts.join(' · ');
+  }
+
+  /** Sigue el ancho de pantalla para cambiar entre tabla, tabla apretada y tarjetas. */
   private watchViewport(): void {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(max-width: 1023.98px)');
-    const sync = () => this.compact.set(query.matches);
+    const narrow = window.matchMedia('(max-width: 1023.98px)');
+    const withMouse = window.matchMedia('(min-width: 520px) and (hover: hover) and (pointer: fine)');
+    const sync = () => {
+      this.dense.set(narrow.matches && withMouse.matches);
+      this.compact.set(narrow.matches && !withMouse.matches);
+    };
     sync();
-    query.addEventListener('change', sync);
-    this.destroyRef.onDestroy(() => query.removeEventListener('change', sync));
+    for (const query of [narrow, withMouse]) {
+      query.addEventListener('change', sync);
+      this.destroyRef.onDestroy(() => query.removeEventListener('change', sync));
+    }
   }
 
   get capturePlaceholder(): string {
@@ -1791,7 +1809,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   private aiLinesLoaded = false;
 
   private applyAiLinesIfAny(): void {
-    const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number; note?: string | null }[] =
+    const aiLines: { product_id: string; sku?: string | null; name?: string; quantity: number; unit?: string | null; note?: string | null }[] =
       Array.isArray(this.data?.aiLines) ? this.data.aiLines : [];
     if (this.aiLinesApplied || !aiLines.length) return;
     const fiscalId = this.form.get('fiscal_configuration_id')?.value;
@@ -1816,20 +1834,30 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     );
     forkJoin(lookups).subscribe((products: any) => {
       const skipped: string[] = [];
+      const otherUnit: string[] = [];
       (products as any[]).forEach((product, index) => {
         const line = aiLines[index];
         const before = this.lineItems.length;
-        if (product) this.addLineFromProduct(product);
+        if (product) this.addLineFromProduct(product, line.unit);
         if (this.lineItems.length > before) {
           const item = this.lineItems[this.lineItems.length - 1];
           item.quantity = Number(line.quantity) > 0 ? Number(line.quantity) : this.zeroQtyAllowed ? 0 : 1;
           if (line.note?.trim()) item.notes = line.note.trim();
+          if (line.unit?.trim() && !findUomByText([item], line.unit)) {
+            otherUnit.push(`${item.product_name} (pidió ${line.unit.trim()}, quedó por ${item.uom_name})`);
+          }
         } else {
           skipped.push(line.name || line.sku || 'producto');
         }
       });
       this.selectedProduct = null;
       this.aiLinesLoaded = true;
+      if (otherUnit.length) {
+        this.toast.warning(
+          `Revisa la unidad de ${otherUnit.slice(0, 4).join(', ')}${otherUnit.length > 4 ? ` y ${otherUnit.length - 4} más` : ''}`,
+          { duration: 10000 },
+        );
+      }
       if (skipped.length) {
         this.toast.warning(
           `No se agregaron ${skipped.length} producto(s) (sin stock o sin unidad en esta sucursal): ${skipped.slice(0, 4).join(', ')}${skipped.length > 4 ? '…' : ''}`,
@@ -1913,6 +1941,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         );
         if (uom) {
           item.uom_name = uom.uom_name || uom.name || item.uom_name;
+          if (item.item_kind !== 'service') item.available_quantity = this.uomAvailableQty(uom, item.available_quantity ?? 0);
           item.pricing_options = Array.isArray(uom.pricing_options) ? uom.pricing_options : [];
         }
       }
@@ -2270,8 +2299,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       .filter((uom) => !!uom.id);
   }
 
-  private addLineFromProduct(product: any): void {
-    const item = this.buildLineItem(product);
+  private addLineFromProduct(product: any, unit?: string | null): void {
+    const item = this.buildLineItem(product, unit);
     if (!item) return;
     this.lineItems.push(item);
     this.applyDefaultPriceListToLine(this.lineItems.length - 1);
@@ -2279,7 +2308,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   /** Renglón nuevo con ese producto; null si no se puede vender (sin unidad o sin existencia). */
-  private buildLineItem(product: any, preferredUom?: string): LineItem | null {
+  private buildLineItem(product: any, preferredUom?: string | null): LineItem | null {
     if (!product || typeof product !== 'object') return null;
     const uoms = Array.isArray(product.uoms) ? product.uoms : [];
     if (!uoms.length) {
@@ -2298,8 +2327,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       return null;
     }
 
-    const wanted = preferredUom?.trim().toLowerCase();
-    const uom = (wanted && uoms.find((row: any) => String(row.uom_name || row.name || '').trim().toLowerCase() === wanted)) || uoms[0];
+    const uom = findUomByText<any>(uoms, preferredUom) ?? this.defaultSaleUom(uoms);
     this.selectedProduct = null;
     return {
       product_id: product.product_id || product.id,
@@ -2309,7 +2337,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       product_sku: product.product_sku || product.sku || '',
       description: product.description || product.product_description || '',
       item_kind: isService ? 'service' : 'goods',
-      available_quantity: isService ? undefined : available,
+      available_quantity: isService ? undefined : this.uomAvailableQty(uom, available),
       warehouse_names: Array.isArray(product.warehouse_names) ? product.warehouse_names : [],
       uom_name: uom.uom_name || uom.name || '',
       uoms,
@@ -2322,6 +2350,25 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       ieps_percentage: this.showIeps ? Number(uom.ieps_percentage || 0) : 0,
       notes: '',
     };
+  }
+
+  /**
+   * Unidad con la que entra el producto: la que tiene precio en la lista del cliente (Rábano en la
+   * Lista 10 solo tiene precio por kilo); si no, la primera con algún precio.
+   */
+  private defaultSaleUom(uoms: any[]): any {
+    const listId = this.customerDefaultPriceListId;
+    const priced = (uom: any, inList: boolean): boolean =>
+      (uom.pricing_options || []).some(
+        (row: any) => Number(row?.price) > 0 && (!inList || priceListOptionId(row) === listId),
+      );
+    return (listId && uoms.find((uom) => priced(uom, true))) || uoms.find((uom) => priced(uom, false)) || uoms[0];
+  }
+
+  /** Existencia en la unidad del renglón (10 docenas = 120 mazos). */
+  private uomAvailableQty(uom: any, fallback: number): number {
+    const value = uom?.available_quantity == null ? NaN : Number(uom.available_quantity);
+    return Number.isFinite(value) ? value : fallback;
   }
 
   visiblePricingOptions(options: any[] | null | undefined): any[] {
@@ -2626,11 +2673,17 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
     if (!uom) return;
     item.uom_name = uom.uom_name || uom.name || '';
-    item.unit_price = Number(uom.cost || item.unit_price || 0);
+    if (item.item_kind !== 'service') item.available_quantity = this.uomAvailableQty(uom, item.available_quantity ?? 0);
+    // Sin precio en esta unidad queda en 0: el de la otra unidad no vale aquí. El impuesto sí se conserva.
+    item.unit_price = Number(uom.cost || 0);
     item.discount_percentage = Number(item.discount_percentage || 0);
-    item.iva_percentage = Number(uom.iva_percentage || item.iva_percentage || 0);
-    item.ieps_percentage = this.showIeps ? Number(uom.ieps_percentage || item.ieps_percentage || 0) : 0;
     item.pricing_options = Array.isArray(uom.pricing_options) ? uom.pricing_options : [];
+    if (item.pricing_options.length) {
+      item.iva_percentage = this.showIva ? Number(uom.iva_percentage || 0) : 0;
+      item.ieps_percentage = this.showIeps ? Number(uom.ieps_percentage || 0) : 0;
+    } else {
+      this.toast.info(`${item.product_name} no tiene precio por ${item.uom_name}. Escríbelo en el renglón.`);
+    }
     item.selected_pricing_option_id = '';
     this.applyDefaultPriceListToLine(index);
   }

@@ -1,5 +1,15 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-30 — Ventana angosta en computadora
+- Con mouse y menos de 1024px de ancho (la ventana aparte hecha chica) se usa una tabla apretada de dos líneas por producto (`dense`), no las tarjetas de celular, que dejaban ver un solo producto.
+- Segunda línea: código, existencia, nota y lista. Descuento e impuestos se abren al tocar la lista. Pie en una sola línea.
+- Celular y tableta siguen con tarjetas.
+
+## 2026-12-30 — Todas las unidades del producto y títulos fijos
+- El renglón ofrece todas las unidades asignadas (Mazo, Docena, Kilo…), cada una con sus precios. Antes, sin existencia solo salía la base y con el precio de otra unidad (cebolla por Saco a precio de Kilo).
+- Entra con la unidad que tiene precio en la lista del cliente; si no, la primera con precio. Al cambiar a una unidad sin precio queda en 0 y se avisa.
+- Los títulos de las columnas se quedan fijos bajo el buscador. La tabla ya no lleva scroll propio.
+
 ## 2026-12-29 — Abrir en ventana aparte
 - Ícono junto a la X (solo computadora con mouse): pasa la captura, tal como va, a una ventana del navegador que se puede mover a otra pantalla. Sirve para orden nueva, clonar, modificar, IA y cotización.
 - Es una ventana normal (`/order-window`, `OrderWindowService`) y no la chica que flota, porque las listas y diálogos necesitan su propia página. No se queda siempre encima.

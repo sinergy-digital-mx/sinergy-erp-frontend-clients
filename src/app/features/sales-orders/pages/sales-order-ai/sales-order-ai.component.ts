@@ -184,7 +184,8 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly routeRequired = computed(() =>
     orderRouteRequired(this.fields(), this.settings().routes_enabled, this.order().for_shipping),
   );
-  readonly showNotes = computed(() => !!this.fields().notes?.visible);
+  /** También se ven si la IA leyó alguna, aunque el campo esté oculto en la configuración. */
+  readonly showNotes = computed(() => !!this.fields().notes?.visible || !!this.order().notes.trim());
   readonly notesRequired = computed(() => !!this.fields().notes?.visible && !!this.fields().notes?.required);
 
   readonly counts = computed(() => {
@@ -426,6 +427,7 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.scrollChat();
 
     const turn = this.session.turn;
+    const sentNotes = this.order().notes;
     void Promise.all(
       files.map(async (item) => ({
         blob: item.kind === 'image' ? await downscaleImage(item.file, 1800, 0.85) : item.file,
@@ -441,10 +443,12 @@ export class SalesOrderAiComponent implements OnDestroy {
             ref: line.ref,
             quantity: line.quantity,
             unit: line.unit,
+            note: line.note,
             product_id: line.status === 'found' && line.product ? line.product.id : null,
           })),
           customerId: this.customer()?.id ?? null,
           branchId: this.order().billing_branch_id || null,
+          notes: sentNotes,
         })
         .subscribe({
           next: (result) => {
@@ -456,6 +460,8 @@ export class SalesOrderAiComponent implements OnDestroy {
             // "Para mañana": la IA pone la fecha que pidió el cliente.
             if (result.delivery_date) this.patchOrder({ expected_delivery_date: result.delivery_date });
             if (result.delivery_time) this.patchOrder({ expected_delivery_time: result.delivery_time });
+            // La IA recibe las notas del borrador y las devuelve completas; si se editaron mientras contestaba, se respetan.
+            if (result.notes !== undefined && this.order().notes === sentNotes) this.patchOrder({ notes: result.notes ?? '' });
             if (this.destroyed && this.keepDrafts()) this.session.persist();
             if (!this.customer()) {
               this.customer.set(result.customer.selected);
@@ -816,6 +822,7 @@ export class SalesOrderAiComponent implements OnDestroy {
             sku: line.product!.sku,
             name: line.product!.name,
             quantity: Number(line.quantity),
+            unit: line.unit,
             note: (line.note || '').trim() || null,
           })),
         },

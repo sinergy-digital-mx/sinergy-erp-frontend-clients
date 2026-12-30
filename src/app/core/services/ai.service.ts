@@ -98,6 +98,8 @@ export interface AiOrderTurnResult {
   delivery_date?: string | null;
   /** Hora de entrega que pidió el usuario (HH:mm) o null. */
   delivery_time?: string | null;
+  /** Notas generales de la orden (las que había más las nuevas) o null. */
+  notes?: string | null;
 }
 
 /** Acción que propone el Asistente IA; se confirma en la pantalla. */
@@ -161,9 +163,11 @@ export class AiService {
     /** Fotos (ya reducidas), PDF y hojas de cálculo. */
     files: { blob: Blob; name: string }[];
     history: { role: 'user' | 'assistant'; text: string }[];
-    lines: { ref: string; quantity: number | null; unit: string | null; product_id: string | null }[];
+    lines: { ref: string; quantity: number | null; unit: string | null; note?: string | null; product_id: string | null }[];
     customerId: string | null;
     branchId?: string | null;
+    /** Notas generales del borrador. */
+    notes?: string;
   }): Observable<AiOrderTurnResult> {
     const form = new FormData();
     form.append('message', input.message);
@@ -171,6 +175,7 @@ export class AiService {
     form.append('lines', JSON.stringify(input.lines));
     if (input.customerId) form.append('customer_id', input.customerId);
     if (input.branchId) form.append('billing_branch_id', input.branchId);
+    if (input.notes?.trim()) form.append('notes', input.notes.trim().slice(0, 500));
     input.files.forEach((file) => form.append('files', file.blob, file.name));
     return this.http.post<AiOrderTurnResult>(`${this.url}/sales-order/turn`, form);
   }

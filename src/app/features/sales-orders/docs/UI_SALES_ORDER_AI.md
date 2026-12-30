@@ -2,6 +2,10 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-30 — Notas generales y unidad pedida
+- La IA llena Notas con lo que aplica a todo el pedido («entregar por atrás») y conserva las que ya había; las de un producto van en su renglón.
+- Al pasar al alta se respeta la unidad pedida («kgs» → Kilo, `core/utils/uom-match.util.ts`). Si el producto no la tiene, avisa cuáles revisar. Antes siempre entraba la base.
+
 ## 2026-12-29 — Pantallas chicas y zoom
 
 Motivo: con zoom o poca pantalla el chat ocupaba todo y la orden quedaba abajo.

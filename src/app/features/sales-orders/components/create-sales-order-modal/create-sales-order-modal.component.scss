@@ -663,6 +663,24 @@ input.oc-note-input {
 
 // El buscador se queda a la vista aunque la orden tenga 100 renglones.
 @media (min-width: 1024px) {
+  // Los títulos de las columnas quedan fijos debajo del buscador. La tabla no lleva scroll propio:
+  // con él, «sticky» se pega a la tabla y no a la ventana.
+  .oc-section--products .oc-table-wrap { overflow: visible; }
+
+  .lines-table {
+    min-width: 0;
+
+    th {
+      position: sticky;
+      top: 41px;
+      z-index: 3;
+      box-shadow: inset 0 -1px 0 #e5e7eb;
+
+      &:first-child { border-top-left-radius: 9px; }
+      &:last-child { border-top-right-radius: 9px; }
+    }
+  }
+
   .oc-section--products .oc-toolbar {
     position: sticky;
     // El cuerpo tiene 16px de relleno: se compensa para quedar pegado arriba.
@@ -683,5 +701,191 @@ input.oc-note-input {
 // Al saltar de renglón con el teclado, el campo no queda debajo del buscador fijo.
 .lines-table .cell-input,
 .line-card .cell-input {
-  scroll-margin-top: 72px;
+  scroll-margin-top: 112px;
+}
+
+// Ventana angosta: la nota cede espacio para que el nombre del producto se lea.
+@media (min-width: 1024px) and (max-width: 1120px) {
+  .col-note { width: 96px; }
+}
+
+// ---------- Ventana angosta en computadora (la ventanita aparte) ----------
+// Dos líneas por producto y pie en una sola: caben varios renglones a la vista.
+.oc-modal.oc-modal--dense {
+  .oc-head { height: 42px; }
+
+  .oc-tabs__tab {
+    height: 36px;
+    font-size: 13px;
+  }
+
+  .oc-body { padding: 10px 12px; }
+
+  .oc-section--products {
+    padding: 0;
+    border: 0;
+
+    .oc-toolbar {
+      top: -10px;
+      z-index: 4;
+      margin: -10px 0 0;
+      padding: 10px 0 8px;
+    }
+
+    .oc-toolbar .oc-search,
+    .oc-toolbar .btn {
+      flex-basis: auto;
+      height: 34px;
+    }
+
+    .oc-table-wrap { overflow: visible; }
+  }
+
+  .lines-table {
+    min-width: 0;
+
+    .col-uom { width: 92px; }
+    .col-qty { width: 68px; }
+    .col-price { width: 112px; }
+    .col-amount { width: 84px; }
+    .col-remove { width: 34px; }
+
+    th {
+      position: sticky;
+      top: 41px;
+      z-index: 3;
+      height: 28px;
+      box-shadow: inset 0 -1px 0 #e5e7eb;
+    }
+
+    tbody td {
+      padding: 5px 4px 0;
+      border-bottom: 0;
+      vertical-align: middle;
+    }
+
+    tbody td:first-child,
+    thead th:first-child { padding-left: 8px; }
+
+    .cell-input,
+    .price-combo,
+    .price-combo__list {
+      height: 30px;
+      min-height: 30px;
+      font-size: 13px !important;
+    }
+
+    .price-combo__src { display: none; }
+    .oc-amount { padding-top: 5px !important; }
+
+    .oc-icon-btn {
+      width: 28px;
+      height: 28px;
+    }
+
+    .oc-sub td {
+      padding: 3px 8px 6px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+  }
+
+  .oc-sub__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .oc-line-meta {
+      flex: none;
+      flex-wrap: nowrap;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .oc-note-input:not(#x-none):not(#x-none) {
+      flex: 1 1 90px;
+      width: auto;
+      height: 26px !important;
+      min-height: 26px !important;
+      font-size: 12px !important;
+    }
+  }
+
+  .oc-sub__more {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 1 auto;
+    gap: 2px;
+    min-width: 0;
+    max-width: 150px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #64748b;
+    font-size: 11px;
+    cursor: pointer;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover { color: #1d4ed8; }
+  }
+
+  .oc-sub__taxes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 5px;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #64748b;
+      font-size: 11px;
+    }
+
+    .cell-input { width: 70px; }
+  }
+
+  .oc-foot {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+
+    .oc-totals.oc-totals {
+      display: flex;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: baseline;
+      gap: 0 12px;
+    }
+
+    .oc-totals .oc-totals__count b {
+      min-width: 0;
+      height: auto;
+      padding: 0;
+      background: none;
+      color: #111827;
+    }
+
+    .oc-totals .oc-totals__total strong { font-size: 16px; }
+
+    .oc-actions .btn {
+      flex: none;
+      height: 34px;
+      padding: 0 14px;
+    }
+  }
+}
+
+// Más angosta todavía: los enlaces ceden su lugar a la nota.
+@media (max-width: 700px) {
+  .oc-modal--dense .oc-sub__line .oc-history { display: none; }
+  .oc-modal--dense .oc-totals__breakdown { display: none; }
 }
