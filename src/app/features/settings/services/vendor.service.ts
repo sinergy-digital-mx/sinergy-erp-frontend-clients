@@ -40,13 +40,13 @@ export class VendorService {
   }
 
   /**
-   * Trae todos los proveedores activos. El API no acepta limit > 100,
-   * así que se pagina hasta agotar resultados.
+   * Trae todos los proveedores activos. Con `basic` el API acepta 500 por página
+   * y no compara parecidos; se pagina hasta agotar resultados.
    */
   getAllActiveVendors(): Observable<Vendor[]> {
-    const pageSize = 100;
+    const pageSize = 500;
     const loadPage = (page: number, acc: Vendor[]): Observable<Vendor[]> =>
-      this.getVendors({ status: 'active', page, limit: pageSize }).pipe(
+      this.getVendors({ status: 'active', page, limit: pageSize, basic: true }).pipe(
         switchMap((response) => {
           const rows = response?.data ?? [];
           const next = acc.concat(rows);

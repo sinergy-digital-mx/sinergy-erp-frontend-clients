@@ -111,9 +111,10 @@
                 <mat-option *ngIf="!loadingVendors && filteredVendors.length === 0" disabled>
                   {{ currentVendorSearchTerm() ? 'No se encontraron proveedores' : 'No hay proveedores activos' }}
                 </mat-option>
-                <mat-option *ngFor="let vendor of filteredVendors" [value]="vendor">
+                <mat-option *ngFor="let vendor of filteredVendors.slice(0, 100)" [value]="vendor">
                   {{ vendor.display_name }}
                 </mat-option>
+                <mat-option *ngIf="filteredVendors.length > 100" disabled>Escribe el nombre o RFC para ver más</mat-option>
               </mat-autocomplete>
             </div>
 

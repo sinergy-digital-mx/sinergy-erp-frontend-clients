@@ -57,8 +57,11 @@
           @if (!currentVendorSearchTerm() || vendorControl.value) {
             <mat-option [value]="allVendorsOption">Todos los proveedores</mat-option>
           }
-          @for (vendor of filteredVendors; track vendor.id) {
+          @for (vendor of filteredVendors.slice(0, 100); track vendor.id) {
             <mat-option [value]="vendor">{{ vendorLabel(vendor) }}</mat-option>
+          }
+          @if (filteredVendors.length > 100) {
+            <mat-option disabled>Escribe el nombre o RFC para ver más</mat-option>
           }
           @if (filteredVendors.length === 0 && currentVendorSearchTerm() && !vendorControl.value) {
             <mat-option disabled>No se encontraron proveedores</mat-option>
@@ -137,8 +140,11 @@
                     @if (!currentVendorSearchTerm() || vendorControl.value) {
                       <mat-option [value]="allVendorsOption">Todos los proveedores</mat-option>
                     }
-                    @for (vendor of filteredVendors; track vendor.id) {
+                    @for (vendor of filteredVendors.slice(0, 100); track vendor.id) {
                       <mat-option [value]="vendor">{{ vendorLabel(vendor) }}</mat-option>
+                    }
+                    @if (filteredVendors.length > 100) {
+                      <mat-option disabled>Escribe el nombre o RFC para ver más</mat-option>
                     }
                     @if (filteredVendors.length === 0 && currentVendorSearchTerm() && !vendorControl.value) {
                       <mat-option disabled>No se encontraron proveedores</mat-option>

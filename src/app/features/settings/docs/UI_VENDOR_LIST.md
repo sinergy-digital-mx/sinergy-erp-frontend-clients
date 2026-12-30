@@ -1,5 +1,10 @@
 # UI — Listado de proveedores
 
+## 2026-12-30 — Listas de selección con miles de proveedores
+
+- `getAllActiveVendors()` pide `basic=true` de 500 en 500.
+- Compras (crear y filtros) y kardex muestran los primeros 100 que coinciden y el aviso «Escribe el nombre o RFC para ver más». Por qué: pintar 2,400 opciones trababa la pantalla.
+
 ## 2026-12-02 — Modales con el formato nuevo
 
 - Proveedor (700px, `VENDOR_FORM_DIALOG_CONFIG` exportado desde `vendor-detail-modal`, lo usan vendor-list y compras), aviso de proveedor similar y exportar Excel (420px, `stm-modal-panel--compact`) pasan al formato del modal "Crear cliente": header 56px con cierre de 32px, pestañas subrayadas fijas, cuerpo 16px 20px como único scroll, etiquetas arriba, campos 34px (40px/16px en celular), footer fijo con spinner, pantalla completa abajo de 640px.
