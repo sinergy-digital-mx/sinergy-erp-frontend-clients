@@ -1,12 +1,12 @@
 {
-  "version": "0.0.545",
-  "buildId": "0.0.545-1798593573526",
-  "builtAt": "2026-12-30T01:19:33.526Z",
+  "version": "0.0.546",
+  "buildId": "0.0.546-1798594942669",
+  "builtAt": "2026-12-30T01:42:22.669Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Actualización de precios: puede haber varios borradores a la vez, sin repetir lista, y cada uno muestra solo los productos con precio en sus listas.",
+      "message": "Listas de precio: al publicar un borrador puedes elegir fecha y hora y los precios cambian solos en ese momento.",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
@@ -15,7 +15,7 @@
     },
     {
       "scope": "frontend",
-      "message": "Envío de listas: ya no depende de un borrador. Todas las listas activas salen siempre con los precios en uso para descargar o enviar por correo.",
+      "message": "Listas de precio: la hoja ya no se estira y la unidad (kilo, caja) queda junto al precio.",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
@@ -24,7 +24,7 @@
     },
     {
       "scope": "frontend",
-      "message": "Envío de listas: con IA indicas cómo quieres el PDF o Excel de una lista o de un cliente, y puedes adjuntar un archivo de ejemplo.",
+      "message": "Preguntar a la IA abre a un lado sin tapar la pantalla y la lista se actualiza sola al aplicar un cambio.",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
@@ -32,13 +32,10 @@
       ]
     },
     {
-      "scope": "backend",
-      "message": "Envío de listas: corregido el correo a clientes registrados, que se rechazaba.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
+      "scope": "frontend",
+      "message": "Encabezados más limpios: se quitó el texto gris junto al título en todas las pantallas.",
+      "module": "platform",
+      "moduleLabel": "Plataforma"
     }
   ]
 }
