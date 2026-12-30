@@ -1,44 +1,41 @@
 {
-  "version": "0.0.547",
-  "buildId": "0.0.547-1798596714686",
-  "builtAt": "2026-12-30T02:11:54.686Z",
+  "version": "0.0.548",
+  "buildId": "0.0.548-1798647056658",
+  "builtAt": "2026-12-30T16:10:56.658Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "El precio sale de la lista asignada al cliente y se ve el nombre de la lista. Nueva ventana con las últimas 10 compras del cliente de ese producto.",
+      "message": "La orden de venta o cotización que estás capturando se puede sacar a su propia ventana para moverla y ver el sistema al mismo tiempo.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Crear orden con IA se adapta a pantallas chicas y con zoom: chat y orden lado a lado, o en pestañas cuando no caben.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Corte sin contar el fondo; ticket con pesos, dólares y total global; ventas y anticipos separados; y solicitudes de cancelación que autoriza el gerente en Caja",
       "module": "pos",
-      "moduleLabel": "POS Ventas"
+      "moduleLabel": "POS Ventas",
+      "requires": [
+        "advance_payments"
+      ]
     },
     {
       "scope": "frontend",
-      "message": "La búsqueda encuentra productos aunque falte o cambie una letra, y ya no borra los espacios al escribir.",
-      "module": "products",
-      "moduleLabel": "Productos"
-    },
-    {
-      "scope": "frontend",
-      "message": "La IA propone clientes con nombre parecido cuando no encuentra el exacto. El chat es más angosto y sus líneas coinciden con la página.",
-      "module": "platform",
-      "moduleLabel": "Plataforma"
-    },
-    {
-      "scope": "frontend",
-      "message": "Cambia el producto de un renglón sin quitarlo y agregarlo de nuevo; conserva cantidad y nota.",
+      "message": "En la venta, «Solicitar cancelación» cuando la organización pide autorización para cancelar",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     },
     {
       "scope": "frontend",
-      "message": "La barra para buscar productos se queda visible al crear o editar órdenes largas.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Nueva columna con la fecha de entrega en la lista de órdenes.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Punto de venta: nueva opción «Autorizar cancelaciones», apagada de inicio",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }
