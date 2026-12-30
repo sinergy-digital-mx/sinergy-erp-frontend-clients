@@ -1,12 +1,12 @@
 {
-  "version": "0.0.550",
-  "buildId": "0.0.550-1798662529224",
-  "builtAt": "2026-12-30T20:28:49.224Z",
+  "version": "0.0.551",
+  "buildId": "0.0.551-1798663630946",
+  "builtAt": "2026-12-30T20:47:10.946Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Al bajar por los productos de una orden, los títulos de las columnas se quedan fijos arriba.",
+      "message": "Órdenes, pagos y facturas respetan los permisos de cada rol: sin permiso no aparece el botón y el servidor no deja hacerlo.",
       "module": "sales-orders",
       "moduleLabel": "Órdenes de venta"
     }
