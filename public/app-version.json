@@ -1,29 +1,14 @@
 {
-  "version": "0.0.549",
-  "buildId": "0.0.549-1798657805545",
-  "builtAt": "2026-12-30T19:10:05.545Z",
+  "version": "0.0.550",
+  "buildId": "0.0.550-1798662529224",
+  "builtAt": "2026-12-30T20:28:49.224Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Roles y permisos: asistente de accesos para Dirección: pregunta qué puede hacer cada persona y pide cambios con tus palabras. Se abre con tu contraseña, se cierra solo y nada se guarda sin confirmarlo.",
-      "module": "settings",
-      "moduleLabel": "Configuración",
-      "requires": [
-        "access_assistant"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Roles y permisos: pantalla renovada como Usuarios: botón de regreso y una sola barra con búsqueda, filtros y Guardar.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
-    },
-    {
-      "scope": "frontend",
-      "message": "Roles y permisos: cambiar el nombre de un rol ya no le quita sus permisos.",
-      "module": "settings",
-      "moduleLabel": "Configuración"
+      "message": "Al bajar por los productos de una orden, los títulos de las columnas se quedan fijos arriba.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }
