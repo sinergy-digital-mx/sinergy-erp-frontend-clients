@@ -43,6 +43,15 @@ export interface AgentSuggestionGroup {
   items: AgentSuggestion[];
 }
 
+/** Agente que además pide su propia sesión (contraseña y tiempo límite). */
+export interface AgentChatSession {
+  /** true = se muestra el bloqueo ([agentLock]) en lugar de la conversación. */
+  locked: () => boolean;
+  onResponse: (response: unknown) => void;
+  /** true = la sesión terminó: el mensaje regresa a la caja y no se pinta como error. */
+  onError: (error: unknown) => boolean;
+}
+
 /** Lo que cambia entre un agente y otro. */
 export interface AgentChatConfig {
   /** Identifica la conversación; una por agente y por razón social, si aplica. */
@@ -57,6 +66,11 @@ export interface AgentChatConfig {
   groups: AgentSuggestionGroup[];
   /** Datos de la pantalla que acompañan cada mensaje (razón social, mes). */
   scope?: Record<string, string>;
+  /** Texto del botón; sin él, «Preguntar a la IA». */
+  launcher?: string;
+  /** Panel más ancho, para tarjetas con tablas de texto. */
+  wide?: boolean;
+  session?: AgentChatSession;
 }
 
 export interface AgentCardState {

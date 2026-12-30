@@ -2,6 +2,10 @@
 
 Lista a la izquierda y detalle a la derecha en escritorio. En celular no se parten en dos columnas.
 
+## 2026-12-30 — Asistente de accesos
+
+Botón «Asistente» en el encabezado, solo para Dirección. Al confirmar un cambio se recargan la lista y los roles de la persona abierta. Detalle en `UI_ROLES_PERMISSIONS.md`.
+
 ## 2026-12-03 — Header estándar
 
 El header pasa a `app-page-header` como las vistas nuevas: flecha a Configuración (`.set-back`), título "Usuarios" con subtítulo y botón compacto "Nuevo usuario" (`.lp-btn--primary`). Se quitó el título "Usuarios" repetido arriba de la lista.

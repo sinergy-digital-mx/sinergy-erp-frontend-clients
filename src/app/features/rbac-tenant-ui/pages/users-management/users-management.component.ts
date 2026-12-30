@@ -25,12 +25,13 @@ import { ToastService } from '../../../../core/services/toast.service';
  * Requirements: 2.1, 3.1, 4.1, 5.1
  */
 import { PageHeaderComponent } from '../../../../core/components/list-page';
+import { AccessAssistantComponent } from '../../components/access-assistant/access-assistant.component';
 import { LucideAngularModule, ArrowLeft, Plus } from 'lucide-angular';
 
 @Component({
   selector: 'app-users-management',
   standalone: true,
-  imports: [CommonModule, UserSearchFilterComponent, UserDetailsComponent, BackButtonComponent, EmptyStageComponent, PageHeaderComponent, LucideAngularModule],
+  imports: [CommonModule, UserSearchFilterComponent, UserDetailsComponent, BackButtonComponent, EmptyStageComponent, PageHeaderComponent, LucideAngularModule, AccessAssistantComponent],
   templateUrl: './users-management.component.html',
   styleUrl: './users-management.component.scss'
 })
@@ -200,6 +201,14 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         this.refreshUsersList();
       }
     });
+  }
+
+  /** El asistente cambió roles: se actualizan la lista, el filtro de roles y la persona abierta. */
+  onAssistantChanged(): void {
+    this.roleService.clearCache();
+    this.roleService.getRoles().subscribe((roles) => this.stateService.updateRoles(roles));
+    this.refreshUserRoles$.next(this.refreshUserRoles$.value + 1);
+    this.onUserUpdated();
   }
 
   private refreshUsersList(): void {

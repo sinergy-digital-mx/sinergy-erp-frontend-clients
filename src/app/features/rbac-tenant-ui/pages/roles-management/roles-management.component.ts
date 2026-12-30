@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Observable, combineLatest, map, BehaviorSubject } from 'rxjs';
@@ -6,7 +6,9 @@ import { Role, Module } from '../../models';
 import { StateService } from '../../services/state.service';
 import { RoleService } from '../../services/role.service';
 import { ModuleService } from '../../services/module.service';
-import { BackButtonComponent } from '../../components/back-button/back-button.component';
+import { ArrowLeft, LucideAngularModule, Plus, Search } from 'lucide-angular';
+import { PageHeaderComponent } from '../../../../core/components/list-page';
+import { AccessAssistantComponent } from '../../components/access-assistant/access-assistant.component';
 import { RolePermissionsManagerComponent } from '../../components/role-permissions-manager/role-permissions-manager.component';
 import { RoleEditFormComponent } from '../../components/role-edit-form/role-edit-form.component';
 import { RoleCreateDialogComponent } from '../../components/role-create-dialog/role-create-dialog.component';
@@ -23,7 +25,7 @@ import { ToastService } from '../../../../core/services/toast.service';
 @Component({
   selector: 'app-roles-management',
   standalone: true,
-  imports: [CommonModule, BackButtonComponent, RolePermissionsManagerComponent, RoleEditFormComponent, RoleCreateDialogComponent, EmptyStageComponent],
+  imports: [CommonModule, PageHeaderComponent, LucideAngularModule, AccessAssistantComponent, RolePermissionsManagerComponent, RoleEditFormComponent, RoleCreateDialogComponent, EmptyStageComponent],
   styleUrl: './roles-management.component.scss',
   templateUrl: './roles-management.component.html',
 })
@@ -35,11 +37,13 @@ export class RolesManagementComponent implements OnInit {
   modules$: Observable<Module[]>;
   roleSearchFilter$: Observable<string>;
 
-  showOnlyUnconfigurated = false;
-  showCreateDialog = false;
+  readonly ArrowLeft = ArrowLeft;
+  readonly Plus = Plus;
+  readonly SearchIcon = Search;
+  // Estado que lee la plantilla: signal (la app no usa zone.js).
+  readonly showCreateDialog = signal(false);
   readonly isLoadingRoles$ = new BehaviorSubject<boolean>(true);
   readonly skeletonSlots = [0, 1, 2, 3, 4, 5];
-  private showOnlyUnconfiguratedSubject = new BehaviorSubject<boolean>(false);
 
   constructor(
     private stateService: StateService,
@@ -97,7 +101,7 @@ export class RolesManagementComponent implements OnInit {
         console.error('Failed to load roles:', error);
         this.isLoadingRoles$.next(false);
         this.toast.notify({
-          message: error.error?.message || 'Failed to load roles',
+          message: error.error?.message || 'No se pudieron cargar los roles',
           type: 'error',
           duration: 5000,
         });
@@ -128,16 +132,16 @@ export class RolesManagementComponent implements OnInit {
   }
 
   onCreateRoleClicked(): void {
-    this.showCreateDialog = true;
+    this.showCreateDialog.set(true);
   }
 
   onRoleCreated(newRole: Role): void {
-    this.showCreateDialog = false;
+    this.showCreateDialog.set(false);
     this.loadRoles(newRole.id);
   }
 
   onCreateDialogCancelled(): void {
-    this.showCreateDialog = false;
+    this.showCreateDialog.set(false);
   }
 
   goBackToSettings(): void {
@@ -155,15 +159,31 @@ export class RolesManagementComponent implements OnInit {
     this.loadRoles();
   }
 
-  onPermissionsUpdated(updatedRole: Role) {
+  onPermissionsUpdated(_updatedRole: Role) {
+    this.refreshRoles();
+  }
+
+  /** El asistente cambió algo: se actualiza la lista y el rol abierto sin perder la búsqueda. */
+  onAssistantChanged(): void {
+    this.refreshRoles();
+  }
+
+  /** En pantallas chicas regresa del rol a la lista. */
+  closeMobileDetail(): void {
+    this.stateService.clearRoleSelection();
+    this.router.navigate([], {
+      relativeTo: this.activatedRoute,
+      queryParams: { role: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private refreshRoles(): void {
     this.roleService.clearCache();
     this.roleService.getRoles().subscribe({
-      next: (roles) => {
-        this.stateService.updateRoles(roles);
-      },
-      error: (error) => {
-        console.error('Error refreshing roles:', error);
-      }
+      next: (roles) => this.stateService.updateRoles(roles),
+      error: (error) => console.error('Error refreshing roles:', error),
     });
   }
 
@@ -171,30 +191,9 @@ export class RolesManagementComponent implements OnInit {
     return role.permission_count ?? role.permissions?.length ?? 0;
   }
 
-  getPermissionBadgeClass(role: Role): string {
-    const count = this.getPermissionCount(role);
-    if (count === 0) {
-      return 'role-card__status role-card__status--empty';
-    } else if (count <= 5) {
-      return 'role-card__status role-card__status--basic';
-    }
-    return 'role-card__status role-card__status--full';
-  }
-
-  getPermissionStatusText(role: Role): string {
-    const count = this.getPermissionCount(role);
-    if (count === 0) {
-      return 'Sin configurar';
-    } else if (count <= 5) {
-      return 'Básico';
-    }
-    return 'Completo';
-  }
-
-  /** Tono de .lp-status en la tarjeta: completo, básico o sin configurar. */
-  getPermissionTone(role: Role): 'good' | 'warn' | 'bad' {
-    const count = this.getPermissionCount(role);
-    if (count === 0) return 'bad';
-    return count <= 5 ? 'warn' : 'good';
+  getCardMeta(role: Role): string {
+    const count = Number(role['user_count'] ?? 0);
+    const people = count === 1 ? '1 persona' : count ? `${count} personas` : 'Nadie lo tiene';
+    return role.description ? `${people} · ${role.description}` : people;
   }
 }

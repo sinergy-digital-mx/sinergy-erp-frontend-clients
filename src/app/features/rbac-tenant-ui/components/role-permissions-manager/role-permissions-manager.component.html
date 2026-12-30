@@ -1,10 +1,9 @@
+<!-- Nombre del rol y sus acciones: lo pone la página. Va en la misma barra, también mientras carga. -->
+<ng-template #title><ng-content select="[roleTitle]" /></ng-template>
 <div class="role-permissions-manager">
   @if (loading) {
     <div class="perm-loading" aria-busy="true" aria-label="Cargando permisos">
-      <div class="perm-toolbar perm-toolbar--skeleton">
-        <div class="perm-skel perm-skel--search"></div>
-        <div class="perm-skel perm-skel--btn"></div>
-      </div>
+      <div class="perm-bar"><ng-container *ngTemplateOutlet="title" /></div>
       @for (slot of skeletonSlots; track slot) {
         <div class="perm-category perm-category--skeleton" aria-hidden="true">
           <div class="perm-category__header">
@@ -25,78 +24,58 @@
       }
     </div>
   } @else {
-    <div class="perm-toolbar">
-      <div class="perm-toolbar__top">
-        <div class="perm-stats">
-          <span class="perm-stat">
-            <strong>{{ getTotalAssignedPermissions() }}</strong> permisos
-          </span>
-          <span class="perm-stat perm-stat--modules">
-            <strong>{{ assignedModuleCount }}</strong> de {{ totalModuleCount }} módulos
-          </span>
-        </div>
-        <app-button
-          text="Guardar cambios"
-          custom_class="btn_primary"
-          [loading]="saving"
-          [disabled]="saving || !hasChanges"
-          (clicked)="savePermissions()">
-        </app-button>
-      </div>
+    <div class="perm-bar">
+      <ng-container *ngTemplateOutlet="title" />
+      <span class="perm-bar__count" aria-live="polite">
+        @if (hasChanges) {
+          Sin guardar: quedan <strong>{{ getTotalAssignedPermissions() }}</strong> permisos
+        } @else {
+          {{ assignedModuleCount }} de {{ totalModuleCount }} secciones
+        }
+      </span>
 
-      <div class="perm-toolbar__tools">
-        <div class="perm-search" [class.perm-search--has-clear]="hasActiveSearch">
-          <svg class="perm-search__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+      <div class="perm-bar__tools">
+        <label class="perm-search">
+          <i class="fi fi-rr-search" aria-hidden="true"></i>
           <input
             type="text"
-            class="perm-search__input search-input"
-            placeholder="Buscar permisos, módulos o categorías..."
+            class="perm-search__input"
+            placeholder="Buscar permiso o sección"
+            aria-label="Buscar permiso o sección"
             [(ngModel)]="permissionSearch"
             (ngModelChange)="onPermissionSearchChange()"
             autocomplete="off"
           />
           @if (hasActiveSearch) {
-            <button type="button" class="perm-search__clear" (click)="clearPermissionSearch()" title="Limpiar búsqueda">
-              ×
+            <button type="button" class="perm-search__clear" (click)="clearPermissionSearch()" aria-label="Limpiar búsqueda">
+              <i class="fi fi-rr-cross-small" aria-hidden="true"></i>
+            </button>
+          }
+        </label>
+
+        <div class="perm-segment" role="group" aria-label="Filtrar secciones">
+          @for (filter of filters; track filter.value) {
+            <button
+              type="button"
+              class="perm-segment__btn"
+              [class.is-on]="assignmentFilter === filter.value"
+              [attr.aria-pressed]="assignmentFilter === filter.value"
+              (click)="setAssignmentFilter(filter.value)">
+              {{ filter.label }}
             </button>
           }
         </div>
 
-        <div class="perm-segment" role="group" aria-label="Filtrar módulos">
-          <button
-            type="button"
-            class="perm-segment__btn"
-            [class.is-on]="assignmentFilter === 'all'"
-            (click)="setAssignmentFilter('all')">
-            Todos
-          </button>
-          <button
-            type="button"
-            class="perm-segment__btn"
-            [class.is-on]="assignmentFilter === 'assigned'"
-            (click)="setAssignmentFilter('assigned')">
-            Asignados
-            <span class="perm-segment__badge">{{ assignedModuleCount }}</span>
-          </button>
-          <button
-            type="button"
-            class="perm-segment__btn"
-            [class.is-on]="assignmentFilter === 'unassigned'"
-            (click)="setAssignmentFilter('unassigned')">
-            Sin asignar
-            <span class="perm-segment__badge">{{ unassignedModuleCount }}</span>
-          </button>
-        </div>
-
-        <div class="perm-toolbar__expand">
-          <button type="button" class="perm-text-btn" (click)="collapseAll()">Contraer todo</button>
-          <button type="button" class="perm-text-btn perm-text-btn--solid" (click)="showAll()">Mostrar todo</button>
-        </div>
+        <button type="button" class="lp-btn perm-toggle-all" (click)="anyOpen ? collapseAll() : showAll()">
+          {{ anyOpen ? 'Contraer' : 'Expandir' }}
+        </button>
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="saving || !hasChanges" (click)="savePermissions()">
+          {{ saving ? 'Guardando…' : 'Guardar' }}
+        </button>
       </div>
     </div>
 
+    <div class="perm-scroll">
     <div class="perm-categories">
       @for (category of filteredCategories; track category.code) {
         <section class="perm-category">
@@ -113,13 +92,8 @@
               </span>
               <h2 class="perm-category__title">{{ category.label }}</h2>
             </div>
-            <span class="perm-category__counts">
-              <span class="perm-category__count">
-                {{ categoryAssignedModules(category.code) }}/{{ categoryTotalModules(category.code) }} módulos
-              </span>
-              <span class="perm-category__count perm-category__count--perms">
-                {{ categoryAssignedPermissions(category.code) }}/{{ categoryTotalPermissions(category.code) }}
-              </span>
+            <span class="perm-category__count">
+              {{ categoryAssignedPermissions(category.code) }} de {{ categoryTotalPermissions(category.code) }}
             </span>
           </button>
 
@@ -210,5 +184,6 @@
         }
       </div>
     }
+    </div>
   }
 </div>

@@ -1,9 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnChanges, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Role, AvailableModule, AvailablePermissionsResponse } from '../../models';
 import { RoleService } from '../../services/role.service';
-import { ButtonComponent } from '../../../../core/components/button/button.component';
 import { PermissionSyncService } from '../../../../core/services/permission-sync.service';
 import { ToastService } from '../../../../core/services/toast.service';
 
@@ -32,11 +31,11 @@ interface CategoryPermissions {
 @Component({
   selector: 'app-role-permissions-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './role-permissions-manager.component.html',
   styleUrl: './role-permissions-manager.component.scss',
 })
-export class RolePermissionsManagerComponent implements OnInit, OnChanges {
+export class RolePermissionsManagerComponent implements OnChanges {
   @Input() role: Role | null = null;
   @Output() permissionsUpdated = new EventEmitter<Role>();
 
@@ -47,6 +46,12 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
   permissionSearch = '';
   assignmentFilter: 'all' | 'assigned' | 'unassigned' = 'all';
   readonly skeletonSlots = [0, 1, 2, 3];
+  readonly filters = [
+    { value: 'all', label: 'Todos' },
+    { value: 'assigned', label: 'Asignados' },
+    { value: 'unassigned', label: 'Sin asignar' },
+  ] as const;
+  private loadedRoleId: string | null = null;
   originalPermissions: Set<string> = new Set();
   private openCategories = new Set<string>();
   private openModules = new Set<string>();
@@ -59,19 +64,21 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
     private permissionSyncService: PermissionSyncService
   ) {}
 
-  ngOnInit() {
-    if (this.role) {
-      this.loadPermissions();
-    }
-  }
-
   ngOnChanges() {
-    if (this.role) {
+    if (!this.role) return;
+    // El mismo rol recargado (se guardó o lo cambió el asistente) conserva la búsqueda y el filtro.
+    if (this.role.id !== this.loadedRoleId) {
       this.permissionSearch = '';
       this.assignmentFilter = 'all';
       this.searchAutoExpand = true;
-      this.loadPermissions();
+    } else if (this.hasChanges) {
+      return;
     }
+    this.loadPermissions();
+  }
+
+  get anyOpen(): boolean {
+    return this.openModules.size > 0;
   }
 
   get filteredCategories(): CategoryPermissions[] {
@@ -125,13 +132,23 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
   private loadPermissions() {
     if (!this.role) return;
 
-    this.loading = true;
+    const roleId = this.role.id;
+    const sameRole = roleId === this.loadedRoleId;
+    this.loading = !sameRole;
     this.hasChanges = false;
     this.cdr.markForCheck();
 
-    this.roleService.getRolePermissionsAvailable(this.role.id).subscribe({
+    this.roleService.getRolePermissionsAvailable(roleId).subscribe({
       next: (response) => {
+        // Se eligió otro rol mientras llegaba.
+        if (roleId !== this.role?.id || this.hasChanges) return;
+        const open = { categories: this.openCategories, modules: this.openModules };
         this.processPermissions(response);
+        if (sameRole) {
+          this.openCategories = open.categories;
+          this.openModules = open.modules;
+        }
+        this.loadedRoleId = roleId;
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -169,7 +186,7 @@ export class RolePermissionsManagerComponent implements OnInit, OnChanges {
 
     this.categoryPermissions = this.buildCategories(response, modules);
     this.openCategories = new Set(this.categoryPermissions.map(category => category.code));
-    this.openModules.clear();
+    this.openModules = new Set();
     this.searchAutoExpand = true;
   }
 

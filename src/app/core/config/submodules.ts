@@ -37,4 +37,6 @@ export const SUBMODULES = {
   priceListsByBranch: 'price_lists_by_branch',
   /** Asistente IA (hijo de Configuración): chat central que consulta y prepara acciones del ERP. */
   aiAssistant: 'ai_assistant',
+  /** Asistente de accesos (hijo de Roles y Permisos): IA que consulta y cambia roles. Solo administradores, con contraseña. */
+  accessAssistant: 'access_assistant',
 } as const;

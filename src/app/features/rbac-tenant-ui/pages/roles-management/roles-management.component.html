@@ -1,38 +1,25 @@
-<!-- Roles Management Container with Two-Column Layout -->
-<div class="h-screen flex flex-col overflow-hidden">
-  <!-- Header with Back Button -->
-  <div class="flex items-center gap-3 px-3 py-3 shrink-0 border-b border-gray-200">
-    <app-back-button (clicked)="goBackToSettings()"></app-back-button>
-    <h1 class="text-lg font-bold text-gray-900">Gestión de Roles y Permisos</h1>
-  </div>
+<div class="roles-page list-page" [class.roles-page--detail-open]="!!(selectedRole$ | async)">
+  <!-- Header estándar (UI_LIST_PAGE_STANDARD.md), igual que Usuarios. -->
+  <app-page-header class="roles-page__header" title="Roles y permisos">
+    <button pageTabs type="button" class="set-back" aria-label="Volver a configuración" data-tip="Configuración" (click)="goBackToSettings()">
+      <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
+    </button>
+    <app-access-assistant pageActions (changed)="onAssistantChanged()" />
+    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="onCreateRoleClicked()">
+      <lucide-icon [img]="Plus" [size]="13"></lucide-icon>
+      Nuevo rol
+    </button>
+  </app-page-header>
 
-  <!-- Main Content -->
-  <div class="flex gap-2 flex-1 min-h-0 px-2 py-2">
-    <!-- Left Panel: Role List -->
-    <div class="w-1/3 bg-white border border-gray-200 rounded-lg flex flex-col h-full shadow-sm">
-      <div class="px-3 py-2 border-b border-gray-200 shrink-0">
-        <h2 class="text-base font-semibold text-gray-900">Roles</h2>
-      </div>
-
-      <div class="px-3 py-2 border-b border-gray-200 space-y-2 shrink-0">
-        <div class="roles-mgmt-search-row">
-          <input
-            type="text"
-            placeholder="Buscar roles..."
-            (input)="onRoleSearchChange($event)"
-            class="roles-mgmt-search-input search-input px-2 text-sm border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-          />
-          <button
-            type="button"
-            class="roles-mgmt-create-btn"
-            (click)="onCreateRoleClicked()">
-            Nuevo Rol
-          </button>
-        </div>
-      </div>
+  <div class="roles-page__body">
+    <div class="roles-page__list">
+      <label class="roles-page__search">
+        <lucide-icon [img]="SearchIcon" [size]="14"></lucide-icon>
+        <input type="text" placeholder="Buscar rol" aria-label="Buscar rol" autocomplete="off" (input)="onRoleSearchChange($event)" />
+      </label>
 
       <!-- Lista de roles: forma única .lp-card (_list-page.scss); el seleccionado lleva --active -->
-      <div class="flex-1 overflow-y-auto min-h-0 role-cards-panel">
+      <div class="roles-page__cards">
         @if (isLoadingRoles$ | async) {
           <div class="lp-cards" aria-busy="true" aria-label="Cargando roles">
             @for (slot of skeletonSlots; track slot) {
@@ -41,11 +28,7 @@
           </div>
         } @else if (filteredRoles$ | async; as roles) {
           @if (roles.length === 0) {
-            <app-empty-stage
-              [compact]="true"
-              message="Sin resultados"
-              sub_message="No se encontraron roles">
-            </app-empty-stage>
+            <app-empty-stage [compact]="true" message="Sin resultados" sub_message="No se encontraron roles"></app-empty-stage>
           } @else {
             <div class="lp-cards">
               @for (role of roles; track role.id) {
@@ -56,17 +39,13 @@
                   [class.lp-card--active]="(selectedRoleId$ | async) === role.id">
                   <span class="lp-card__row">
                     <span class="lp-card__title" [title]="role.name">{{ role.name }}</span>
-                    <span class="lp-status" [attr.data-tone]="getPermissionTone(role)">{{ getPermissionStatusText(role) }}</span>
+                    @if (getPermissionCount(role)) {
+                      <span class="lp-card__side">{{ getPermissionCount(role) }} permiso{{ getPermissionCount(role) !== 1 ? 's' : '' }}</span>
+                    } @else {
+                      <span class="lp-status" data-tone="bad">Sin configurar</span>
+                    }
                   </span>
-                  <span class="lp-card__row">
-                    <span class="lp-card__amount">
-                      {{ getPermissionCount(role) }}
-                      <small class="lp-card__cur">permiso{{ getPermissionCount(role) !== 1 ? 's' : '' }}</small>
-                    </span>
-                  </span>
-                  @if (role.description) {
-                    <span class="lp-card__meta" [title]="role.description">{{ role.description }}</span>
-                  }
+                  <span class="lp-card__meta" [title]="role.description || ''">{{ getCardMeta(role) }}</span>
                 </button>
               }
             </div>
@@ -75,52 +54,26 @@
       </div>
     </div>
 
-    <!-- Right Panel: Role Details -->
-    <div class="flex-1 bg-white border border-gray-200 rounded-lg flex flex-col h-full shadow-sm overflow-hidden">
+    <div class="roles-page__detail">
       @if (selectedRole$ | async; as role) {
-        <div class="role-detail-header shrink-0">
+        <button type="button" class="roles-page__back-list" (click)="closeMobileDetail()">
+          <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon> Roles
+        </button>
+        <app-role-permissions-manager class="roles-page__manager" [role]="role" (permissionsUpdated)="onPermissionsUpdated($event)">
           <app-role-edit-form
+            roleTitle
             [role]="role"
             (roleUpdated)="onRoleUpdated($event)"
             (roleDeleted)="onRoleDeleted($event)">
           </app-role-edit-form>
-
-          <div class="role-detail-stats">
-            <span class="role-detail-chip role-detail-chip--count">
-              {{ getPermissionCount(role) }} permisos
-            </span>
-            <span [class]="getPermissionBadgeClass(role)">
-              {{ getPermissionStatusText(role) }}
-            </span>
-          </div>
-        </div>
-
-        <div class="flex-1 overflow-y-auto p-3 min-h-0">
-          <app-role-permissions-manager
-            [role]="role"
-            (permissionsUpdated)="onPermissionsUpdated($event)">
-          </app-role-permissions-manager>
-        </div>
+        </app-role-permissions-manager>
       } @else {
-        <div class="flex items-center justify-center h-full">
-          <div class="text-center px-6">
-            <div class="role-empty-icon" aria-hidden="true">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-              </svg>
-            </div>
-            <p class="text-gray-600 text-base font-medium mt-3">Selecciona un rol</p>
-            <p class="text-gray-400 text-sm mt-1">Elige un rol de la lista para ver y editar sus permisos</p>
-          </div>
-        </div>
+        <p class="roles-page__empty">Selecciona un rol para ver y editar sus permisos</p>
       }
     </div>
   </div>
 
-  @if (showCreateDialog) {
-    <app-role-create-dialog
-      (roleCreated)="onRoleCreated($event)"
-      (cancelled)="onCreateDialogCancelled()">
-    </app-role-create-dialog>
+  @if (showCreateDialog()) {
+    <app-role-create-dialog (roleCreated)="onRoleCreated($event)" (cancelled)="onCreateDialogCancelled()"></app-role-create-dialog>
   }
 </div>

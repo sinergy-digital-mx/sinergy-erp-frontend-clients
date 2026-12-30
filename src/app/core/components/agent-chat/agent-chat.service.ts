@@ -54,6 +54,7 @@ export class AgentConversation {
         this.http.post<AgentTurnResponse>(`${environment.api}/${config.path}/turn`, body),
       );
       if (turn !== this.turn) return;
+      config.session?.onResponse(response);
       const actions = response.actions ?? [];
       this.add({
         role: 'assistant',
@@ -66,6 +67,11 @@ export class AgentConversation {
       });
     } catch (error) {
       if (turn !== this.turn) return;
+      if (config.session?.onError(error)) {
+        this.draft.set(text);
+        this.sending.set(false);
+        return;
+      }
       this.add({ role: 'assistant', text: resolveHttpErrorMessage(error, 'No pude responder. Intenta otra vez.'), failed: true });
     }
     this.sending.set(false);
@@ -84,9 +90,11 @@ export class AgentConversation {
           payload: state.card.payload,
         }),
       );
+      config.session?.onResponse(result);
       this.patch(messageId, index, { status: 'done', result });
       return true;
     } catch (error) {
+      if (config.session?.onError(error)) return false;
       this.patch(messageId, index, { status: 'open', error: resolveHttpErrorMessage(error, 'No se pudo guardar') });
       return true;
     }

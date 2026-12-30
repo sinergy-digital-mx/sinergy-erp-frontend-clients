@@ -1,0 +1,40 @@
+@if (available) {
+  <app-agent-chat [config]="config()" (changed)="changed.emit()" (closed)="session.close()">
+    <div agentBar class="aa-bar" [class.is-ending]="endingSoon()">
+      <i class="fi fi-rr-lock" aria-hidden="true"></i>
+      <span>Sesión segura · se cierra en <strong>{{ clock() }}</strong></span>
+      <button type="button" (click)="lock()">Cerrar sesión</button>
+    </div>
+
+    <form agentLock class="aa-lock" (submit)="unlock($event)">
+      <span class="aa-lock__icon"><i class="fi fi-rr-lock" aria-hidden="true"></i></span>
+      @if (session.endedMessage(); as message) {
+        <p class="aa-lock__ended" role="status">{{ message }}</p>
+      }
+      <h4>Confirma que eres tú</h4>
+      <p>Desde aquí se cambian los accesos de tu equipo. Pon la contraseña con la que entras al sistema.</p>
+      <label for="aa-password">Contraseña</label>
+      <div class="aa-lock__field">
+        <input
+          id="aa-password"
+          [type]="visible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          maxlength="200"
+          [value]="password()"
+          [attr.aria-invalid]="!!session.error()"
+          aria-describedby="aa-error"
+          (input)="password.set($any($event.target).value)" />
+        <button type="button" [attr.aria-pressed]="visible()" (click)="visible.set(!visible())">{{ visible() ? 'Ocultar' : 'Ver' }}</button>
+      </div>
+      <p id="aa-error" class="aa-lock__error" role="alert">{{ session.error() }}</p>
+      <button type="submit" class="lp-btn lp-btn--primary aa-lock__open" [disabled]="session.opening() || !password()">
+        {{ session.opening() ? 'Abriendo…' : 'Abrir sesión' }}
+      </button>
+      <ul>
+        <li>Se cierra sola a los 10 minutos sin uso y dura máximo 20.</li>
+        <li>Solo ve a las personas y roles de tu empresa.</li>
+        <li>Nada se guarda sin que lo confirmes, y queda registrado quién lo hizo.</li>
+      </ul>
+    </form>
+  </app-agent-chat>
+}

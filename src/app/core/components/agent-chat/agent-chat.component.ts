@@ -59,12 +59,15 @@ export class AgentChatComponent implements OnDestroy {
   readonly config = input.required<AgentChatConfig>();
   /** Se guardó un cambio: la pantalla debe volver a cargar. */
   readonly changed = output<void>();
+  /** Se cerró el panel con el botón o con Esc. */
+  readonly closed = output<void>();
 
   readonly enabled = inject(AuthService).hasFeature(SUBMODULES.aiAssistant);
   readonly open = computed(() => this.service.openPath() === this.config().path);
   readonly chat = computed(() => this.service.conversation(this.config().key));
   readonly files = signal<File[]>([]);
-  readonly canSend = computed(() => !this.chat().sending() && (!!this.chat().draft().trim() || this.files().length > 0));
+  readonly locked = computed(() => this.config().session?.locked() ?? false);
+  readonly canSend = computed(() => !this.locked() && !this.chat().sending() && (!!this.chat().draft().trim() || this.files().length > 0));
 
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly launcher = viewChild<ElementRef<HTMLButtonElement>>('launcher');
@@ -79,13 +82,14 @@ export class AgentChatComponent implements OnDestroy {
     this.service.saved.pipe(takeUntilDestroyed()).subscribe((path) => {
       if (path === this.config().path) this.changed.emit();
     });
+    const wide = computed(() => !!this.config().wide);
     // Le aparta su lugar en el layout mientras está abierto.
     effect((onCleanup) => {
       if (!this.enabled || !this.open()) return;
       const { style } = document.documentElement;
       const page = this.host.nativeElement.closest('.layout-main');
-      style.setProperty('--agent-dock', 'clamp(280px, 20vw, 340px)');
-      style.setProperty('--agent-dock-h', '44vh');
+      style.setProperty('--agent-dock', wide() ? 'clamp(340px, 27vw, 460px)' : 'clamp(280px, 20vw, 340px)');
+      style.setProperty('--agent-dock-h', wide() ? '52vh' : '44vh');
       // La franja de abajo empieza después del menú lateral.
       style.setProperty('--agent-dock-left', `${page?.getBoundingClientRect().left ?? 0}px`);
       notifyResize();
@@ -124,13 +128,14 @@ export class AgentChatComponent implements OnDestroy {
       return;
     }
     this.service.openPath.set(this.config().path);
-    setTimeout(() => this.box()?.nativeElement.focus());
+    setTimeout(() => (this.box()?.nativeElement ?? this.panel()?.nativeElement.querySelector('input'))?.focus());
   }
 
   close(): void {
     this.stopRecording();
     this.service.openPath.set(null);
     this.launcher()?.nativeElement.focus();
+    this.closed.emit();
   }
 
   /** Esc cierra solo si se está escribiendo en el panel: una ventana de la página usa la misma tecla. */
