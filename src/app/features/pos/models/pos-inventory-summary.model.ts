@@ -17,6 +17,7 @@ export interface PosApplicableDiscount {
 export interface PosPricingOption {
   price_list_id: string;
   price_list_name: string;
+  list_number: number | null;
   price: number;
   iva_percentage: number;
   ieps_percentage: number;
@@ -165,6 +166,7 @@ export function normalizePosPricingOptions(raw: unknown): PosPricingOption[] {
     options.push({
       price_list_id,
       price_list_name,
+      list_number: toMoney(row['list_number'] ?? nested?.['list_number']),
       price: resolvePricingOptionPrice(row),
       iva_percentage: toMoney(row['iva_percentage']) ?? 16,
       ieps_percentage: toMoney(row['ieps_percentage']) ?? 0,

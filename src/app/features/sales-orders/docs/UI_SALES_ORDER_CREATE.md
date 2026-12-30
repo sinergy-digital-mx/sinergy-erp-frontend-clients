@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-29 — Cambiar producto, barra fija y lista del cliente
+- Cambiar producto: clic en el nombre del renglón (lápiz), se busca ahí mismo y se reemplaza. Conserva cantidad, nota, descuento y la unidad si el producto nuevo la tiene; el precio sale de la lista del cliente. Queda «Antes: X · Deshacer». Esc cancela.
+- En una orden guardada el resumen dice «Cambia X por Y»; al servidor viaja como quitar y agregar.
+- La barra de búsqueda se queda arriba al bajar, para órdenes con muchos productos.
+- «Sugerido» se cambió por el nombre de la lista. «Compras del cliente» muestra sus últimas 10 compras del producto (`components/customer-purchases-window/`).
+
 ## 2026-12-28 — Sale con y Cobro
 - En órdenes con envío se indica si sale con factura o remisión y cómo se cobra. «Según el cliente» usa su configuración. También se cambia al modificar la orden.
 - Solo aparece si `creation-settings` manda `delivery_billing`.

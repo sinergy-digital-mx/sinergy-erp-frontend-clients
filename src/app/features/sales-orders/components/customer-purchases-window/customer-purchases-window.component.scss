@@ -1,0 +1,132 @@
+:host {
+  display: block;
+  height: 100%;
+  color: #0f172a;
+  font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+// Sin ventana propia (iPad, Safari, Firefox): flota sobre la página y se arrastra del encabezado.
+:host(.is-floating) {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1300;
+  width: min(300px, calc(100vw - 32px));
+  height: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 22%);
+
+  .cp-head {
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .cp-scroll {
+    max-height: min(330px, 60vh);
+  }
+}
+
+.cp {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #fff;
+}
+
+.cp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.cp-title {
+  flex: 1;
+  min-width: 0;
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.cp-close {
+  width: 32px;
+  height: 32px;
+  margin: -3px -7px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: #e2e8f0;
+  }
+}
+
+.cp-msg {
+  margin: 0;
+  padding: 20px 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+.cp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font: inherit;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  padding: 5px 12px;
+  background: #fff;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+
+td {
+  padding: 5px 12px;
+  border-top: 1px solid #f1f5f9;
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+small {
+  margin-left: 4px;
+  color: #475569;
+  font-size: 12px;
+}

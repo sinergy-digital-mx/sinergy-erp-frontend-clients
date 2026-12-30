@@ -241,6 +241,7 @@ export class CustomerService {
       if (typeof item['name'] === 'string') assignment.name = item['name'];
       const listNumber = Number(item['list_number']);
       if (item['list_number'] != null && Number.isFinite(listNumber)) assignment.list_number = listNumber;
+      if (typeof item['fiscal_configuration_id'] === 'string') assignment.fiscal_configuration_id = item['fiscal_configuration_id'];
       result.push(assignment);
     }
     return result;

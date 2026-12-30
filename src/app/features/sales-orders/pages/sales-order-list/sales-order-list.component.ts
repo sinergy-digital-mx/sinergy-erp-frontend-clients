@@ -195,6 +195,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: true, width: 200 },
     { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: true, width: 160 },
     { name: 'Notas', prop: 'notes', sortable: false, canAutoResize: true, width: 230 },
+    { name: 'Entrega', prop: 'expected_delivery_date', sortable: false, canAutoResize: true, width: 95 },
     { name: 'Estado', prop: 'status', sortable: true, canAutoResize: true, width: 125 },
     { name: 'Total', prop: 'requested_total', sortable: true, canAutoResize: true, width: 115 },
     { name: 'Pago', prop: 'payment_status', sortable: false, canAutoResize: true, width: 160 },
@@ -621,6 +622,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
         (column.prop !== 'billing_branch' || this.showBranchColumn()) &&
         (column.prop !== 'sale_scope' || this.rules().list_scope) &&
         (column.prop !== 'notes' || this.rules().list_notes) &&
+        (column.prop !== 'expected_delivery_date' || this.rules().list_delivery_date) &&
         (column.prop !== 'created_at' || !this.rules().list_created_time),
     );
     const hidden = new Set<string>();
@@ -1213,6 +1215,12 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     if (!date) return '';
     const formatted = formatApiDate(date, 'human');
     return formatted === '—' ? '' : formatted;
+  }
+
+  /** Día de entrega sin moverlo de zona horaria; null si aún no tiene. */
+  deliveryDay(order: SalesOrder): string | null {
+    const day = order.delivery_date_pending ? '' : String(order.expected_delivery_date ?? '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T12:00:00` : null;
   }
 
   /** «Dec 3 4:32 PM» en la hora de la operación. */

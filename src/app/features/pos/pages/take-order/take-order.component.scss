@@ -1413,6 +1413,26 @@
   }
 }
 
+.pos-line__history {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--pos-border);
+  border-radius: 4px;
+  background: #fff;
+  color: #4b5563;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #818cf8;
+    color: #4338ca;
+  }
+}
+
 .pos-line__discount-select {
   max-width: 12rem;
   flex-basis: 9rem;

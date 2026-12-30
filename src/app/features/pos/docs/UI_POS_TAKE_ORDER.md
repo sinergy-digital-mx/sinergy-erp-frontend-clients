@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-29 — Precio según la lista del cliente
+- «Sugerido» no decía de dónde salía: era la primera lista activa. Ahora se ve el nombre de la lista.
+- Orden: lista asignada al cliente, si no tiene precio ahí la siguiente lista con precio. Sin cliente, la primera lista. Un precio elegido a mano se conserva.
+- «Compras del cliente» abre una ventana chica con sus últimas 10 compras de ese producto (fecha y precio sin IVA). En Chrome y Edge de escritorio es una ventana aparte; en los demás flota dentro de la página.
+
 ## 2026-12-29 — El flete aparece sin salir del punto de venta
 - Al activar el flete en un producto con el punto de venta abierto, el botón «Agregar flete» no salía: las listas solo se leían al entrar.
 - Ahora se vuelven a leer al cerrar la «i» del producto, al usar Actualizar y al regresar a la pestaña del navegador.

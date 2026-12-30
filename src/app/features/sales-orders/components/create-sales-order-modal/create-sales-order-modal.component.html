@@ -273,7 +273,7 @@
               #productSearchTrigger="matAutocompleteTrigger"
               class="capture-control"
               type="text"
-              [ngModel]="productSearchTerm"
+              [ngModel]="changingLine() ? '' : productSearchTerm"
               (ngModelChange)="onProductSearchChange($event)"
               [ngModelOptions]="{ standalone: true }"
               [placeholder]="capturePlaceholder"
@@ -330,6 +330,53 @@
             <mat-option disabled>Sin resultados</mat-option>
           }
         </mat-autocomplete>
+
+        <!-- Nombre del renglón: un clic lo vuelve buscador para cambiar el producto ahí mismo -->
+        <ng-template #lineProduct let-item let-index="index">
+          @if (changingLine() === item) {
+            <div class="oc-change">
+              <p class="oc-change__hint">
+                <span>En lugar de <b>{{ item.product_name }}</b></span>
+                <button type="button" class="oc-history" (click)="cancelProductChange()">Cancelar</button>
+              </p>
+              <label class="oc-search">
+                <i class="fi fi-rr-search" aria-hidden="true"></i>
+                <input
+                  class="capture-control"
+                  type="text"
+                  [ngModel]="productSearchTerm"
+                  (ngModelChange)="onProductSearchChange($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                  [matAutocomplete]="autoProductPicker"
+                  (keydown)="onProductChangeKeydown($event)"
+                  (blur)="onProductChangeBlur(item)"
+                  placeholder="¿Por cuál producto?"
+                  autocomplete="off"
+                  enterkeyhint="search"
+                  [attr.aria-label]="'Cambiar ' + item.product_name + ' por otro producto'" />
+                @if (loadingProducts) { <span class="oc-search__status">Buscando…</span> }
+              </label>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="oc-line-product"
+              tabindex="-1"
+              [disabled]="!hasBillingBranch"
+              (click)="startProductChange(item)"
+              title="Cambiar por otro producto"
+              [attr.aria-label]="'Cambiar producto: ' + item.product_name">
+              <span>{{ item.product_name || '—' }}</span>
+              <i class="fi fi-rr-pencil" aria-hidden="true"></i>
+            </button>
+            @if (item.replaced) {
+              <p class="oc-change__was">
+                <span>Antes: {{ item.replaced.product_name }}</span>
+                <button type="button" class="oc-history" tabindex="-1" (click)="undoProductChange(index)">Deshacer</button>
+              </p>
+            }
+          }
+        </ng-template>
 
         @if (missingProductUom) {
           <div class="uom-missing" role="alert">
@@ -397,7 +444,7 @@
                 @for (item of lineItems; track $index; let i = $index) {
                   <tr [attr.data-row]="i">
                     <td>
-                      <div class="oc-line-name" [title]="item.product_name || ''">{{ item.product_name || '—' }}</div>
+                      <ng-container [ngTemplateOutlet]="lineProduct" [ngTemplateOutletContext]="{ $implicit: item, index: i }" />
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                       <div class="oc-line-meta">
                         <span class="sku-badge">{{ item.product_sku || 'Sin código' }}</span>
@@ -410,6 +457,7 @@
                         @if (rules.product_history) {
                           <button type="button" class="oc-history" tabindex="-1" (click)="openProductHistory(item)" title="Últimos movimientos (Ctrl+H)">Historial</button>
                         }
+                        <button type="button" class="oc-history" tabindex="-1" (click)="openCustomerPurchases(item)" title="Últimas 10 compras de este cliente, con precio">Compras del cliente</button>
                       </div>
                       @if (item.custom_description !== undefined) {
                         <input
@@ -463,14 +511,14 @@
                         <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA (puedes escribir otro)" aria-label="Precio unitario" [attr.data-line]="i" data-col="price" (keydown)="onLineKeydown($event, i, 'price')">
                         <select
                           class="capture-control price-combo__list"
-                          [ngModel]="isManualPrice(item) ? '__manual' : item.selected_pricing_option_id"
+                          [ngModel]="isManualPrice(item) ? '__manual' : lineOptionId(item)"
                           (ngModelChange)="pickLinePrice(i, $event)"
                           [ngModelOptions]="{standalone: true}"
                           (keydown.enter)="$event.preventDefault(); focusLinePrice(i)"
                           title="Elegir precio de una lista"
                           aria-label="Lista de precio">
                           @if (isManualPrice(item)) { <option value="__manual" disabled>Manual</option> }
-                          <option value="">Sugerido ({{ suggestedPrice(item, i) }})</option>
+                          @if (!item.pricing_options?.length) { <option value="">Sin lista</option> }
                           @for (option of lineVisiblePricingOptions(item); track option.price_list_id || option.id) {
                             <option [value]="option.price_list_id || option.id">
                               {{ option.price_list_name || 'Lista' }} ({{ option.price }})
@@ -521,7 +569,7 @@
                 <div class="line-card__head">
                   <span class="line-card__n" aria-hidden="true">{{ i + 1 }}</span>
                   <div class="line-card__info">
-                    <div class="line-card__name">{{ item.product_name || '—' }}</div>
+                    <ng-container [ngTemplateOutlet]="lineProduct" [ngTemplateOutletContext]="{ $implicit: item, index: i }" />
                       @if (canSeeSpecialOrder && item.is_special_order) { <span class="special-order-chip" title="Sobre pedido: se compra cuando el cliente lo pide. Al guardar la cotización se avisa a Compras.">Sobre pedido</span> }
                     <div class="line-card__sku">
                       <span>{{ item.product_sku || 'Sin código' }}</span>
@@ -554,13 +602,13 @@
                       <input type="number" inputmode="decimal" class="cell-input cell-input--num" [(ngModel)]="item.unit_price" [ngModelOptions]="{standalone: true}" min="0" step="any" title="Precio unitario sin IVA (puedes escribir otro)" aria-label="Precio unitario">
                       <select
                         class="capture-control price-combo__list"
-                        [ngModel]="isManualPrice(item) ? '__manual' : item.selected_pricing_option_id"
+                        [ngModel]="isManualPrice(item) ? '__manual' : lineOptionId(item)"
                         (ngModelChange)="pickLinePrice(i, $event)"
                         [ngModelOptions]="{standalone: true}"
                         title="Elegir precio de una lista"
                         aria-label="Lista de precio">
                         @if (isManualPrice(item)) { <option value="__manual" disabled>Manual</option> }
-                          <option value="">Sugerido ({{ suggestedPrice(item, i) }})</option>
+                          @if (!item.pricing_options?.length) { <option value="">Sin lista</option> }
                         @for (option of lineVisiblePricingOptions(item); track option.price_list_id || option.id) {
                           <option [value]="option.price_list_id || option.id">
                             {{ option.price_list_name || 'Lista' }} ({{ option.price }})
@@ -592,6 +640,7 @@
                 </div>
 
                 @if (item.details_open) {
+                  <button type="button" class="oc-history oc-history--card" (click)="openCustomerPurchases(item)">Compras del cliente</button>
                   @if (rules.product_history) {
                     <button type="button" class="oc-history oc-history--card" (click)="openProductHistory(item)">Ver últimos movimientos</button>
                   }

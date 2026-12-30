@@ -54,12 +54,15 @@ export interface POSCartItem {
   pricing_options?: Array<{
     price_list_id: string;
     price_list_name: string;
+    list_number?: number | null;
     price: string | number;
     iva_percentage: string | number;
     ieps_percentage: string | number;
     total?: string | number;
   }>;
   selected_price_list_id?: string;
+  /** auto = la puso el sistema (cambia con el cliente); manual = la eligió el vendedor. Sin dato = precio del documento. */
+  price_list_source?: 'auto' | 'manual';
   suggested_unit_price?: number;
   suggested_iva_percentage?: number;
   suggested_ieps_percentage?: number;

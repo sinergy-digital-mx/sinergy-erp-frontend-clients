@@ -39,6 +39,7 @@ import {
   Minimize2,
   Package,
   User,
+  History,
   Percent,
   Check,
   Info,
@@ -142,6 +143,8 @@ import { POS_PERMISSIONS } from '../../config/permissions.config';
 import { normalizePriceDiscountPercent } from '../../utils/pos-discount.util';
 import { mapPosApiErrorMessage, posProductLabelsById } from '../../constants/pos-api-errors';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { PosCustomerPriceList, customerPriceListFor, defaultPosPricingOption } from '../../utils/pos-price-list.util';
+import { CustomerPurchasesWindowService } from '../../../sales-orders/services/customer-purchases-window.service';
 import { freightPieces, freightPriceFor, hasUnpricedFreight } from '../../utils/pos-freight.util';
 import { formatMeasureTotalsLine, hasMeasureTotals } from '../../../../core/utils/inventory-measure.util';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -227,6 +230,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly Percent = Percent;
   readonly Check = Check;
   readonly Info = Info;
+  readonly History = History;
   readonly ChevronDown = ChevronDown;
   readonly ChevronRight = ChevronRight;
   readonly X = X;
@@ -338,6 +342,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
   private pendingResumeTicketId: string | null = null;
 
   selectedCustomerId = signal('');
+  /** Lista de precio del cliente elegido (null = sin cliente o sin lista asignada). */
+  readonly customerPriceList = computed(() => customerPriceListFor(this.customerPriceLists(), this.posState.fiscalConfigurationId()));
+  private readonly customerPriceLists = signal<PosCustomerPriceList[]>([]);
+  private customerPriceListSub: Subscription | null = null;
+  private readonly purchasesWindow = inject(CustomerPurchasesWindowService);
   private customerFiscalCache: { id: string; fiscal: PosCheckoutCustomerFiscal } | null = null;
   selectedCustomerName = signal('Público en General');
   selectedOrderCustomerId = signal<number | string | null>(null);
@@ -553,6 +562,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       untracked(() => this.writeEditingSnapshot(snapshot));
+    });
+    // Cambió el cliente (elegido, carrito o folio): se leen sus listas de precio.
+    effect(() => {
+      const customerId = this.selectedCustomerId();
+      untracked(() => this.loadCustomerPriceLists(customerId));
     });
     // Número del botón del carrito en la barra móvil.
     effect(() => {
@@ -818,6 +832,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cartDrawer.setAvailable(false);
     this.unwatchLayoutQueries();
     this.cancelSlotReprice();
+    this.customerPriceListSub?.unsubscribe();
+    this.purchasesWindow.close();
     if (this.landedTimer) clearTimeout(this.landedTimer);
     window.removeEventListener('keydown', this.onWindowKeydown, true);
     this.destroy$.next();
@@ -1954,11 +1970,11 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           selected_discount: discount,
         });
         const options = Array.isArray(item.pricing_options) ? item.pricing_options : [];
-        const wanted = line.priceListId || '';
+        const wanted = line.priceListManual === false ? '' : line.priceListId || '';
         const match = wanted
           ? options.find((option) => String(option.price_list_id) === wanted)
           : undefined;
-        const chosen = match ?? options[0];
+        const chosen = match ?? defaultPosPricingOption(options, this.customerPriceList());
         if (wanted && !match && chosen) {
           notices.push(`${product.name}: la lista anterior ya no aplica`);
         }
@@ -1985,6 +2001,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
           iva_percentage: this.saleIvaPercent(),
           ieps_percentage: 0,
           selected_price_list_id: chosen ? String(chosen.price_list_id) : '',
+          price_list_source: match ? 'manual' : 'auto',
           price_discount_percentage: priceDiscount > 0 ? priceDiscount : 0,
           product_discount_id: priceDiscount > 0 ? null : discount?.id ?? null,
           selected_discount: priceDiscount > 0 ? null : discount,
@@ -2056,6 +2073,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       measure: item.measure ?? null,
       freightListId: item.freight_list_id ?? null,
       priceListId: item.selected_price_list_id || null,
+      priceListManual: item.price_list_source !== 'auto',
       productDiscountId: item.product_discount_id ?? null,
       priceDiscountPercentage: item.price_discount_percentage || 0,
       productName: item.product_name,
@@ -2723,6 +2741,8 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   ): POSCartItem {
     const productUomId = String(product.product_uom_id || product.uom_id || '').trim();
+    const options = normalizePosPricingOptions(collectPosPricingOptions(product));
+    const list = defaultPosPricingOption(options, this.customerPriceList());
     const base: POSCartItem = {
       product_id: product.product_id || product.id,
       product_name: product.product_name || product.name,
@@ -2734,7 +2754,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       measure: selection.measure ?? null,
       measure_options: Array.isArray(product.measure_options) ? product.measure_options : undefined,
       sells_by_weight: product.sells_by_weight === true,
-      unit_price: Number(product.suggested_unit_price ?? product.cost ?? 0),
+      unit_price: Number(list?.price ?? product.suggested_unit_price ?? product.cost ?? 0),
       iva_percentage: this.saleIvaPercent(),
       ieps_percentage: 0,
       subtotal: 0,
@@ -2747,8 +2767,9 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       line_total: 0,
       product_discount_id: selection.product_discount_id,
       selected_discount: selection.selected_discount,
-      pricing_options: normalizePosPricingOptions(collectPosPricingOptions(product)),
-      selected_price_list_id: '',
+      pricing_options: options,
+      selected_price_list_id: list?.price_list_id ?? '',
+      price_list_source: 'auto',
       suggested_unit_price: Number(product.suggested_unit_price ?? product.cost ?? 0),
       suggested_iva_percentage: Number(product.suggested_iva_percentage ?? 8),
       suggested_ieps_percentage: Number(product.suggested_ieps_percentage ?? 0),
@@ -2880,7 +2901,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
 
   onPricingOptionChange(index: number, optionId: string): void {
     const selectedId = optionId == null ? '' : String(optionId);
-    this.applyPricingOption(index, selectedId);
+    this.applyPricingOption(index, selectedId, 'manual');
     const item = this.posService.cart().items[index];
     if (!item || !selectedId) {
       return;
@@ -2888,7 +2909,54 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     this.hydrateCartItemPricing(item.product_id, item.product_uom_id, index, selectedId);
   }
 
-  private applyPricingOption(index: number, optionId: string): void {
+  /** Listas del cliente. Al llegar, los renglones que puso el sistema pasan a su lista; los elegidos a mano no. */
+  private loadCustomerPriceLists(customerId: string): void {
+    this.customerPriceListSub?.unsubscribe();
+    this.customerPriceListSub = null;
+    if (!customerId) {
+      this.customerPriceLists.set([]);
+      this.applyCustomerPriceList();
+      return;
+    }
+    this.customerPriceListSub = this.customerService
+      .getCustomerPriceLists(customerId)
+      .pipe(catchError(() => of<PosCustomerPriceList[]>([])))
+      .subscribe((lists) => {
+        this.customerPriceLists.set(lists);
+        this.applyCustomerPriceList();
+      });
+  }
+
+  private applyCustomerPriceList(): void {
+    this.posService.cart().items.forEach((item, index) => {
+      if (item.is_freight || item.price_list_source !== 'auto') return;
+      const option = defaultPosPricingOption(item.pricing_options ?? [], this.customerPriceList());
+      if (option && option.price_list_id !== item.selected_price_list_id) this.applyPricingOption(index, option.price_list_id);
+    });
+  }
+
+  /** Qué lista usa el renglón y por qué, al pasar el mouse. */
+  priceListHint(item: POSCartItem): string {
+    if (!item.selected_price_list_id) return 'Precio guardado en este folio';
+    const own = this.customerPriceList();
+    if (!own) return this.hasSelectedCustomer() ? 'El cliente no tiene lista asignada' : 'Lista de precio';
+    if (own.price_list_id === item.selected_price_list_id) return 'Lista del cliente';
+    return item.price_list_source === 'manual' ? 'Lista elegida a mano' : `Sin precio en ${own.name || 'la lista del cliente'}; se tomó la siguiente`;
+  }
+
+  /** Ventanita con las últimas 10 compras de este producto por el cliente. */
+  openCustomerPurchases(item: POSCartItem): void {
+    const customerId = this.selectedOrderCustomerId() || this.selectedCustomerId();
+    if (!customerId) return;
+    void this.purchasesWindow.open({
+      productId: item.product_id,
+      productName: item.product_name,
+      customerId,
+      customerName: this.selectedCustomerName(),
+    });
+  }
+
+  private applyPricingOption(index: number, optionId: string, source?: 'manual'): void {
     const item = this.posService.cart().items[index];
     if (!item) {
       return;
@@ -2916,6 +2984,7 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
       iva_percentage: this.saleIvaPercent(),
       ieps_percentage: 0,
       selected_price_list_id: String(selected.price_list_id),
+      price_list_source: source,
     });
   }
 
@@ -2943,8 +3012,13 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
         return;
       }
       this.posService.replaceItemPricingOptions(targetIndex, options);
+      const current = this.posService.cart().items[targetIndex];
       const currentId =
-        selectedId ?? this.posService.cart().items[targetIndex]?.selected_price_list_id ?? '';
+        selectedId
+        || current?.selected_price_list_id
+        || (current?.price_list_source === 'auto'
+          ? defaultPosPricingOption(options, this.customerPriceList())?.price_list_id
+          : '');
       if (currentId) {
         this.applyPricingOption(targetIndex, currentId);
       }
@@ -4001,12 +4075,14 @@ export class TakeOrderComponent implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
+  /** Precio en el catálogo: el de la lista con la que entraría al carrito. */
   catalogPriceGross(product: {
     cost?: number | string;
     suggested_unit_price?: number | string;
+    pricing_options?: PosPricingOption[];
   }): number {
     return this.unitPriceWithTaxes(
-      product.suggested_unit_price ?? product.cost,
+      defaultPosPricingOption(product.pricing_options ?? [], this.customerPriceList())?.price ?? product.suggested_unit_price ?? product.cost,
       this.saleIvaPercent(),
       0,
     );

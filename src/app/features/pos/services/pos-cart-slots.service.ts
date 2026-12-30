@@ -13,6 +13,8 @@ export interface PosCartSlotLine {
   /** Lleva flete de esta lista; el renglón de flete no se guarda, se vuelve a armar. */
   freightListId?: string | null;
   priceListId?: string | null;
+  /** false = la lista la puso el sistema: al volver toma la que toque al cliente. */
+  priceListManual?: boolean;
   productDiscountId?: string | null;
   priceDiscountPercentage?: number;
   /** Solo para el aviso si el producto ya no está. No se usa como precio. */
@@ -151,6 +153,7 @@ export class PosCartSlotsService {
         measure: line.measure ?? null,
         freightListId: line.freightListId ?? null,
         priceListId: line.priceListId ?? null,
+        priceListManual: line.priceListManual,
         productDiscountId: line.productDiscountId ?? null,
         priceDiscountPercentage: line.priceDiscountPercentage ?? 0,
         productName: line.productName,
@@ -196,6 +199,7 @@ export class PosCartSlotsService {
       measure: Number(line.measure) > 0 ? Number(line.measure) : null,
       freightListId: line.freightListId ? String(line.freightListId) : null,
       priceListId: line.priceListId ? String(line.priceListId) : null,
+      priceListManual: line.priceListManual !== false,
       productDiscountId: line.productDiscountId ? String(line.productDiscountId) : null,
       priceDiscountPercentage: Number(line.priceDiscountPercentage ?? 0) || 0,
       productName: line.productName ? String(line.productName) : undefined,

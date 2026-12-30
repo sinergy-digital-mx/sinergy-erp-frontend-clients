@@ -17,6 +17,8 @@ import { LucideAngularModule, Search } from 'lucide-angular';
 export class SearchComponent implements OnInit, OnChanges, OnDestroy {
   search = new FormControl('');
   subscription: Subscription;
+  /** Lo último que avisó este campo; si regresa como default_value es su propio eco. */
+  private lastEmitted: string | null = null;
   readonly Search = Search;
   @Input() default_value?: string;
   @Input() placeholder: string = 'Search';
@@ -42,6 +44,9 @@ export class SearchComponent implements OnInit, OnChanges, OnDestroy {
   }
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['default_value'] && typeof this.default_value === 'string') {
+      // El eco llega sin espacios: escribirlo borraría lo que se está tecleando.
+      if (this.default_value === this.lastEmitted) return;
+      this.lastEmitted = this.default_value;
       this.search.setValue(this.default_value, { emitEvent: false });
     }
   }
@@ -70,6 +75,7 @@ export class SearchComponent implements OnInit, OnChanges, OnDestroy {
 
   private emitSearch(value: unknown): void {
     const next = typeof value === 'string' ? value.trim() : '';
+    this.lastEmitted = next;
     this.searchChange.emit(next);
     if (this.param_activate) {
       this.addQueryParam(next);

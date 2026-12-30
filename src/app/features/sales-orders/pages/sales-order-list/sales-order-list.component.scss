@@ -519,3 +519,11 @@
   font-weight: 600;
   line-height: 15px;
 }
+
+// Fecha de entrega: es dato de trabajo, se lee como el resto de la fila.
+.so-delivery {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+}

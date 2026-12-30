@@ -42,6 +42,7 @@ import {
   defaultSalesOrderRules,
 } from '../models/sales-order-creation-settings.model';
 import {
+  CustomerProductPurchase,
   ProductMovements,
   SalesOrderChanges,
   SalesOrderChangesResult,
@@ -498,6 +499,12 @@ export class SalesOrderService {
   getNoticeGroups(): Observable<{ data: { id: string; name: string }[] }> {
     return this.http
       .get<{ data: { id: string; name: string }[] }>(`${this.baseUrl}/notice-groups`)
+      .pipe(catchError((error) => this.handleError(error)));
+  }
+
+  getCustomerPurchases(productId: string, customerId: string | number): Observable<CustomerProductPurchase[]> {
+    return this.http
+      .get<CustomerProductPurchase[]>(`${this.baseUrl}/product-movements/${productId}/customers/${customerId}`)
       .pipe(catchError((error) => this.handleError(error)));
   }
 

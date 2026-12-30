@@ -1146,15 +1146,28 @@
                     [attr.aria-label]="'Lista de precio para ' + item.product_name"
                     [name]="'pos-price-list-' + i"
                     [ngModel]="item.selected_price_list_id || ''"
+                    [attr.title]="priceListHint(item)"
                     [ngModelOptions]="{standalone: true}"
                     (ngModelChange)="onPricingOptionChange(i, $event)">
-                    <option [ngValue]="''">Lista: sugerido · {{ formatCurrency(suggestedPricingGross(item)) }}</option>
+                    @if (!item.selected_price_list_id) {
+                      <option [ngValue]="''">Precio del folio · {{ formatCurrency(suggestedPricingGross(item)) }}</option>
+                    }
                     @for (opt of item.pricing_options || []; track $index) {
                       <option [ngValue]="opt.price_list_id">
                         {{ opt.price_list_name }} · {{ formatCurrency(pricingOptionGross(opt)) }}
                       </option>
                     }
                   </select>
+                }
+                @if (hasSelectedCustomer()) {
+                  <button
+                    type="button"
+                    class="pos-line__history"
+                    (click)="openCustomerPurchases(item)"
+                    title="Últimas compras del cliente"
+                    [attr.aria-label]="'Últimas compras de ' + item.product_name + ' por este cliente'">
+                    <lucide-icon [img]="History" class="pos-ic pos-ic--xs" />
+                  </button>
                 }
                 @if ((item.applicable_discounts?.length || 0) > 0) {
                   <select

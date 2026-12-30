@@ -1,5 +1,9 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-29 — Columna Entrega
+- `list_delivery_date` agrega la fecha de entrega (`Aug 3 26`) en la tabla y en las tarjetas. «Sin fecha» si está pendiente. Apagada de inicio; se prende en la configuración de órdenes de venta.
+- Por qué: Verdulería organiza el trabajo por día de entrega.
+
 ## 2026-12-28 — Filtro Cliente
 - En Filtros, un campo busca por razón social, nombre, teléfono, RFC o correo (`components/customer-filter/`). Se elige un cliente o la razón social completa, con todos los clientes que la comparten.
 - Por qué: varios clientes tienen la misma razón social y la búsqueda por texto los mezclaba.

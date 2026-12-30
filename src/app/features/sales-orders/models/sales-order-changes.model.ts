@@ -49,3 +49,13 @@ export interface ProductMovements {
   /** null: sin permiso para ver compras. */
   purchases: ProductMovement[] | null;
 }
+
+/** Una compra del cliente: precio sin IVA, ya con el descuento del renglón. */
+export interface CustomerProductPurchase {
+  date: string;
+  folio: string;
+  quantity: number;
+  uom: string;
+  unit_price: number;
+  currency: string;
+}

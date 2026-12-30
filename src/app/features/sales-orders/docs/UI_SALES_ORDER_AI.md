@@ -2,6 +2,11 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-29 — Nombres parecidos
+
+- Si el cliente no aparece tal cual («INMERKMEK»), la IA propone los parecidos («CABANAINMERMEX») y el usuario elige; nunca lo escoge sola.
+- Los productos toleran errores de escritura: «papa ruset» encuentra «papa russet».
+
 ## 2026-12-23 — No se pierde la conversación y lee la hora
 
 - La conversación vive en `SalesOrderAiSessionService`: cambiar de vista o recargar no la borra (regla `keep_drafts`). Los archivos adjuntos no se vuelven a subir después de recargar.

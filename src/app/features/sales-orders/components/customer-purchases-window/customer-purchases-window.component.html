@@ -1,0 +1,38 @@
+<section class="cp" role="dialog" aria-label="Compras del cliente">
+  <header class="cp-head" (pointerdown)="startDrag($event)">
+    <div class="cp-title">
+      <strong>{{ target().productName }}</strong>
+      <span>{{ target().customerName }}</span>
+    </div>
+    @if (floating()) {
+      <button type="button" class="cp-close" aria-label="Cerrar" (click)="closed.emit()">×</button>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="cp-msg">Buscando…</p>
+  } @else if (error()) {
+    <p class="cp-msg" role="alert">{{ error() }}</p>
+  } @else if (!rows().length) {
+    <p class="cp-msg">No lo ha comprado antes.</p>
+  } @else {
+    <div class="cp-scroll">
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th class="num">Precio sin IVA</th></tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track $index) {
+            <tr [title]="row.folio">
+              <td>{{ row.date | date: 'MMM d yy' }}</td>
+              <td class="num">
+                <strong>${{ row.unit_price | number: '1.2-4' }}</strong>
+                <small>{{ row.currency === 'USD' ? 'USD ' : '' }}/ {{ row.uom || 'unidad' }}</small>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

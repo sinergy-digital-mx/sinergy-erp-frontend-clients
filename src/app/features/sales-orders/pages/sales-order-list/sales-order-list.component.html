@@ -200,6 +200,7 @@
                 <span class="lp-card__side">@if (rules().list_created_time) { {{ createdStamp(order) }} } @else { {{ order.created_at | date: 'MMM d yy' }} }</span>
               </span>
               <span class="lp-card__meta">
+                @if (rules().list_delivery_date) { @if (deliveryDay(order); as day) { Entrega {{ day | date: 'MMM d yy' }} · } @else { Sin fecha de entrega · } }
                 {{ order.payment_status || 'Sin pago' }}
                 · @if (orderInvoice(order); as invoice) { {{ invoiceBadgeLabel(invoice) }} {{ invoiceStatusLabel(invoice) }} } @else { Sin factura }
                 @if (rules().list_scope) { · {{ getSaleScopeLabel(order) }} }
@@ -282,6 +283,15 @@
   @if (rules().list_notes) {
     <td class="so-notes-cell" [style.background-color]="cellColor(item, 'notes')">
       <span class="so-notes">{{ item.notes }}</span>
+    </td>
+  }
+  @if (rules().list_delivery_date) {
+    <td [style.background-color]="cellColor(item, 'expected_delivery_date')">
+      @if (deliveryDay(item); as day) {
+        <span class="lp-num so-delivery">{{ day | date: 'MMM d yy' }}</span>
+      } @else {
+        <span class="lp-cell__sub">Sin fecha</span>
+      }
     </td>
   }
   <td [style.background-color]="cellColor(item, 'status')">

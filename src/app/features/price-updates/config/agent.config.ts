@@ -42,7 +42,6 @@ export function priceAgentConfig(auth: AuthService): AgentChatConfig {
     key: 'price-updates',
     path: 'tenant/price-updates/agent',
     title: 'Agente de precios',
-    subtitle: 'Precios, costos y compras',
     intro: canUpdate
       ? 'Pregunta por un producto o pide un cambio. Te lo muestro antes de guardarlo y entra al borrador; ventas lo usa hasta que publiques.'
       : 'Pregunta por un producto, su costo o sus compras.',

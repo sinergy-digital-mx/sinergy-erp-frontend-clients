@@ -1,5 +1,10 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-29 — Chat de IA más angosto y buscador con espacios
+
+- El chat mide 288px y su encabezado 44px, igual que el de la página, para que las líneas coincidan.
+- `app-search` ya no borra el espacio final al escribir en vistas que usan `[default_value]`.
+
 ## 2026-12-29 — Chat de IA con su propio lugar
 
 Motivo: el panel tapaba la tabla y no se veía el cambio.

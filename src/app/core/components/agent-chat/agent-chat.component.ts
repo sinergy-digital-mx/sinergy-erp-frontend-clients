@@ -84,7 +84,7 @@ export class AgentChatComponent implements OnDestroy {
       if (!this.enabled || !this.open()) return;
       const { style } = document.documentElement;
       const page = this.host.nativeElement.closest('.layout-main');
-      style.setProperty('--agent-dock', 'clamp(320px, 27vw, 420px)');
+      style.setProperty('--agent-dock', 'clamp(280px, 20vw, 340px)');
       style.setProperty('--agent-dock-h', '44vh');
       // La franja de abajo empieza después del menú lateral.
       style.setProperty('--agent-dock-left', `${page?.getBoundingClientRect().left ?? 0}px`);

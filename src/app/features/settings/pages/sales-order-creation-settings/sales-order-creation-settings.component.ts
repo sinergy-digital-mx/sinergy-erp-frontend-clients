@@ -122,6 +122,7 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
         { key: 'list_scope', label: 'Tipo (Inventario / Servicios)' },
         { key: 'list_notes', label: 'Notas completas de la orden' },
         { key: 'list_created_time', label: 'Fecha y hora de creación bajo el folio' },
+        { key: 'list_delivery_date', label: 'Fecha de entrega' },
         { key: 'list_ai', label: 'Marca y filtro de órdenes con IA' },
         { key: 'row_colors', label: 'Colores a gusto de cada usuario' },
       ],

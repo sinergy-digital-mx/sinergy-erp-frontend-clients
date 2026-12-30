@@ -50,6 +50,8 @@ export interface SalesOrderRules {
   list_scope: boolean;
   list_notes: boolean;
   list_created_time: boolean;
+  /** Columna con la fecha de entrega. */
+  list_delivery_date: boolean;
   /** Mínimo en MXN: debajo de esto la orden se marca, no se bloquea. */
   min_order_amount: number | null;
   /** Cantidad en 0 = «por pesar»; Mesa de Control la captura. */
@@ -79,6 +81,7 @@ export function defaultSalesOrderRules(): SalesOrderRules {
     list_scope: true,
     list_notes: false,
     list_created_time: false,
+    list_delivery_date: false,
     min_order_amount: null,
     allow_zero_quantity: false,
     confirm_zero_price: false,

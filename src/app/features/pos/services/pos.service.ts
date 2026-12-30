@@ -218,7 +218,7 @@ export class POSService {
    */
   updateItemPricing(
     index: number,
-    pricing: { unit_price: number; iva_percentage: number; ieps_percentage: number; selected_price_list_id?: string }
+    pricing: { unit_price: number; iva_percentage: number; ieps_percentage: number; selected_price_list_id?: string; price_list_source?: 'auto' | 'manual' }
   ): void {
     const currentCart = this.cartState();
     const updatedItems = currentCart.items.map((item, i) => {
@@ -229,6 +229,7 @@ export class POSService {
           iva_percentage: pricing.iva_percentage,
           ieps_percentage: pricing.ieps_percentage,
           selected_price_list_id: pricing.selected_price_list_id ?? item.selected_price_list_id,
+          price_list_source: pricing.price_list_source ?? item.price_list_source,
         });
       }
       return item;

@@ -1,3 +1,4 @@
+import { CustomerPurchasesWindowService } from '../../services/customer-purchases-window.service';
 import { openOrderConfirmation } from '../order-confirmation-dialog/order-confirmation-dialog.component';
 import { AfterViewInit, Component, OnInit, OnDestroy, Inject, ChangeDetectorRef, DestroyRef, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -101,6 +102,8 @@ interface LineItem {
   custom_description?: string;
   /** La nota de la línea se muestra solo al pedirla ("+ Nota") o si ya trae texto. */
   note_open?: boolean;
+  /** El producto se cambió en el mismo renglón: cómo estaba, para poder deshacerlo. */
+  replaced?: LineItem;
   /** Móvil: la tarjeta muestra UOM, lista, descuento e impuestos solo al abrirla. */
   details_open?: boolean;
 }
@@ -290,21 +293,21 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     item.details_open = !item.details_open;
   }
 
-  /** Resumen de la tarjeta móvil cerrada: "Pie Tabla · Sugerido · Desc 5% · IVA 16%". */
+  /** Resumen de la tarjeta móvil cerrada: "Pie Tabla · Lista 2 · Desc 5% · IVA 16%". */
   lineDetailSummary(item: LineItem, index: number): string {
     const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
     const parts: string[] = [uom?.uom_name || uom?.name || item.uom_name || 'Sin UOM'];
     const option = this.lineVisiblePricingOptions(item).find(
-      (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id || ''),
+      (row) => priceListOptionId(row) === this.lineOptionId(item),
     );
-    parts.push(item.price_fallback_label || option?.price_list_name || 'Sugerido');
+    parts.push(this.isManualPrice(item) ? 'Manual' : item.price_fallback_label || option?.price_list_name || 'Sin lista');
     if (Number(item.discount_percentage) > 0) parts.push(`Desc ${Number(item.discount_percentage)}%`);
     if (this.showIva) parts.push(`IVA ${Number(item.iva_percentage) || 0}%`);
     if (this.showIeps && Number(item.ieps_percentage) > 0) parts.push(`IEPS ${Number(item.ieps_percentage)}%`);
     return parts.join(' · ');
   }
 
-  /** Precio de la lista elegida (o el sugerido de la unidad si no hay lista). */
+  /** Precio de la lista elegida (o el de la unidad si no hay lista). */
   private listPrice(item: LineItem): number | null {
     if (item.selected_pricing_option_id) {
       const option = (item.pricing_options || []).find(
@@ -316,12 +319,6 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return uom ? Number(uom.cost ?? 0) : null;
   }
 
-  /** Precio sugerido de la unidad (para la opción "Sugerido" del combo). */
-  suggestedPrice(item: LineItem, index: number): number {
-    const uom = this.getProductUoms(index).find((row) => (row.id || row.product_uom_id || row.uom_id) === item.product_uom_id);
-    return Number(uom?.cost ?? 0);
-  }
-
   /** El precio se escribió a mano (ya no es el de la lista elegida). */
   isManualPrice(item: LineItem): boolean {
     const base = this.listPrice(item);
@@ -329,27 +326,40 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     return Math.abs(Number(item.unit_price || 0) - base) > 0.005;
   }
 
-  /** De dónde sale el precio: la lista, el sugerido o "Manual". */
+  /** De dónde sale el precio: la lista o "Manual". */
   priceSourceLabel(item: LineItem): string {
     if (this.isManualPrice(item)) return 'Manual';
     if (item.price_fallback_label) return item.price_fallback_label;
-    if (!item.selected_pricing_option_id) return 'Sugerido';
-    const option = (item.pricing_options || []).find(
-      (row) => String(row.price_list_id || row.id || '') === String(item.selected_pricing_option_id),
-    );
-    return option?.price_list_name || 'Lista';
+    const option = (item.pricing_options || []).find((row) => priceListOptionId(row) === this.lineOptionId(item));
+    return option?.price_list_name || 'Sin lista';
   }
 
-  /** Elegir precio de una lista (o el sugerido) en el combo; reemplaza un precio escrito a mano. */
+  /** Lista del renglón. Sin una elegida, el precio viene de la primera que manda el servidor. */
+  lineOptionId(item: LineItem): string {
+    return String(item.selected_pricing_option_id || '') || priceListOptionId(item.pricing_options?.[0]);
+  }
+
+  /** Ventanita con las últimas 10 compras de este producto por el cliente. */
+  openCustomerPurchases(item: LineItem): void {
+    const customer = this.form.getRawValue();
+    if (!customer.customer_id) {
+      this.toast.info('Elige un cliente para ver sus compras');
+      return;
+    }
+    void this.purchasesWindow.open({
+      productId: item.product_id,
+      productName: item.product_name || 'Producto',
+      customerId: customer.customer_id,
+      customerName: typeof customer.customer_search === 'string' ? customer.customer_search : customer.customer_search?.display_name || 'Cliente',
+    });
+  }
+
+  /** Elegir precio de una lista en el combo; reemplaza un precio escrito a mano. */
   pickLinePrice(index: number, optionId: string): void {
     const item = this.lineItems[index];
     if (!item || optionId === '__manual') return;
     item.selected_pricing_option_id = optionId || '';
     this.onLinePricingOptionChange(index);
-    if (!optionId) {
-      // "Sugerido": siempre vuelve al precio de la unidad.
-      item.unit_price = this.suggestedPrice(item, index);
-    }
     if (!this.compact()) this.focusLineCell(index, 'price');
   }
 
@@ -377,6 +387,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   private readonly destroyRef = inject(DestroyRef);
   productSearchTerm = '';
   selectedProduct: any = null;
+  private readonly purchasesWindow = inject(CustomerPurchasesWindowService);
   customerPriceListIds: string[] = [];
   /** Todas las listas del cliente; las que cuentan dependen de la razón social de la orden. */
   private customerPriceListRows: Array<{ price_list_id: string; is_default: boolean; list_number?: number | null; fiscal_configuration_id?: string | null }> = [];
@@ -668,6 +679,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.stopDraft();
     this.productsSub?.unsubscribe();
     this.customerPriceListSub?.unsubscribe();
+    this.purchasesWindow.close();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -1060,14 +1072,18 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     }
     const kept = new Set(this.lineItems.map((item) => item.line_id).filter(Boolean));
     const removed = [...this.originalLines.keys()].filter((id) => !kept.has(id));
+    // Cambiar el producto de un renglón guardado viaja como quitar + agregar, pero se avisa como cambio.
+    const swapped = added.filter((item) => item.replaced?.line_id);
+    const swappedIds = new Set(swapped.map((item) => item.replaced!.line_id));
+    summary.push(...swapped.map((item) => `Cambia ${item.replaced!.product_name} por ${item.product_name}: ${this.qtyText(Number(item.quantity), item.uom_name)}`));
     if (added.length) {
       changes.added = added.map((item) => this.linePayload(item));
-      summary.push(...added.map((item) => `Se agrega ${item.product_name}: ${this.qtyText(Number(item.quantity), item.uom_name)}`));
+      summary.push(...added.filter((item) => !swapped.includes(item)).map((item) => `Se agrega ${item.product_name}: ${this.qtyText(Number(item.quantity), item.uom_name)}`));
     }
     if (updated.length) changes.updated = updated;
     if (removed.length) {
       changes.removed = removed;
-      summary.push(...removed.map((id) => `Se quita ${this.removedNames.get(id) || 'un producto'}`));
+      summary.push(...removed.filter((id) => !swappedIds.has(id)).map((id) => `Se quita ${this.removedNames.get(id) || 'un producto'}`));
     }
     const date = fv.expected_delivery_date || '';
     const time = fv.expected_delivery_time || '';
@@ -1938,7 +1954,85 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.productSearch$.next(value);
   }
 
+  /** Renglón al que se le está cambiando el producto; null = se busca para agregar. */
+  readonly changingLine = signal<LineItem | null>(null);
+
+  /** El nombre del renglón se vuelve buscador ahí mismo. */
+  startProductChange(item: LineItem): void {
+    if (!this.hasBillingBranch) return;
+    this.changingLine.set(item);
+    this.onProductSearchChange('');
+    setTimeout(() => {
+      this.cdr.detectChanges();
+      const input = this.host.nativeElement.querySelector<HTMLInputElement>('.oc-change input');
+      input?.focus();
+    });
+  }
+
+  cancelProductChange(): void {
+    if (!this.changingLine()) return;
+    this.changingLine.set(null);
+    this.onProductSearchChange('');
+  }
+
+  /** Al salir del buscador sin elegir se queda el producto que estaba (el clic en la lista llega después). */
+  onProductChangeBlur(item: LineItem): void {
+    setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      if (this.changingLine() !== item || active?.closest('.oc-change')) return;
+      this.cancelProductChange();
+      this.cdr.detectChanges();
+    }, 200);
+  }
+
+  onProductChangeKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    // Esc solo cancela el cambio; no debe cerrar la orden.
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelProductChange();
+  }
+
+  /** Regresa el renglón a como estaba antes de cambiarle el producto. */
+  undoProductChange(index: number): void {
+    const before = this.lineItems[index]?.replaced;
+    if (before) this.lineItems[index] = before;
+  }
+
+  /**
+   * Cambia el producto del renglón sin moverlo de lugar. Se conservan cantidad, nota y descuento;
+   * la unidad, si el producto nuevo también la tiene; el precio sale de la lista del cliente.
+   */
+  private replaceLineProduct(current: LineItem, product: any): void {
+    const index = this.lineItems.indexOf(current);
+    if (index < 0 || !product || typeof product !== 'object') return;
+    if ((product.product_id || product.id) === current.product_id) return;
+    const next = this.buildLineItem(product, current.uom_name);
+    if (!next) return;
+    next.quantity = current.quantity;
+    next.discount_percentage = current.discount_percentage;
+    next.notes = current.notes;
+    next.note_open = current.note_open;
+    next.details_open = current.details_open;
+    // Se deshace hacia el producto original aunque se haya cambiado varias veces.
+    next.replaced = current.replaced ?? current;
+    this.lineItems[index] = next;
+    this.applyDefaultPriceListToLine(index);
+    if (current.uom_name && next.uom_name !== current.uom_name) {
+      this.toast.warning(`${next.product_name} no se vende por ${current.uom_name}: quedó por ${next.uom_name}. Revisa la cantidad.`, { duration: 7000 });
+    }
+  }
+
   onProductPicked(event: MatAutocompleteSelectedEvent): void {
+    const changing = this.changingLine();
+    if (changing) {
+      this.changingLine.set(null);
+      this.replaceLineProduct(changing, event.option?.value);
+      this.clearProductSearch();
+      const index = this.lineItems.findIndex((item) => item === changing || item.replaced === (changing.replaced ?? changing));
+      if (!this.compact() && index >= 0) this.focusLineCell(index, 'qty');
+      return;
+    }
     const before = this.lineItems.length;
     this.addLineFromProduct(event.option?.value);
     this.clearProductSearch();
@@ -2105,11 +2199,20 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   private addLineFromProduct(product: any): void {
-    if (!product || typeof product !== 'object') return;
+    const item = this.buildLineItem(product);
+    if (!item) return;
+    this.lineItems.push(item);
+    this.applyDefaultPriceListToLine(this.lineItems.length - 1);
+    this.scrollLinesToEnd();
+  }
+
+  /** Renglón nuevo con ese producto; null si no se puede vender (sin unidad o sin existencia). */
+  private buildLineItem(product: any, preferredUom?: string): LineItem | null {
+    if (!product || typeof product !== 'object') return null;
     const uoms = Array.isArray(product.uoms) ? product.uoms : [];
     if (!uoms.length) {
       this.selectedProduct = product;
-      return;
+      return null;
     }
 
     const available = this.getAvailableQty(product);
@@ -2120,11 +2223,13 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     if (!isService && !this.asQuotation && available <= 0 && !specialOrder && !this.allowsOutOfStock) {
       this.selectedProduct = null;
       this.toast.warning('Este producto no tiene stock disponible en la sucursal');
-      return;
+      return null;
     }
 
-    const uom = uoms[0];
-    const item: LineItem = {
+    const wanted = preferredUom?.trim().toLowerCase();
+    const uom = (wanted && uoms.find((row: any) => String(row.uom_name || row.name || '').trim().toLowerCase() === wanted)) || uoms[0];
+    this.selectedProduct = null;
+    return {
       product_id: product.product_id || product.id,
       product_uom_id: uom.id || uom.product_uom_id || uom.uom_id || '',
       product_name: product.product_name || product.name || '',
@@ -2145,10 +2250,6 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       ieps_percentage: this.showIeps ? Number(uom.ieps_percentage || 0) : 0,
       notes: '',
     };
-    this.lineItems.push(item);
-    this.selectedProduct = null;
-    this.applyDefaultPriceListToLine(this.lineItems.length - 1);
-    this.scrollLinesToEnd();
   }
 
   visiblePricingOptions(options: any[] | null | undefined): any[] {
@@ -2159,10 +2260,10 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     );
   }
 
-  /** Opciones del renglón: las del cliente más la lista de respaldo si el precio salió de otra. */
+  /** Opciones del renglón: las del cliente más la lista de donde salió el precio, si es otra. */
   lineVisiblePricingOptions(item: LineItem): any[] {
     const rows = this.visiblePricingOptions(item.pricing_options);
-    const fallbackId = item.price_fallback_list_id;
+    const fallbackId = this.lineOptionId(item);
     if (!fallbackId || rows.some((row) => priceListOptionId(row) === fallbackId)) return rows;
     const fallback = (item.pricing_options || []).find((row) => priceListOptionId(row) === fallbackId);
     return fallback ? [...rows, fallback] : rows;
@@ -2412,7 +2513,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   removeLineItem(index: number): void {
     const item = this.lineItems[index];
-    if (item?.line_id) this.removedNames.set(item.line_id, item.product_name || 'un producto');
+    const saved = item?.line_id ? item : item?.replaced;
+    if (saved?.line_id) this.removedNames.set(saved.line_id, saved.product_name || 'un producto');
     this.lineItems.splice(index, 1);
   }
 
