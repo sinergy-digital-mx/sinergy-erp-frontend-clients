@@ -1,5 +1,12 @@
 # UI — Listado de clientes
 
+## 2026-12-30 — La lista se conserva al volver de un cliente
+
+- La flecha del detalle regresa con la búsqueda, los filtros, el orden y la página con que se dejó la lista (`services/customer-list-return.service.ts`). Antes abría la lista completa.
+- El orden también queda en la dirección (`sort`, `order`).
+- Volver ya no regresa a la página 1: el buscador reenviaba su texto al abrir.
+- Entrar desde el menú abre la lista completa.
+
 ## 2026-12-21 — Maderería Zona Norte sin filtro automático
 
 - El ajuste «Clientes» de la organización pasó a «Nadie» (`customer_list_settings.prefilter = off`): el listado abre sin razón ni sucursal. Solo cambió esa organización, sin tocar código.

@@ -62,6 +62,13 @@ export interface AiOrderProduct {
   stock_uom?: string | null;
 }
 
+/** Unidad de un producto; `in_list`: tiene precio en la lista del cliente. */
+export interface AiOrderUnit {
+  product_id?: string;
+  name: string;
+  in_list: boolean;
+}
+
 export interface AiOrderCustomer {
   id: string;
   /** Nombre del cliente; si no tiene, la empresa. */
@@ -188,6 +195,10 @@ export class AiService {
   }
 
   /** Crear orden con IA: recordar por cliente qué producto es cada referencia. */
+  orderUnits(customerId: string, productIds: string[]): Observable<AiOrderUnit[]> {
+    return this.http.post<AiOrderUnit[]>(`${this.url}/sales-order/units`, { customer_id: customerId, product_ids: productIds });
+  }
+
   learnOrderAliases(customerId: string | null, items: { ref: string; product_id: string }[]): Observable<{ saved: number }> {
     return this.http.post<{ saved: number }>(`${this.url}/sales-order/learn`, { customer_id: customerId ?? undefined, items });
   }

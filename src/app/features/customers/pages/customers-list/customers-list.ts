@@ -18,6 +18,7 @@ import { takeUntil } from 'rxjs/operators';
 import { CustomerGroupDropdownComponent } from '../../components/customer-group-dropdown/customer-group-dropdown.component';
 import { CustomerEditModalComponent } from '../../components/customer-edit-modal/customer-edit-modal.component';
 import { CUSTOMER_FORM_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
+import { CustomerListReturnService } from '../../services/customer-list-return.service';
 import { FilterStateService } from '../../services/filter-state.service';
 import {
   Customer,
@@ -93,6 +94,7 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   /** Rendered cells come out wider than the configured widths (padding, badges). */
   private static readonly RENDER_SLACK = 1.14;
 
+  private readonly listReturn = inject(CustomerListReturnService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private resizeObserver?: ResizeObserver;
   readonly hiddenColumns = signal<ReadonlySet<string>>(new Set());
@@ -197,6 +199,8 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
         fiscal: query?.registered_fiscal_configuration_id ?? null,
         branch: query?.registered_billing_branch_id ?? null,
         insight: query?.insight ?? null,
+        sort: query?.sort ?? null,
+        order: query?.order ?? null,
         page: Number(query?.page) || 1,
         limit: Number(query?.limit) || rememberedAutoFitLimit(20),
       });
@@ -220,6 +224,11 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
       this.syncBranchFilterConfig();
       const insight = typeof query?.insight === 'string' ? query.insight : null;
       this.selectedInsight = this.canViewStats && isCustomerListInsight(insight) ? insight : null;
+
+      this.currentSort =
+        query?.sort && (query?.order === 'asc' || query?.order === 'desc')
+          ? ({ column: { prop: query.sort }, direction: query.order } as ISortEvent)
+          : null;
 
       const page = query?.page ? Number(query.page) : 1;
       // Sin límite en la URL: las filas que cupieron la última vez (evita recargar al ajustar).
@@ -453,7 +462,7 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  private navigateList(page: number, extra: Record<string, unknown> = {}): void {
+  private navigateList(page: number, extra: Record<string, unknown> = {}, replaceUrl = false): void {
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
@@ -465,9 +474,12 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
         registered_billing_branch_id: this.selectedBranchId || null,
         location_scope: this.viewAllLocations ? 'all' : null,
         insight: this.canViewStats && this.selectedInsight ? this.selectedInsight : null,
+        sort: this.currentSort?.direction ? this.currentSort.column.prop : null,
+        order: this.currentSort?.direction || null,
         ...extra,
       },
       queryParamsHandling: 'merge',
+      replaceUrl,
     });
   }
 
@@ -694,7 +706,7 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
     const next = (searchTerm ?? '').trim();
     if (next === (this.search ?? '').trim()) return;
     this.search = searchTerm;
-    this.navigateList(1);
+    this.navigateList(1, {}, true);
   }
 
   editCustomer(customer: Customer) {
@@ -723,6 +735,7 @@ export class CustomersList implements OnInit, AfterViewInit, OnDestroy {
   }
 
   viewDetail(row: any) {
+    this.listReturn.save(this.route.snapshot.queryParams);
     this.router.navigate(['/customers/detail', row.id]);
   }
 

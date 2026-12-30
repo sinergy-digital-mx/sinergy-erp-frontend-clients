@@ -2,6 +2,13 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-30 — La unidad sale de la lista del cliente
+
+- Manda la unidad con precio en la lista asignada al cliente, no la del documento (`utils/order-line-unit.util.ts`). Si la lista tiene el producto en varias unidades, se respeta la pedida.
+- Si no tiene precio en su lista: la pedida, si el producto la maneja, o la base.
+- Cuando el documento usa otra, el renglón dice «Pidió en pieza». La cantidad no se convierte.
+- Se recalcula al cambiar el cliente o el producto.
+
 ## 2026-12-30 — Notas generales y unidad pedida
 - La IA llena Notas con lo que aplica a todo el pedido («entregar por atrás») y conserva las que ya había; las de un producto van en su renglón.
 - Al pasar al alta se respeta la unidad pedida («kgs» → Kilo, `core/utils/uom-match.util.ts`). Si el producto no la tiene, avisa cuáles revisar. Antes siempre entraba la base.
