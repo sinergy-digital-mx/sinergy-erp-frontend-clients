@@ -1,5 +1,5 @@
 <div class="list-page pv-page" [class.is-files]="tab() === 'files'">
-  <app-page-header [title]="version()?.name || 'Versión'" [subtitle]="version() ? '#' + version()!.number + ' · ' + validity() : null">
+  <app-page-header [title]="version()?.name || 'Versión'">
     <nav pageTabs class="list-tabs" aria-label="Secciones">
       <button type="button" [class.is-on]="tab() === 'prices'" (click)="setTab('prices')">Precios</button>
       <button type="button" [class.is-on]="tab() === 'files'" (click)="setTab('files')">Archivos</button>
@@ -15,6 +15,16 @@
     @if (isDraft() && canPublish) {
       <button pageActions type="button" class="lp-btn pv-btn-publish" [disabled]="!!busy() || loading()" (click)="showPublish.set(true)">
         <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Publicar
+      </button>
+    }
+    @if (isScheduled() && canPublish) {
+      <button pageActions type="button" class="lp-btn" [disabled]="!!busy()" (click)="runUnschedule()" title="Vuelve a ser un borrador que puedes cambiar">
+        <i class="fi fi-rr-calendar-xmark" aria-hidden="true"></i> {{ busy() === 'schedule' ? 'Quitando…' : 'Quitar programación' }}
+      </button>
+    }
+    @if (isScheduled() && canPublish) {
+      <button pageActions type="button" class="lp-btn" [disabled]="!!busy() || loading()" (click)="showPublish.set(true)">
+        <i class="fi fi-rr-calendar-clock" aria-hidden="true"></i> Cambiar hora
       </button>
     }
     @if (version()?.status === 'published' && canSend) {
@@ -133,6 +143,17 @@
         </div>
       }
 
+      @if (isScheduled()) {
+        <div class="pv-hint" [class.pv-hint--costs]="version()?.schedule_late" role="status">
+          <i class="fi fi-rr-calendar-clock" aria-hidden="true"></i>
+          @if (version()?.schedule_late) {
+            <span><b>No se ha podido publicar</b> a su hora ({{ scheduleText() }}). El sistema lo sigue intentando cada minuto.</span>
+          } @else {
+            <span>Se publica sola el <b>{{ scheduleText() }}</b> (hora de Tijuana). Mientras tanto no se edita y ventas sigue con los precios de hoy.</span>
+          }
+        </div>
+      }
+
       @if (isDraft() && hiddenEditable() > 0) {
         <div class="pv-hint">
           <i class="fi fi-rr-eye-crossed" aria-hidden="true"></i>
@@ -148,9 +169,10 @@
         </div>
       } @else {
         <!-- Escritorio: hoja -->
-        <div class="pv-grid lp-desktop-only" [class.is-loading]="sheetLoading()">
-          <!-- Anchos fijos para producto y costos; las listas se reparten el resto. -->
-          <table [style.min-width.rem]="30 + visibleLists().length * 5.8">
+        <div class="pv-grid lp-desktop-only" [class.is-loading]="sheetLoading()" [style.--pv-product.rem]="productWidth()"
+          [style.max-width.rem]="sheetWidth()">
+          <!-- La hoja mide lo que ocupa; no se estira con pocas listas. -->
+          <table [style.min-width.rem]="productWidth() + 17 + visibleLists().length * 6.3">
             <colgroup>
               <col class="col-product">
               <col class="col-cost"><col class="col-buy"><col class="col-pc">
@@ -330,7 +352,7 @@
 
         <!-- Escritorio: paginación de tabla (igual que app-datatable-wrapper) -->
         @if (total() > 0) {
-          <footer class="pv-paging lp-desktop-only lp-flex">
+          <footer class="pv-paging lp-desktop-only lp-flex" [style.max-width.rem]="sheetWidth()">
             <span class="pv-paging__summary"><strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> de {{ total() }} productos</span>
             <div class="pv-paging__actions">
               <label class="pv-paging__size">

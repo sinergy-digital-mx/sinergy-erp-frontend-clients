@@ -3,10 +3,6 @@
     <div>
       <a routerLink="/settings" class="back">Configuración</a>
       <h1>Clientes</h1>
-      <p>
-        Al abrir el listado, la razón social y la sucursal del usuario quedan seleccionadas.
-        En el select siempre puede cambiar a todas.
-      </p>
     </div>
     <button type="button" class="save" (click)="save()" [disabled]="loading || saving || !canEdit">
       {{ saving ? 'Guardando…' : 'Guardar' }}

@@ -18,17 +18,16 @@ $accent: #2563eb;
   color: #1d4ed8;
 }
 
-// Panel lateral que no bloquea la página; en celular ocupa toda la pantalla.
+// Columna a la derecha (franja abajo en iPad): el layout le deja libre ese lugar. En celular ocupa toda la pantalla.
 .ac-panel {
   position: fixed;
   inset: 0 0 0 auto;
   z-index: 900;
   display: flex;
   flex-direction: column;
-  width: min(440px, 100vw);
+  width: var(--agent-dock, 400px);
   background: #fff;
   border-left: 1px solid $border;
-  box-shadow: -12px 0 32px rgb(15 23 42 / 10%);
   color: $body;
   font-size: 0.84rem;
   animation: ac-in 0.18s ease-out;
@@ -490,6 +489,20 @@ $accent: #2563eb;
     background: #e2e8f0;
     color: #94a3b8;
     cursor: default;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .ac-panel {
+    inset: auto 0 0 var(--agent-dock-left, 0);
+    width: auto;
+    height: var(--agent-dock-h, 44vh);
+    border-top: 1px solid $border;
+    border-left: 0;
+  }
+
+  .ac-head {
+    padding-top: 0.6rem;
   }
 }
 

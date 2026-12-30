@@ -7,6 +7,11 @@ export const VERSION_STATUS: Record<VersionDisplayStatus, { label: string; tone:
     tone: 'warn',
     hint: 'Se está preparando. Los precios aún no se usan en ventas.',
   },
+  scheduled: {
+    label: 'Programada',
+    tone: 'info',
+    hint: 'Se publica sola a su hora. Mientras tanto ventas sigue con los precios de hoy.',
+  },
   active: {
     label: 'Vigente',
     tone: 'good',
@@ -24,10 +29,28 @@ export const VERSION_STATUS: Record<VersionDisplayStatus, { label: string; tone:
   },
 };
 
+/** Ahora en Tijuana, `AAAA-MM-DDTHH:mm`: el servidor usa esa zona aunque la computadora tenga otra. */
+export function nowStamp(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Tijuana',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
+
 export function todayIso(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return nowStamp().slice(0, 10);
+}
+
+/** La fecha y hora todavía no llegan. Sin hora, cuenta desde que empieza el día. */
+export function isFuture(date: string, time: string): boolean {
+  return !!date && `${date}T${time || '00:00'}` > nowStamp();
 }
 
 export function addDaysIso(date: string, days: number): string {

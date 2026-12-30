@@ -14,10 +14,14 @@
         <input type="text" maxlength="120" [value]="name()" (input)="onName($any($event.target).value)" placeholder="Semana 49 · 2026">
       </label>
 
-      <div class="pu-row">
+      <div class="pu-row nv-dates">
         <label class="pu-field">
-          <span>Vigente desde</span>
+          <span>Entra en vigor</span>
           <input type="date" [value]="validFrom()" (change)="onFrom($any($event.target).value)">
+        </label>
+        <label class="pu-field">
+          <span>Hora (opcional)</span>
+          <input type="time" [value]="time()" (change)="time.set($any($event.target).value)">
         </label>
         <label class="pu-field">
           <span>Hasta</span>
@@ -53,7 +57,7 @@
               <div class="nv-taken">
                 <span class="pu-list-badge">{{ list.label }}</span>
                 <span class="nv-list-name">{{ list.name }}</span>
-                <span class="nv-taken__note">Ya está en el borrador <a [routerLink]="['/price-updates', draft.id]">{{ draft.name }}</a></span>
+                <span class="nv-taken__note">{{ draft.scheduled_for ? 'Programada' : 'Ya está' }} en el borrador <a [routerLink]="['/price-updates', draft.id]">{{ draft.name }}</a>@if (draft.scheduled_for) { · {{ stampText(draft.scheduled_for) }} }</span>
               </div>
             } @else {
               <label class="pu-check" [class.is-on]="isSelected(list.id)">

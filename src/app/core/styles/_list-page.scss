@@ -55,17 +55,6 @@ $lp-control-h: 28px;
   }
 }
 
-.list-head__sub {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  color: $lp-muted;
-}
-
 .list-tabs {
   display: flex;
   align-items: stretch;
@@ -509,9 +498,6 @@ $lp-control-h: 28px;
     border-bottom: 1px solid $lp-soft;
   }
 
-  .list-head__sub {
-    display: none;
-  }
 }
 
 @media (max-width: 720px) {

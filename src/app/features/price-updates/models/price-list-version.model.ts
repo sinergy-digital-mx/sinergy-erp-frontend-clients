@@ -3,7 +3,7 @@
 import { PurchaseCostLog } from './purchase-cost.model';
 
 export type VersionStatus = 'draft' | 'published' | 'superseded';
-export type VersionDisplayStatus = 'draft' | 'active' | 'expired' | 'superseded';
+export type VersionDisplayStatus = 'draft' | 'scheduled' | 'active' | 'expired' | 'superseded';
 export type SheetFilter = 'all' | 'cost_changed' | 'cost_up' | 'cost_down' | 'price_changed' | 'no_purchase' | 'no_price' | 'cost_pending';
 
 export interface VersionSummary {
@@ -13,7 +13,14 @@ export interface VersionSummary {
   status: VersionStatus;
   display_status: VersionDisplayStatus;
   valid_from: string | null;
+  /** Hora de Tijuana (HH:mm); null = al empezar el día. */
+  valid_from_time: string | null;
   valid_to: string | null;
+  /** AAAA-MM-DDTHH:mm de Tijuana en que se publica solo; null = sin programar. */
+  scheduled_for: string | null;
+  /** Ya pasó su hora y no se ha podido publicar. */
+  schedule_late: boolean;
+  scheduled_by_name: string | null;
   notes: string | null;
   price_list_ids: string[];
   editable_list_ids: string[];
@@ -42,7 +49,7 @@ export interface PriceListOption {
 }
 
 export interface AvailableList extends PriceListOption {
-  draft: { id: string; name: string } | null;
+  draft: { id: string; name: string; scheduled_for: string | null } | null;
 }
 
 /** Producto que se puede agregar a un borrador. */

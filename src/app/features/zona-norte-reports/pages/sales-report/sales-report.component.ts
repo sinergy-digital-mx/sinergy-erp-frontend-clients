@@ -113,14 +113,7 @@ export class SalesReportComponent implements OnInit {
     () => this.datePreset() === 'range' && (!this.customDateFrom() || !this.customDateTo())
   );
 
-  readonly subtitle = computed(() => {
-    const viewLabel = this.viewLabel();
-    const periodLabel = this.filtersApplied()?.period_label?.trim();
-    if (viewLabel && periodLabel) {
-      return `${viewLabel} · ${periodLabel}`;
-    }
-    return viewLabel || periodLabel || 'Zona Norte';
-  });
+  readonly periodLabel = computed(() => this.filtersApplied()?.period_label?.trim() || null);
 
   readonly personLabel = computed(() => (this.isCommissions() ? 'Comisionado' : 'Vendedor'));
 

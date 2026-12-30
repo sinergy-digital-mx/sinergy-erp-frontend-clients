@@ -325,13 +325,6 @@ export class QuotationListComponent implements OnInit, AfterViewInit, OnDestroy 
   /** Filtros que viven dentro de la hoja "Filtros" en pantallas táctiles. */
   readonly sheetFilterCount = computed(() => this.activeChips().filter((chip) => chip.key !== 'search').length);
 
-  readonly subtitle = computed(() => {
-    const parts: string[] = [];
-    if (!this.canViewAll) parts.push('Tus cotizaciones como vendedor o comisionado');
-    if (!this.canViewAllBranches) parts.push('Solo sucursales asignadas');
-    return parts.length ? parts.join(' · ') : 'Propuestas a clientes y su conversión a orden de venta';
-  });
-
   constructor(
     private quotationService: QuotationService,
     private dialog: MatDialog,

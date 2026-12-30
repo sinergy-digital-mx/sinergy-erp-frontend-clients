@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, compu
 import { RouterLink } from '@angular/router';
 import { VersionDetail, VersionListResponse, VersionSummary } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
-import { shortDate } from '../../utils/price-update-calc';
+import { shortDate, stampText } from '../../utils/price-update-calc';
 import { addDaysIso, todayIso, weekName } from '../../utils/version-status';
 import { ToastService } from '../../../../core/services/toast.service';
 
@@ -26,6 +26,7 @@ export class NewVersionDialogComponent implements OnInit {
 
   readonly name = signal('');
   readonly validFrom = signal(todayIso());
+  readonly time = signal('');
   readonly validTo = signal(addDaysIso(todayIso(), 6));
   readonly notes = signal('');
   readonly selected = signal<ReadonlySet<string>>(new Set());
@@ -90,6 +91,8 @@ export class NewVersionDialogComponent implements OnInit {
     this.selected.set(new Set(on ? this.options().filter((list) => !list.draft).map((list) => list.id) : []));
   }
 
+  readonly stampText = stampText;
+
   short(value: string): string {
     return shortDate(value);
   }
@@ -101,6 +104,7 @@ export class NewVersionDialogComponent implements OnInit {
       .create({
         name: this.name().trim() || undefined,
         valid_from: this.validFrom() || undefined,
+        valid_from_time: (this.validFrom() && this.time()) || undefined,
         valid_to: this.validTo() || undefined,
         editable_list_ids: [...this.selected()],
         notes: this.notes().trim() || undefined,

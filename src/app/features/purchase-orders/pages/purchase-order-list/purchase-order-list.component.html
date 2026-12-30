@@ -1,6 +1,6 @@
 <!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page">
-  <app-page-header title="Órdenes de compra" subtitle="Compras a proveedores, recepción y pagos">
+  <app-page-header title="Órdenes de compra">
     @if (canSpecialOrders()) {
     <button pageActions type="button" class="lp-btn po-special-btn" [class.has-pending]="specialSales.count() > 0" (click)="openSpecialOrders()" aria-label="Productos sobre pedido por conseguir"
       title="Productos Sobre pedido en cotizaciones vigentes">

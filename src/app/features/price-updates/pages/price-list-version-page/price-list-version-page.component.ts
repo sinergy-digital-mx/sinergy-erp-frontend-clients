@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
   OnDestroy,
   OnInit,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { Subscription } from 'rxjs';
 import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
 import {
@@ -46,6 +48,7 @@ import {
   refreshView,
   rowAutomaticBase,
   toView,
+  stampText,
   validityText,
 } from '../../utils/price-update-calc';
 import { VERSION_STATUS } from '../../utils/version-status';
@@ -116,7 +119,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly savingIds = signal<ReadonlySet<string>>(new Set());
   readonly visibleIds = signal<ReadonlySet<string>>(new Set());
   readonly savingLists = signal(false);
-  readonly busy = signal<'refresh' | 'margins' | 'discard' | null>(null);
+  readonly busy = signal<'refresh' | 'margins' | 'discard' | 'schedule' | null>(null);
   readonly showPublish = signal(false);
   readonly showAddProduct = signal(false);
   readonly removingList = signal<VersionList | null>(null);
@@ -132,7 +135,13 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly canSend: boolean;
 
   readonly version = computed(() => this.detail()?.version ?? null);
-  readonly isDraft = computed(() => this.version()?.status === 'draft');
+  /** Borrador que se puede cambiar: uno programado solo se consulta. */
+  readonly isDraft = computed(() => this.version()?.status === 'draft' && !this.version()?.scheduled_for);
+  readonly isScheduled = computed(() => !!this.version()?.scheduled_for);
+  /** El producto usa el lugar que dejan las listas; con muchas se angosta para que quepan. */
+  readonly productWidth = computed(() => (this.visibleLists().length <= 2 ? 19 : this.visibleLists().length <= 4 ? 15 : 12.5));
+  /** Ancho tope de la hoja: cada lista llega a 8rem para que la unidad quede junto a su precio. */
+  readonly sheetWidth = computed(() => this.productWidth() + 18 + this.visibleLists().length * 8);
   /** Costos que Compras cambió y el borrador todavía no trae. */
   readonly pendingCosts = computed(() => (this.isDraft() ? (this.detail()?.stats.cost_pending ?? 0) : 0));
   readonly lists = computed(() => this.detail()?.lists ?? []);
@@ -183,6 +192,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   private skipCommit = false;
   private alive = true;
   private pollTimer?: ReturnType<typeof setInterval>;
+  private idSubscription?: Subscription;
 
   constructor(
     private readonly api: PriceListVersionService,
@@ -191,6 +201,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly injector: Injector,
     private readonly dialog: MatDialog,
+    private readonly host: ElementRef<HTMLElement>,
     auth: AuthService,
   ) {
     this.agent = priceAgentConfig(auth);
@@ -200,9 +211,9 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.versionId = this.route.snapshot.paramMap.get('id') ?? '';
     if (this.route.snapshot.queryParamMap.get('tab') === 'files') this.tab.set('files');
-    this.loadDetail(true);
+    // Un enlace del chat puede llevar a otro borrador sin salir de esta pantalla.
+    this.idSubscription = this.route.paramMap.subscribe((params) => this.openVersion(params.get('id') ?? ''));
     // El scroll de la tabla no sube a window: se escucha en captura.
     document.addEventListener('scroll', this.onScrollCapture, true);
     this.pollTimer = setInterval(() => this.pollCosts(), POLL_MS);
@@ -210,6 +221,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.alive = false;
+    this.idSubscription?.unsubscribe();
     clearTimeout(this.searchTimer);
     clearInterval(this.pollTimer);
     document.removeEventListener('scroll', this.onScrollCapture, true);
@@ -218,6 +230,18 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   // ---------------------------------------------------------------------------
   // Navegación, filtros y listas
   // ---------------------------------------------------------------------------
+
+  private openVersion(id: string): void {
+    if (id === this.versionId) return;
+    this.versionId = id;
+    this.detail.set(null);
+    this.rows.set([]);
+    this.page.set(1);
+    this.search.set('');
+    this.filter.set('all');
+    this.closeEditor();
+    this.loadDetail(true);
+  }
 
   back(): void {
     this.router.navigate(['/price-updates']);
@@ -495,8 +519,38 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   onPublished(detail: VersionDetail): void {
     this.showPublish.set(false);
     this.detail.set(detail);
+    if (detail.version.scheduled_for) {
+      this.toast.show(`${detail.version.name} se publica sola el ${stampText(detail.version.scheduled_for)}`, 'success');
+      this.loadSheet();
+      return;
+    }
     this.toast.show(`${detail.version.name} publicada`, 'success');
     void this.router.navigate(['/price-updates/lists']);
+  }
+
+  runUnschedule(): void {
+    if (this.busy()) return;
+    this.busy.set('schedule');
+    this.api.unschedule(this.versionId).subscribe({
+      next: (detail) => {
+        if (!this.alive) return;
+        this.busy.set(null);
+        this.detail.set(detail);
+        this.loadSheet();
+        this.toast.show('Ya no está programada: puedes cambiarla', 'success');
+      },
+      error: (err) => {
+        if (!this.alive) return;
+        this.busy.set(null);
+        this.toast.show(err?.error?.message || 'No se pudo quitar la programación', 'error');
+        this.loadDetail(true);
+      },
+    });
+  }
+
+  scheduleText(): string {
+    const at = this.version()?.scheduled_for;
+    return at ? stampText(at) : '';
   }
 
   // ---------------------------------------------------------------------------
@@ -578,6 +632,10 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   private readonly onScrollCapture = () => this.onViewportMove();
 
+  private rightLimit(): number {
+    return this.host.nativeElement.getBoundingClientRect().right || window.innerWidth;
+  }
+
   private placeEditor(): void {
     const edit = this.productEdit();
     if (!edit) return;
@@ -590,9 +648,11 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     const rect = (cell.closest('td') ?? cell).getBoundingClientRect();
     // Una unidad o dos: cada una lleva precio y cambio.
     const uoms = this.editorRow()?.uoms.length ?? 1;
-    const width = Math.min(uoms > 1 ? 860 : 640, window.innerWidth - 16);
+    // Con el chat de IA abierto la hoja termina antes que la ventana.
+    const limit = this.rightLimit();
+    const width = Math.min(uoms > 1 ? 860 : 640, limit - 16);
     const center = rect.left + rect.width / 2;
-    const left = Math.min(Math.max(center - width / 2, 8), window.innerWidth - width - 8);
+    const left = Math.min(Math.max(center - width / 2, 8), limit - width - 8);
     const spaceBelow = window.innerHeight - rect.bottom - 18;
     const spaceAbove = rect.top - 18;
     const above = spaceBelow < 380 && spaceAbove > spaceBelow;
@@ -665,7 +725,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   validity(): string {
     const version = this.version();
-    return version ? validityText(version.valid_from, version.valid_to) : '';
+    return version ? validityText(version.valid_from, version.valid_to, version.valid_from_time) : '';
   }
 
   /** Menú al dar clic en el nombre del producto (igual que en Inventario). */
@@ -674,7 +734,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   openProductMenu(event: MouseEvent, row: ViewRow): void {
     event.stopPropagation();
     const menuWidth = 240;
-    const x = Math.min(event.clientX, window.innerWidth - menuWidth - 8);
+    const x = Math.min(event.clientX, this.rightLimit() - menuWidth - 8);
     const y = Math.min(event.clientY + 6, window.innerHeight - 60);
     const current = this.productMenu();
     this.productMenu.set(current?.productId === row.id ? null : { productId: row.id, x, y });
@@ -780,6 +840,8 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   /** Compras captura mientras se revisa el borrador: se avisa qué cambió, sin mover costos ni precios. */
   private pollCosts(): void {
+    // Una programada se vuelve vigente sola: se relee para que la pantalla lo diga.
+    if (this.isScheduled() && !document.hidden && !this.busy()) return this.refreshStats();
     if (document.hidden || !this.isDraft() || this.tab() === 'files' || this.busy() || this.sheetLoading()) return;
     if (this.savingLists() || this.editing() || this.productEdit() || this.savingIds().size) return;
     this.reloadRows();

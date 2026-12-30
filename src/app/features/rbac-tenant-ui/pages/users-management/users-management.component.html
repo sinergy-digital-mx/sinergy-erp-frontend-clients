@@ -2,7 +2,7 @@
   class="users-page list-page"
   [class.users-page--detail-open]="!!(selectedUserId$ | async)">
   <!-- Header estándar (UI_LIST_PAGE_STANDARD.md): regreso a Configuración, título con línea y acción. -->
-  <app-page-header class="users-page__header" title="Usuarios" subtitle="Accesos, roles y punto de venta de cada persona">
+  <app-page-header class="users-page__header" title="Usuarios">
     <button pageTabs type="button" class="set-back" aria-label="Volver a configuración" data-tip="Configuración" (click)="goBackToSettings()">
       <lucide-icon [img]="ArrowLeft" [size]="15"></lucide-icon>
     </button>

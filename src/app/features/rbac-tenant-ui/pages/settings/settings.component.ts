@@ -74,7 +74,7 @@ interface SettingsGroup {
   imports: [CommonModule, LucideAngularModule, PageHeaderComponent],
   template: `
     <div class="list-page st-page">
-      <app-page-header title="Configuración" subtitle="Usuarios, empresa, comunicación y sistema">
+      <app-page-header title="Configuración">
         <label pageActions class="st-search">
           <lucide-icon class="st-search__icon" [img]="Search" [size]="14"></lucide-icon>
           <input

@@ -1,5 +1,11 @@
 @use '../../styles/pu-dialog' as *;
 
+@media (min-width: 641px) {
+  .nv-dates {
+    grid-template-columns: 1.2fr 1fr 1.2fr;
+  }
+}
+
 .nv-durations {
   display: flex;
   flex-wrap: wrap;

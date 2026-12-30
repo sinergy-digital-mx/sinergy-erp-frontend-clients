@@ -1,5 +1,15 @@
 # UI — Actualización de precios
 
+## 2026-12-29 — Fecha y hora de entrada en vigor, hoja compacta y chat a un lado
+
+Motivo: los precios deben cambiar solos a cierta hora; con una lista la hoja se estiraba y la unidad quedaba lejos del precio.
+
+- **Programar.** Al crear el borrador se pone fecha y hora (opcional). «Publicar» pregunta **Ahora** o **Programar fecha y hora**. La hora es de Tijuana.
+- **Programada** (azul): se publica sola. Mientras tanto no se edita; «Quitar programación» la regresa a borrador y «Cambiar hora» la mueve. Si no se pudo publicar a su hora, lo dice.
+- La fecha del borrador por sí sola no publica nada: hay que confirmarla en «Publicar».
+- **Hoja compacta.** Cada lista mide hasta 8rem y el producto toma más ancho con pocas listas (`sheetWidth`). El precio nunca se corta.
+- **IA.** El chat ya no tapa la hoja y la lista se vuelve a leer al aplicar un cambio. «Ver borrador» abre otro borrador sin salir de la pantalla (antes no cambiaba).
+
 ## 2026-12-29 — Varios borradores, envío fijo y formato con IA
 
 Motivo: ver 1300 productos para trabajar una lista de 70 no servía, y enviar listas dependía de tener una versión.

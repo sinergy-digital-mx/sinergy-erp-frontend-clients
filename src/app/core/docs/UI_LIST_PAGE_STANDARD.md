@@ -1,5 +1,20 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-29 — Chat de IA con su propio lugar
+
+Motivo: el panel tapaba la tabla y no se veía el cambio.
+
+- Al abrirlo la página se recorre: columna a la derecha desde 1280px, franja abajo (44% de alto) en iPad y pantalla completa en celular.
+- El chat pone `--agent-dock` y `--agent-dock-h`, y `main-layout.scss` deja ese espacio. Las vistas no hacen nada; una ventana flotante propia debe usar como límite la orilla de su página, no `window.innerWidth`.
+- `(changed)` sale al confirmar una tarjeta, aunque falle a la mitad o el usuario haya cambiado de pantalla.
+
+## 2026-12-29 — Encabezado sin subtítulo
+
+Motivo: cansaba la vista y con pestañas se confundía.
+
+- `app-page-header` ya no acepta `subtitle`: solo título, tabs y acciones. Se quitó en todas las vistas, también en los encabezados hechos a mano.
+- En los reportes, el periodo sale al pasar el mouse sobre sus fechas.
+
 ## 2026-12-29 — Agente de IA por pantalla
 
 - `core/components/agent-chat`: botón para el encabezado y panel lateral de 440px (pantalla completa en celular) que no bloquea la página.
@@ -67,7 +82,7 @@ Estilos globales `core/styles/_list-page.scss` y componentes `core/components/li
 
 ```html
 <div class="list-page">
-  <app-page-header title="Leads" subtitle="Prospectos y seguimiento">
+  <app-page-header title="Leads">
     <nav pageTabs class="list-tabs">…</nav>                         <!-- solo si hay secciones -->
     <button pageActions class="lp-btn">Exportar</button>
     <button pageActions class="lp-btn lp-btn--primary">Crear lead</button>
@@ -98,7 +113,7 @@ Con `.list-page` el layout quita el padding de `.main-workspace` (no hace falta 
 
 | Pieza | Regla |
 |---|---|
-| Header | Blanco, 44px, línea inferior. Título 0.95rem/650. Subtítulo gris en la misma línea (se oculta en pantallas chicas). Acciones de 28px a la derecha. |
+| Header | Blanco, 44px, línea inferior. Título 0.95rem/650. Sin subtítulo ni texto descriptivo: solo título y tabs. Acciones de 28px a la derecha. |
 | Tabs | Dentro del header (`.list-tabs`), subrayado azul en la activa sobre la línea del header. |
 | Stats | `app-stat-strip`: etiqueta + conteo, **una** línea de monto y **una** nota. Sin iconos, barras ni porcentajes. Las celdas filtran; el detalle extra va en `hint` (tooltip). Solo si los datos ya existen: no agregar llamadas al API para esto. |
 | Filtros | Todo a 28px, sin etiquetas arriba (placeholder + `aria-label`). Búsqueda 220px, selects 160–190px. |

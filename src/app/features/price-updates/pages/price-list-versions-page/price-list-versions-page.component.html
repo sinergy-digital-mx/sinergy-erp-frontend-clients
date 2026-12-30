@@ -1,5 +1,5 @@
 <div class="list-page plv-page">
-  <app-page-header title="Listas de precio" subtitle="Versiones semanales para tus clientes">
+  <app-page-header title="Listas de precio">
     <app-price-update-tabs pageTabs [active]="tab()" />
     @if (canEdit) {
       <button pageActions type="button" class="lp-btn lp-btn--primary" [disabled]="loading()" (click)="showNew.set(true)">

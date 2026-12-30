@@ -33,6 +33,20 @@
   background: #f3f4f6;
 }
 
+// Chat de IA abierto: la página se recorre para dejarle su franja abajo (iPad) o su columna a la derecha.
+// En celular va a pantalla completa.
+@media (min-width: 768px) and (max-width: 1279px) {
+  .layout-main {
+    padding-bottom: var(--agent-dock-h, 0px);
+  }
+}
+
+@media (min-width: 1280px) {
+  .layout-main {
+    padding-right: var(--agent-dock, 0px);
+  }
+}
+
 @media (min-width: 1024px) {
   .layout-shell {
     flex-direction: row;

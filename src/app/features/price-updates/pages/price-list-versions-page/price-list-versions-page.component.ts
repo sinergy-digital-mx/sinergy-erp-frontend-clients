@@ -18,7 +18,7 @@ import {
   VersionSummary,
 } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
-import { shortDate, validityText } from '../../utils/price-update-calc';
+import { shortDate, stampText, validityText } from '../../utils/price-update-calc';
 import { VERSION_STATUS } from '../../utils/version-status';
 
 type StatusFilter = VersionDisplayStatus | null;
@@ -50,7 +50,7 @@ export class PriceListVersionsPageComponent implements OnInit {
     const filter = this.filter();
     if (!filter) return this.versions();
     return this.versions().filter((row) =>
-      filter === 'active' ? row.status === 'published' : row.display_status === filter,
+      filter === 'active' ? row.status === 'published' : filter === 'draft' ? row.status === 'draft' : row.display_status === filter,
     );
   });
 
@@ -58,6 +58,7 @@ export class PriceListVersionsPageComponent implements OnInit {
     const published = this.published();
     const drafts = this.drafts();
     const expired = published.filter((row) => row.display_status === 'expired').length;
+    const scheduled = drafts.filter((row) => row.scheduled_for).length;
     const history = this.versions().length - published.length - drafts.length;
     return [
       { key: null, label: 'Versiones', count: this.versions().length, meta: plural(this.priceLists().length, 'lista activa', 'listas activas') },
@@ -76,7 +77,11 @@ export class PriceListVersionsPageComponent implements OnInit {
         key: 'draft',
         label: 'Borradores',
         count: drafts.length,
-        meta: drafts.length ? `${plural(countLists(drafts), 'lista', 'listas')} en edición` : 'Sin borradores abiertos',
+        meta: scheduled
+          ? plural(scheduled, 'programado', 'programados')
+          : drafts.length
+            ? `${plural(countLists(drafts), 'lista', 'listas')} en edición`
+            : 'Sin borradores abiertos',
       },
       { key: 'superseded', label: 'Historial', count: history, meta: 'Versiones reemplazadas' },
     ];
@@ -118,7 +123,7 @@ export class PriceListVersionsPageComponent implements OnInit {
   }
 
   validity(row: VersionSummary): string {
-    return validityText(row.valid_from, row.valid_to);
+    return validityText(row.valid_from, row.valid_to, row.valid_from_time);
   }
 
   /** Las primeras listas por su clave: "L2, L7 y 3 más". */
@@ -137,6 +142,10 @@ export class PriceListVersionsPageComponent implements OnInit {
   }
 
   dateLine(row: VersionSummary): string {
+    if (row.scheduled_for) {
+      const by = row.scheduled_by_name ? ` · ${row.scheduled_by_name}` : '';
+      return row.schedule_late ? 'Atrasada: no se ha podido publicar' : `Se publica ${stampText(row.scheduled_for)}${by}`;
+    }
     if (row.status === 'draft') {
       return `Creada ${shortDate(row.created_at)}${row.created_by_name ? ` · ${row.created_by_name}` : ''}`;
     }

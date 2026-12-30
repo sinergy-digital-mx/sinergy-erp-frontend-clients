@@ -212,9 +212,22 @@ export function costFromSource(cost: number, operation: 'divide' | 'multiply' | 
   return operation === 'multiply' ? round4(cost * value) : round4(cost);
 }
 
-export function validityText(from: string | null, to: string | null): string {
-  if (from && to) return `${shortDate(from)} – ${shortDate(to)}`;
-  if (from) return `Desde ${shortDate(from)}`;
+/** "6:00 am" de una hora HH:mm. */
+export function timeText(time: string): string {
+  const [hour, minute] = time.split(':');
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'am' : 'pm'}`;
+}
+
+/** "Dec 30 26, 6:00 am" de `AAAA-MM-DDTHH:mm`. */
+export function stampText(stamp: string): string {
+  const [date, time] = stamp.split('T');
+  return time ? `${shortDate(date)}, ${timeText(time)}` : shortDate(date);
+}
+
+export function validityText(from: string | null, to: string | null, time: string | null = null): string {
+  const start = from && stampText(time ? `${from}T${time}` : from);
+  if (start && to) return `${start} – ${shortDate(to)}`;
+  if (start) return `Desde ${start}`;
   return 'Sin vigencia';
 }
 

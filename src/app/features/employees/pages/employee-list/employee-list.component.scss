@@ -89,17 +89,6 @@
   }
 }
 
-.list-head__hint {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  color: #94a3b8;
-}
-
 .list-tabs {
   display: flex;
   align-items: stretch;
@@ -185,7 +174,6 @@
   gap: 0.65rem;
   flex-shrink: 0;
 }
-
 
 .emp-search {
   position: relative;
@@ -800,9 +788,6 @@
 }
 
 @media (max-width: 900px) {
-  .list-head__hint {
-    display: none;
-  }
 }
 
 @media (max-width: 720px) {

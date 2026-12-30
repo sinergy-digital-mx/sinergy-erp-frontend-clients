@@ -3,7 +3,6 @@
     <div>
       <a routerLink="/settings" class="back">Configuración</a>
       <h1>Órdenes de venta</h1>
-      <p>Define qué campos ve el alta, cuáles son obligatorios y con qué valor nacen.</p>
     </div>
     <button type="button" class="save" (click)="save()" [disabled]="loading || saving || !canEdit">
       {{ saving ? 'Guardando…' : 'Guardar' }}

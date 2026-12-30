@@ -14,7 +14,7 @@ export class PriceListGuideComponent {
       n: 1,
       icon: 'fi-rr-add-document',
       title: 'Crea un borrador con sus listas',
-      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la vigencia y eliges las listas que vas a trabajar. Salen solo los productos con precio en esas listas: si una tiene 200 y otra 100, y comparten 70, verás 230.',
+      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la fecha y hora en que entra en vigor, y eliges las listas que vas a trabajar. Salen solo los productos con precio en esas listas: si una tiene 200 y otra 100, y comparten 70, verás 230.',
       tip: 'Puedes tener varios borradores, cada uno con sus listas.',
     },
     {
@@ -41,9 +41,9 @@ export class PriceListGuideComponent {
     {
       n: 5,
       icon: 'fi-rr-rocket-lunch',
-      title: 'Publica',
-      text: 'Al publicar confirmas la vigencia. Los precios cambiados pasan a las listas que usan órdenes de venta y cotizaciones. Las listas que no están en el borrador no se mueven.',
-      tip: 'Publicar no se puede deshacer, pero puedes crear otra versión cuando quieras.',
+      title: 'Publica ahora o prográmalo',
+      text: 'Puedes publicar en ese momento o elegir fecha y hora: el sistema cambia los precios solo, a la hora que pusiste. Los precios cambiados pasan a las listas que usan órdenes de venta y cotizaciones. Las listas que no están en el borrador no se mueven.',
+      tip: 'Mientras está programado no se edita; quítale la programación para cambiarlo. Publicar no se puede deshacer, pero puedes crear otra versión.',
     },
     {
       n: 6,
@@ -63,6 +63,7 @@ export class PriceListGuideComponent {
 
   readonly statuses = [
     { tone: 'warn', label: 'Borrador', text: 'Se está preparando. Nada cambia en ventas.' },
+    { tone: 'info', label: 'Programada', text: 'Se publica sola a su fecha y hora de Tijuana. Mientras tanto siguen los precios de hoy.' },
     { tone: 'good', label: 'Vigente', text: 'Sus precios son los que se usan hoy en sus listas.' },
     { tone: 'bad', label: 'Vigencia vencida', text: 'Sigue en uso, pero ya pasó su fecha. Es el aviso para crear la siguiente.' },
     { tone: 'neutral', label: 'Reemplazada', text: 'Historial con sus costos y precios. Se puede consultar y descargar.' },

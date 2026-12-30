@@ -1,5 +1,5 @@
 <div class="list-page sr-page" [class.sr-page--commissions]="isCommissions()">
-  <app-page-header title="Reporte de ventas" [subtitle]="subtitle()">
+  <app-page-header title="Reporte de ventas">
     <span pageActions class="sr-status" aria-live="polite">
       @if (loading()) {
         <lucide-icon [img]="icons.Loader2" [size]="13" class="sr-spin"></lucide-icon>
@@ -46,7 +46,7 @@
     <span class="sr-toolbar__divider" aria-hidden="true"></span>
 
     <div class="sr-toolbar__group">
-      <div class="sr-seg" role="group" aria-label="Periodo del reporte">
+      <div class="sr-seg" role="group" aria-label="Periodo del reporte" [attr.title]="periodLabel()">
         @for (opt of periodOptions; track opt.value) {
           <button
             type="button"

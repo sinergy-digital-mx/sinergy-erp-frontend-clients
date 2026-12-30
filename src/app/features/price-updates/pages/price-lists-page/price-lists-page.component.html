@@ -1,5 +1,5 @@
 <div class="list-page pls-page">
-  <app-page-header title="Envío de listas" subtitle="Siempre con los precios en uso">
+  <app-page-header title="Envío de listas">
     <app-price-update-tabs pageTabs active="lists" />
   </app-page-header>
 
@@ -57,7 +57,7 @@
             @if (list.missing_email) { <span>{{ list.missing_email }} sin correo</span> }
             @if (formatText(list); as text) { <span class="pls-format">{{ text }}</span> }
             @if (list.draft; as draft) {
-              <a [routerLink]="['/price-updates', draft.id]" title="El borrador no se envía hasta publicarlo">En borrador: {{ draft.name }}</a>
+              <a [routerLink]="['/price-updates', draft.id]" title="El borrador no se envía hasta publicarlo">{{ draft.scheduled_for ? 'Programada ' + stampText(draft.scheduled_for) : 'En borrador' }}: {{ draft.name }}</a>
             }
           </p>
 

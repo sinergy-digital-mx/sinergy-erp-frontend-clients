@@ -1,6 +1,6 @@
 <!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page sf-page">
-  <app-page-header title="Existencia" [subtitle]="periodLabel()">
+  <app-page-header title="Existencia">
     <!-- Volver: se proyecta con los tabs y se coloca antes del título (order: -1). -->
     <a
       pageTabs
@@ -44,7 +44,7 @@
     <div class="list-filters" role="search" aria-label="Filtros de existencia">
       <div class="list-filters__fields">
         <!-- Periodo: control segmentado de 28px -->
-        <div class="sf-seg" role="group" aria-label="Periodo del reporte">
+        <div class="sf-seg" role="group" aria-label="Periodo del reporte" [attr.title]="periodLabel()">
           @for (opt of periodOptions; track opt.value) {
             <button
               type="button"

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 /**
  * Header estándar de una vista (barra blanca con línea inferior).
  *
- * <app-page-header title="Leads" subtitle="Prospectos y seguimiento">
+ * <app-page-header title="Leads">
  *   <nav pageTabs class="list-tabs">…</nav>          ← opcional
  *   <button pageActions class="lp-btn">Exportar</button>
  *   <button pageActions class="lp-btn lp-btn--primary">Crear</button>
@@ -19,9 +19,6 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
     <header class="list-head">
       <div class="list-head__lead">
         <h2>{{ title }}</h2>
-        @if (subtitle) {
-          <span class="list-head__sub">{{ subtitle }}</span>
-        }
         <ng-content select="[pageTabs]"></ng-content>
       </div>
       <div class="list-head__actions">
@@ -33,5 +30,4 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 })
 export class PageHeaderComponent {
   @Input({ required: true }) title = '';
-  @Input() subtitle: string | null = null;
 }

@@ -1,5 +1,5 @@
 <div class="list-page sr-page">
-  <app-page-header title="Reporte de ventas clientes" [subtitle]="subtitle()">
+  <app-page-header title="Reporte de ventas clientes">
     <span pageActions class="sr-status" aria-live="polite">
       @if (loading()) {
         <lucide-icon [img]="icons.Loader2" [size]="13" class="sr-spin"></lucide-icon>
@@ -25,7 +25,7 @@
   <!-- Barra de filtros: periodo y combos (28px; 34px en táctil) -->
   <div class="sr-toolbar" role="search" aria-label="Filtros del reporte">
     <div class="sr-toolbar__group">
-      <div class="sr-seg" role="group" aria-label="Periodo del reporte">
+      <div class="sr-seg" role="group" aria-label="Periodo del reporte" [attr.title]="periodLabel()">
         @for (opt of periodOptions; track opt.value) {
           <button
             type="button"

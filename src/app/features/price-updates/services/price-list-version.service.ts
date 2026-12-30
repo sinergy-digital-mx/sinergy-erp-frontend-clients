@@ -26,6 +26,7 @@ export class PriceListVersionService {
   create(body: {
     name?: string;
     valid_from?: string;
+    valid_from_time?: string | null;
     valid_to?: string;
     editable_list_ids: string[];
     notes?: string;
@@ -42,6 +43,7 @@ export class PriceListVersionService {
     body: {
       name?: string;
       valid_from?: string | null;
+      valid_from_time?: string | null;
       valid_to?: string | null;
       notes?: string | null;
     },
@@ -121,8 +123,17 @@ export class PriceListVersionService {
     return this.http.get<ProductHistory>(`${this.api}/${id}/products/${productId}/history`);
   }
 
-  publish(id: string, body: { valid_from: string; valid_to: string | null }): Observable<VersionDetail> {
+  /** Publica ya o, con fecha y hora futuras, deja el borrador programado. */
+  publish(
+    id: string,
+    body: { valid_from: string; valid_from_time: string | null; valid_to: string | null },
+  ): Observable<VersionDetail> {
     return this.http.post<VersionDetail>(`${this.api}/${id}/publish`, body);
+  }
+
+  /** Vuelve a ser un borrador que se puede cambiar. */
+  unschedule(id: string): Observable<VersionDetail> {
+    return this.http.delete<VersionDetail>(`${this.api}/${id}/schedule`);
   }
 
   export(id: string, listId: string, format: 'pdf' | 'xlsx'): Observable<HttpResponse<Blob>> {

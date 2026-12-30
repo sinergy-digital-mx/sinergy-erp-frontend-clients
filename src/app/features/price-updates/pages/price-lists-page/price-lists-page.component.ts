@@ -11,7 +11,7 @@ import { SendLogComponent } from '../../components/send-log/send-log.component';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
 import { FileFormat, PriceListCard, SendLog } from '../../models/price-list-file.model';
 import { PriceListFileService } from '../../services/price-list-file.service';
-import { shortDate, validityText } from '../../utils/price-update-calc';
+import { shortDate, stampText, validityText } from '../../utils/price-update-calc';
 import { saveBlob } from '../../utils/version-status';
 
 type CardFilter = 'pending' | 'format' | 'draft';
@@ -126,6 +126,8 @@ export class PriceListsPageComponent {
       },
     });
   }
+
+  readonly stampText = stampText;
 
   short(value: string | null): string {
     return shortDate(value);

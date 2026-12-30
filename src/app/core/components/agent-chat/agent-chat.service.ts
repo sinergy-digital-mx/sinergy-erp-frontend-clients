@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { chatMarkdownToHtml } from '../../utils/chat-markdown.util';
@@ -71,7 +71,7 @@ export class AgentConversation {
     this.sending.set(false);
   }
 
-  /** true = se guardó y la pantalla debe actualizarse. */
+  /** true = se intentó guardar: la pantalla se actualiza aunque falle, porque pudo guardarse una parte. */
   async confirm(config: AgentChatConfig, messageId: number, index: number): Promise<boolean> {
     const state = this.messages().find((message) => message.id === messageId)?.cards[index];
     if (!state || state.status !== 'open') return false;
@@ -88,7 +88,7 @@ export class AgentConversation {
       return true;
     } catch (error) {
       this.patch(messageId, index, { status: 'open', error: resolveHttpErrorMessage(error, 'No se pudo guardar') });
-      return false;
+      return true;
     }
   }
 
@@ -119,6 +119,8 @@ export class AgentChatService {
   private readonly conversations = new Map<string, AgentConversation>();
   /** El panel sigue abierto al pasar de una pantalla a otra del mismo agente. */
   readonly openPath = signal<string | null>(null);
+  /** Ruta del agente que acaba de guardar. La escucha la pantalla abierta, aunque sea otra que la que confirmó. */
+  readonly saved = new Subject<string>();
 
   conversation(key: string): AgentConversation {
     const user = this.auth.user_info;

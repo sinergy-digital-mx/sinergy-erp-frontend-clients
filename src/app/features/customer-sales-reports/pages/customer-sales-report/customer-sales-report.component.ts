@@ -85,14 +85,7 @@ export class CustomerSalesReportComponent implements OnInit {
     () => this.datePreset() === 'range' && (!this.customDateFrom() || !this.customDateTo())
   );
 
-  readonly subtitle = computed(() => {
-    const viewLabel = this.viewLabel();
-    const periodLabel = this.filtersApplied()?.period_label?.trim();
-    if (viewLabel && periodLabel) {
-      return `${viewLabel} · ${periodLabel}`;
-    }
-    return viewLabel || periodLabel || 'Reporte de ventas clientes';
-  });
+  readonly periodLabel = computed(() => this.filtersApplied()?.period_label?.trim() || null);
 
   /** Cuatro cards, una pregunta cada una: cuántos clientes, cuántas órdenes, cuánto y ticket. */
   readonly stats = computed<StatStripItem[]>(() => {

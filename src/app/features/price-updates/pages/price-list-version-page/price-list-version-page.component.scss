@@ -28,6 +28,10 @@ $head-1: 1.6rem;
     background: linear-gradient(90deg, #fffbeb 0%, #ffffff 55%);
   }
 
+  &[data-status='scheduled'] {
+    background: linear-gradient(90deg, #eff6ff 0%, #ffffff 55%);
+  }
+
   &[data-status='expired'] {
     background: linear-gradient(90deg, #fff1f2 0%, #ffffff 55%);
   }
@@ -365,7 +369,7 @@ thead .product-head {
 }
 
 .col-product {
-  width: 12.5rem;
+  width: var(--pv-product, 12.5rem);
 }
 
 .col-cost {
@@ -382,9 +386,9 @@ thead .product-head {
 
 .product-head,
 .product {
-  width: 12.5rem;
-  min-width: 12.5rem;
-  max-width: 12.5rem;
+  width: var(--pv-product, 12.5rem);
+  min-width: var(--pv-product, 12.5rem);
+  max-width: var(--pv-product, 12.5rem);
 }
 
 .product {
@@ -831,17 +835,19 @@ tbody tr:hover td.price:not(.is-locked) {
 }
 
 .um {
-  flex-shrink: 0;
-  max-width: 2.6rem;
+  min-width: 0;
+  max-width: 3.6rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.58rem;
+  font-size: 0.64rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .amount {
+  /* El precio nunca se corta; si falta lugar, se acorta la unidad. */
+  flex: none;
   overflow: hidden;
   white-space: nowrap;
   text-align: right;

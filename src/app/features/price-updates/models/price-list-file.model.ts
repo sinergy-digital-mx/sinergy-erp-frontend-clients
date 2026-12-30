@@ -20,7 +20,7 @@ export interface PriceListCard extends PriceListOption {
   /** Versión de la que salen los precios en uso; null = de ninguna. */
   version: (VersionRef & { number: number; valid_from: string | null; valid_to: string | null; expired: boolean }) | null;
   /** Borrador que está cambiando esta lista. */
-  draft: VersionRef | null;
+  draft: (VersionRef & { scheduled_for: string | null }) | null;
   last_sent_at: string | null;
   /** Clientes que ya recibieron los precios en uso. */
   sent_count: number;

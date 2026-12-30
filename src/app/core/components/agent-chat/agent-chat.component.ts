@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { SUBMODULES } from '../../config/submodules';
 import { AuthService } from '../../services/auth.service';
@@ -38,7 +39,8 @@ interface SpeechRecognitionLike {
  *
  * <app-agent-chat pageActions [config]="agent()" (changed)="reload()" />
  *
- * El panel no bloquea la página: se ve el cambio al confirmar una tarjeta. No sale si la empresa no tiene
+ * El panel ocupa su propio lugar y no tapa nada: el layout le deja una columna a la derecha (`--agent-dock`, desde
+ * 1280px) o una franja abajo (`--agent-dock-h`, en iPad), y la página se recorre. En celular ocupa toda la pantalla. Al confirmar una tarjeta sale `changed`. No sale si la empresa no tiene
  * prendido el submódulo «Asistente IA».
  */
 @Component({
@@ -52,6 +54,7 @@ export class AgentChatComponent implements OnDestroy {
   private readonly service = inject(AgentChatService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly config = input.required<AgentChatConfig>();
   /** Se guardó un cambio: la pantalla debe volver a cargar. */
@@ -73,12 +76,31 @@ export class AgentChatComponent implements OnDestroy {
   private recognition: SpeechRecognitionLike | null = null;
 
   constructor() {
+    this.service.saved.pipe(takeUntilDestroyed()).subscribe((path) => {
+      if (path === this.config().path) this.changed.emit();
+    });
+    // Le aparta su lugar en el layout mientras está abierto.
+    effect((onCleanup) => {
+      if (!this.enabled || !this.open()) return;
+      const { style } = document.documentElement;
+      const page = this.host.nativeElement.closest('.layout-main');
+      style.setProperty('--agent-dock', 'clamp(320px, 27vw, 420px)');
+      style.setProperty('--agent-dock-h', '44vh');
+      // La franja de abajo empieza después del menú lateral.
+      style.setProperty('--agent-dock-left', `${page?.getBoundingClientRect().left ?? 0}px`);
+      notifyResize();
+      onCleanup(() => {
+        for (const name of ['--agent-dock', '--agent-dock-h', '--agent-dock-left']) style.removeProperty(name);
+        notifyResize();
+      });
+    });
     // Baja al último mensaje al llegar uno nuevo y al abrir.
     effect(() => {
+      const empty = this.chat().empty();
       this.chat().messages().length;
       this.chat().sending();
       const element = this.scroller()?.nativeElement;
-      if (element) untracked(() => setTimeout(() => element.scrollTo({ top: element.scrollHeight })));
+      if (element && !empty) untracked(() => setTimeout(() => element.scrollTo({ top: element.scrollHeight })));
     });
     // La caja crece con lo escrito, hasta el tope del estilo.
     effect(() => {
@@ -144,7 +166,8 @@ export class AgentChatComponent implements OnDestroy {
   }
 
   async confirm(messageId: number, index: number): Promise<void> {
-    if (await this.chat().confirm(this.config(), messageId, index)) this.changed.emit();
+    const config = this.config();
+    if (await this.chat().confirm(config, messageId, index)) this.service.saved.next(config.path);
   }
 
   go(link: AgentLink): void {
@@ -212,6 +235,11 @@ export class AgentChatComponent implements OnDestroy {
     if (this.files().length + valid.length > MAX_FILES) this.toast.error(`Máximo ${MAX_FILES} archivos por mensaje`);
     this.files.update((current) => [...current, ...valid].slice(0, MAX_FILES));
   }
+}
+
+/** Tablas y ventanas que miden la pantalla se acomodan al ancho nuevo. */
+function notifyResize(): void {
+  requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
 function speechConstructor(): (new () => SpeechRecognitionLike) | undefined {

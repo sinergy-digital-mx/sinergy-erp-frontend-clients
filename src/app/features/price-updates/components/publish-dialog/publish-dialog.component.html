@@ -3,7 +3,6 @@
     <header class="pu-dialog__head">
       <div>
         <h3 id="pd-title">Publicar {{ detail.version.name }}</h3>
-        <p>Los precios cambiados pasan a ventas y cotizaciones desde ahora.</p>
       </div>
       <button type="button" class="pu-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
     </header>
@@ -51,16 +50,34 @@
         </div>
       }
 
-      <div class="pu-row">
+      <div class="pd-mode" role="group" aria-label="Cuándo entran los precios">
+        <button type="button" [class.is-on]="mode() === 'now'" [attr.aria-pressed]="mode() === 'now'" (click)="setMode('now')">
+          <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Ahora
+        </button>
+        <button type="button" [class.is-on]="mode() === 'later'" [attr.aria-pressed]="mode() === 'later'" (click)="setMode('later')">
+          <i class="fi fi-rr-calendar-clock" aria-hidden="true"></i> Programar fecha y hora
+        </button>
+      </div>
+
+      <div class="pu-row" [class.pd-row-3]="mode() === 'later'">
+        @if (mode() === 'later') {
+          <label class="pu-field">
+            <span>Entra en vigor</span>
+            <input type="date" [value]="validFrom()" [min]="today" (change)="setFrom($any($event.target).value)">
+          </label>
+          <label class="pu-field">
+            <span>Hora</span>
+            <input type="time" [value]="time()" (change)="time.set($any($event.target).value)">
+          </label>
+        }
         <label class="pu-field">
-          <span>Vigente desde</span>
-          <input type="date" [value]="validFrom()" (change)="validFrom.set($any($event.target).value)">
-        </label>
-        <label class="pu-field">
-          <span>Hasta</span>
-          <input type="date" [value]="validTo()" [min]="validFrom()" (change)="validTo.set($any($event.target).value)">
+          <span>Vigente hasta</span>
+          <input type="date" [value]="validTo()" [min]="start()" (change)="validTo.set($any($event.target).value)">
         </label>
       </div>
+      @if (past()) {
+        <div class="pu-note pu-note--bad"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> Esa fecha y hora ya pasaron.</div>
+      }
       @if (rangeInvalid()) {
         <div class="pu-note pu-note--bad"><i class="fi fi-rr-exclamation" aria-hidden="true"></i> La fecha final es anterior al inicio.</div>
       }
@@ -68,16 +85,21 @@
       <div class="pu-note">
         <i class="fi fi-rr-info" aria-hidden="true"></i>
         <span>
-          Las demás listas siguen igual. Publicar no se puede deshacer; si algo sale mal, crea otra versión.
+          @if (mode() === 'later' && validFrom()) {
+            Ventas y cotizaciones cambian solas el <b>{{ startText() }}</b> (hora de Tijuana); hasta entonces siguen los precios de hoy.
+            Mientras esté programada no se edita, pero puedes quitarle la programación.
+          } @else {
+            Ventas y cotizaciones usan estos precios desde ahora. Las demás listas siguen igual. No se puede deshacer; si algo sale mal, crea otra versión.
+          }
         </span>
       </div>
     </div>
 
     <footer class="pu-dialog__foot">
       <button type="button" class="pu-btn" (click)="closed.emit()">Cancelar</button>
-      <button type="button" class="pu-btn pu-btn--good" [disabled]="saving() || !validFrom() || rangeInvalid()" (click)="submit()">
-        <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i>
-        {{ saving() ? 'Publicando…' : 'Publicar versión' }}
+      <button type="button" class="pu-btn pu-btn--good" [disabled]="saving() || invalid()" (click)="submit()">
+        <i class="fi" [class.fi-rr-rocket-lunch]="mode() === 'now'" [class.fi-rr-calendar-clock]="mode() === 'later'" aria-hidden="true"></i>
+        @if (mode() === 'now') { {{ saving() ? 'Publicando…' : 'Publicar ahora' }} } @else { {{ saving() ? 'Programando…' : 'Programar' }} }
       </button>
     </footer>
   </div>
