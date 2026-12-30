@@ -5,10 +5,13 @@ import { environment } from '../../../../environments/environment';
 import {
   AccountMovements,
   BalanceSheet,
+  BankEntryOption,
+  BankMonth,
   ClosingSummary,
   EntriesPage,
   EntriesQuery,
   EntriesRequestType,
+  EntryFile,
   EntryInput,
   ExpenseChoice,
   ExpensePreview,
@@ -17,17 +20,23 @@ import {
   IncomeStatement,
   LedgerAccount,
   LedgerAccountInput,
+  LedgerBank,
   LedgerEntryDetail,
   LedgerFiscal,
   LedgerSettings,
   LedgerSettingsResponse,
+  Payables,
   PendingSummary,
   ReceivedPage,
+  RefundRow,
   ReportQuery,
   RuleKey,
   SatConnection,
   SatConnectionInput,
   SatFileKind,
+  SatSummary,
+  StatementImport,
+  SupportUpload,
   TaxProfile,
   TrialBalance,
   VatSummary,
@@ -247,6 +256,100 @@ export class GeneralLedgerService {
     return this.download(`received/${uuid}/xml`, scope(fiscalId));
   }
 
+  satSummary(fiscalId: string, period: string): Observable<SatSummary> {
+    return this.http.get<SatSummary>(`${this.api}/received/summary`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  banks(fiscalId: string): Observable<LedgerBank[]> {
+    return this.http.get<LedgerBank[]>(`${this.api}/banks`, { params: scope(fiscalId) });
+  }
+
+  setBankAccount(fiscalId: string, bankId: string, accountId: string | null): Observable<void> {
+    return this.http.put<void>(`${this.api}/banks/${bankId}/ledger-account`, { account_id: accountId, ...scope(fiscalId) });
+  }
+
+  bankMovements(fiscalId: string, bankId: string, period: string): Observable<BankMonth> {
+    return this.http.get<BankMonth>(`${this.api}/banks/${bankId}/movements`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  bankExcel(fiscalId: string, bankId: string, period: string): Observable<void> {
+    return this.download(`banks/${bankId}/movements/export/excel`, { period, ...scope(fiscalId) });
+  }
+
+  uploadStatement(fiscalId: string, bankId: string, file: File): Observable<StatementImport> {
+    const form = new FormData();
+    form.append('fiscal_configuration_id', fiscalId);
+    form.append('file', file, file.name);
+    return this.http.post<StatementImport>(`${this.api}/banks/${bankId}/statement`, form).pipe(map(failIfNeeded));
+  }
+
+  removeStatement(fiscalId: string, importId: string): Observable<{ removed: number }> {
+    return this.http.delete<{ removed: number }>(`${this.api}/banks/imports/${importId}`, { params: scope(fiscalId) });
+  }
+
+  bankOptions(fiscalId: string, movementId: string, search: string): Observable<BankEntryOption[]> {
+    return this.http.get<BankEntryOption[]>(`${this.api}/bank-movements/${movementId}/options`, {
+      params: { ...(search ? { search } : {}), ...scope(fiscalId) },
+    });
+  }
+
+  linkMovement(fiscalId: string, movementId: string, entryId: string | null): Observable<void> {
+    return this.http.put<void>(`${this.api}/bank-movements/${movementId}/entry`, { entry_id: entryId, ...scope(fiscalId) });
+  }
+
+  createBankEntries(fiscalId: string, ids: string[], accountId: string, concept: string): Observable<{ entries: number }> {
+    return this.http.post<{ entries: number }>(`${this.api}/bank-movements/entries`, {
+      ids,
+      account_id: accountId,
+      ...(concept ? { concept } : {}),
+      ...scope(fiscalId),
+    });
+  }
+
+  payables(fiscalId: string): Observable<Payables> {
+    return this.http.get<Payables>(`${this.api}/payables`, { params: scope(fiscalId) });
+  }
+
+  payablesExcel(fiscalId: string, vendor?: string): Observable<void> {
+    return this.download('payables/export/excel', { ...(vendor ? { vendor } : {}), ...scope(fiscalId) });
+  }
+
+  vatRefund(fiscalId: string, period: string): Observable<RefundRow[]> {
+    return this.http.get<RefundRow[]>(`${this.api}/vat-refund`, { params: { period, ...scope(fiscalId) } });
+  }
+
+  uploadSupport(fiscalId: string, period: string, files: File[]): Observable<SupportUpload[]> {
+    const form = expenseForm(fiscalId, files);
+    form.append('period', period);
+    return this.http
+      .post<{ results: SupportUpload[] }>(`${this.api}/vat-refund/files`, form)
+      .pipe(map((response) => failIfNeeded(response).results));
+  }
+
+  vatRefundZip(fiscalId: string, period: string, ids: string[]): Observable<void> {
+    return this.http
+      .post(`${this.api}/vat-refund/zip`, { period, ids, ...scope(fiscalId) }, { responseType: 'blob', observe: 'response' })
+      .pipe(map((response) => saveFile(response)));
+  }
+
+  entryFiles(entryId: string): Observable<EntryFile[]> {
+    return this.http.get<EntryFile[]>(`${this.api}/entries/${entryId}/files`);
+  }
+
+  addEntryFiles(entryId: string, files: File[]): Observable<EntryFile[]> {
+    const form = new FormData();
+    files.forEach((file) => form.append('files', file, file.name));
+    return this.http.post<EntryFile[]>(`${this.api}/entries/${entryId}/files`, form);
+  }
+
+  entryFile(id: string): Observable<void> {
+    return this.download(`entry-files/${id}`, {});
+  }
+
+  removeEntryFile(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.api}/entry-files/${id}`);
+  }
+
   private download(path: string, params: Params): Observable<void> {
     return this.http
       .get(`${this.api}/${path}`, { params, responseType: 'blob', observe: 'response' })
@@ -255,6 +358,13 @@ export class GeneralLedgerService {
 }
 
 const scope = (fiscalId: string) => ({ fiscal_configuration_id: fiscalId });
+
+/** Un trabajo largo responde 200 aunque falle a la mitad: el error viene en el cuerpo. */
+function failIfNeeded<T>(body: T): T {
+  const result = body as { failed?: boolean; message?: string };
+  if (result?.failed) throw { status: 400, error: { message: result.message } };
+  return body;
+}
 
 function expenseForm(fiscalId: string, files: File[]): FormData {
   const form = new FormData();
@@ -268,7 +378,7 @@ function saveFile(response: HttpResponse<Blob>): void {
   const url = URL.createObjectURL(response.body as Blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = name ?? 'contabilidad.xlsx';
+  link.download = name ? decodeURIComponent(name) : 'contabilidad.xlsx';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

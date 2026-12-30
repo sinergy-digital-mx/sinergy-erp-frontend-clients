@@ -3,6 +3,8 @@ import type {
   EntryStatus,
   EntryType,
   Grouping,
+  BankMovementState,
+  PayableBucket,
   ReceivedState,
   FilingKind,
   RuleKey,
@@ -171,3 +173,21 @@ export const CONCEPT_GROUPS: Array<{ title: string; concepts: Array<[string, str
     ],
   },
 ];
+
+export const BANK_STATES: Record<BankMovementState, { label: string; tone: string }> = {
+  matched: { label: 'Con póliza', tone: 'good' },
+  registered: { label: 'Falta su póliza', tone: 'warn' },
+  missing: { label: 'No está en el sistema', tone: 'bad' },
+};
+
+export const PAYABLE_BUCKETS: Array<{ key: PayableBucket; label: string; late: boolean }> = [
+  { key: 'late_7', label: '1 a 7 días', late: true },
+  { key: 'late_14', label: '8 a 14 días', late: true },
+  { key: 'late_21', label: '15 a 21 días', late: true },
+  { key: 'late_more', label: 'Más de 21', late: true },
+  { key: 'soon', label: 'En 10 días', late: false },
+  { key: 'later', label: 'Después', late: false },
+];
+
+/** Cómo se paga la factura, como lo marca el SAT. */
+export const PAYMENT_METHODS: Record<string, string> = { PUE: 'De contado', PPD: 'A crédito' };

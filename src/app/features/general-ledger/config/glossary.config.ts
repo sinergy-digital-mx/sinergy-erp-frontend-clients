@@ -155,6 +155,30 @@ const TERMS: Record<string, string> = {
   'Estado de la factura': 'Por registrar: falta su póliza. De Compras: se captura en ese módulo. Con póliza: ya está en la contabilidad.',
   Otras: 'Comprobantes de pago, notas de crédito y facturas que se descartaron.',
 
+  // Bancos
+  'Falta su póliza': 'El cobro o el pago ya está capturado en el sistema, pero todavía no llega a la contabilidad.',
+  'No está en el sistema': 'El banco lo tiene y el sistema no. Suele ser una comisión, un impuesto o un pago sin capturar.',
+  'No aparece en el banco': 'Pólizas que mueven esta cuenta y que no salen en el estado de cuenta. Puede ser un pago que aún no se cobra.',
+  'Saldo del banco': 'El último saldo que trae el archivo que subiste.',
+  'Saldo en contabilidad': 'Lo que hay en la cuenta de banco según las pólizas, contando los borradores.',
+  Depósitos: 'Dinero que entró a la cuenta de banco.',
+  Retiros: 'Dinero que salió de la cuenta de banco.',
+
+  // Por pagar
+  'Por pagar': 'Todo lo que se debe a proveedores: compras recibidas y gastos facturados sin pagar.',
+  Vencido: 'Lo que ya pasó su fecha de pago.',
+  'Vence en 10 días': 'Lo que hay que pagar en los próximos 10 días.',
+  'De contado sin pagar': 'Facturas que el proveedor marcó como pagadas de contado. Se pagan el mismo mes; si no, pide que la cambie a crédito.',
+  'Contabilidad dice': 'Lo que se le debe a ese proveedor según las pólizas. Si no coincide, falta una póliza o sobra un pago.',
+
+  // Devolución de IVA
+  Pagos: 'Pagos del mes que llevan IVA. Cada uno necesita sus papeles para pedir la devolución.',
+  Completos: 'Pagos que ya tienen póliza, factura, complemento si hace falta y comprobante del banco.',
+  'IVA pagado en el mes': 'El IVA de los pagos de este mes. Es el que se puede pedir que devuelvan.',
+  Factura: 'El XML que mandó el proveedor. Llega solo del SAT o se sube aquí.',
+  Complemento: 'Solo en facturas a crédito: el documento con el que el proveedor confirma que recibió el pago.',
+  Comprobante: 'El recibo de la transferencia que da el banco.',
+
   // Catálogo de cuentas
   'Tipo de cuenta': 'Dice qué guarda la cuenta: algo que se tiene, algo que se debe, lo de los dueños, ventas o gastos.',
   Naturaleza: 'De qué lado crece la cuenta. Deudora: sube con cargos, como bancos. Acreedora: sube con abonos, como ventas.',

@@ -1,0 +1,84 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+@include ledger.work-rows;
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.15rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: ledger.$muted;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  cursor: pointer;
+
+  strong {
+    color: ledger.$ink;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  &:hover,
+  &.is-over {
+    border-color: ledger.$accent;
+    background: #eff6ff;
+  }
+
+  &:focus-within {
+    outline: 2px solid #a5b4fc;
+  }
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+}
+
+.notice {
+  align-items: flex-start;
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  ul {
+    max-height: 120px;
+    margin: 0.3rem 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+}
+
+.lp-card dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.3rem 0 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  dt {
+    color: ledger.$muted;
+    font-size: 0.8rem;
+  }
+
+  dd {
+    margin: 0;
+  }
+}

@@ -1,0 +1,47 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">Revisa de quién es la factura</h2>
+    </div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="ref.close()"><lucide-icon [img]="X" [size]="18" /></button>
+  </div>
+
+  <div class="acc-modal__body">
+    <p class="message">{{ data.message }}</p>
+    <p class="detail">{{ data.detail }}</p>
+    @if (data.invoice.total !== null) {
+      <p class="detail">Factura {{ data.invoice.folio }} por {{ money(data.invoice.total) }}.</p>
+    }
+
+    @if (data.suggestions.length) {
+      <h3>Ponerla donde va</h3>
+      <ul>
+        @for (item of data.suggestions; track item.order_id) {
+          <li>
+            <button type="button" [class.is-same]="item.same_total" (click)="ref.close({ action: 'move', order: item })">
+              <span>
+                <strong>{{ item.folio }}</strong>
+                <small>{{ item.name }} · {{ day(item.date) }}</small>
+              </span>
+              <span class="total">
+                <strong>{{ money(item.total) }}</strong>
+                @if (item.same_total) {
+                  <small>Mismo total</small>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (data.can_keep) {
+      <p class="detail">No encontré una {{ order }} de {{ data.belongs_to.name }} donde ponerla.</p>
+    }
+  </div>
+
+  <div class="acc-modal__foot">
+    @if (data.can_keep) {
+      <button type="button" class="acc-btn acc-btn--ghost keep" (click)="ref.close({ action: 'keep' })">Sí es de aquí, dejarla</button>
+    }
+    <button type="button" class="acc-btn acc-btn--primary" (click)="ref.close()">No subirla</button>
+  </div>
+</div>

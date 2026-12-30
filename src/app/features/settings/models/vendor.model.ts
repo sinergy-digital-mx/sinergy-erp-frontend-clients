@@ -112,6 +112,17 @@ export interface CreateVendorDto {
 export interface UpdateVendorDto extends Partial<CreateVendorDto> {}
 
 /** Respuesta de POST /tenant/vendors/fiscal-constancia. No persiste. */
+/** Lo que se leyó de la carátula bancaria. No se guarda hasta crear o editar. */
+export interface VendorBankCover {
+  bank_name: string | null;
+  bank_account_holder: string | null;
+  bank_account_number: string | null;
+  bank_clabe: string | null;
+  bank_currency: string | null;
+  rfc: string | null;
+  warnings: string[];
+}
+
 export interface VendorSatConstanciaPreview {
   rfc: string;
   persona_type: VendorPersonaType;

@@ -38,6 +38,24 @@
     </div>
   </div>
 
+  @if (summary(); as totals) {
+    <div class="summary">
+      @for (side of [{ label: 'Lo que facturaste', rows: totals.issued }, { label: 'Lo que te facturaron', rows: totals.received }]; track side.label) {
+        <section>
+          <h2>{{ side.label }}</h2>
+          <dl>
+            @for (row of side.rows; track row.type) {
+              <div>
+                <dt>{{ plural[row.type] }}</dt>
+                <dd><strong>{{ formatMoney(row.total) }}</strong><span>{{ row.count }}{{ row.foreign ? ', ' + row.foreign + ' en dólares sin sumar' : '' }}{{ row.cancelled ? ' · ' + row.cancelled + (row.cancelled === 1 ? ' cancelada' : ' canceladas') : '' }}</span></dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    </div>
+  }
+
   @if (result(); as page) {
     @if (!page.connection) {
       <section class="connect">

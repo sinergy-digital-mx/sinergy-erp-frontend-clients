@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-30 — Aviso de factura de otra persona
+
+- Si el RFC de la factura no es de ese cliente, se abre `core/components/invoice-owner-dialog`: dice de quién es, propone la orden donde va y la mueve con un clic.
+- «Sí es de aquí, dejarla» solo sale cuando es posible; una compra nunca se guarda como venta.
+
 ## 2026-12-30 — Botones según permisos
 
 - Cada acción (editar, notas, vendedor, envío, pagos, anticipo, cancelar) sale solo si el rol la tiene: `config/order-access.config.ts`. El servidor también la bloquea.

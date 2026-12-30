@@ -1,0 +1,127 @@
+<app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="!result()" (select)="selectStat($event)" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <div class="lg-step" role="group" aria-label="Mes">
+        <button type="button" aria-label="Mes anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+        <span>{{ label() }}</span>
+        <button type="button" aria-label="Mes siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+      </div>
+    </div>
+    <div class="lg-side">
+      @if (all().length) {
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!busy()" (click)="zip()">{{ busy() === 'zip' ? 'Armando la carpeta…' : selected().size ? 'Descargar ' + selected().size + ' en ZIP' : 'Descargar todo en ZIP' }}</button>
+      }
+    </div>
+  </div>
+
+  @if (context.canCreate) {
+    <label
+      class="drop"
+      [class.is-over]="dragging()"
+      (dragover)="$event.preventDefault(); dragging.set(true)"
+      (dragleave)="dragging.set(false)"
+      (drop)="drop($event)">
+      <input #files type="file" multiple accept=".xml,.pdf,.jpg,.jpeg,.png,.webp" [disabled]="!!busy()" (change)="choose(files)" />
+      <strong>{{ busy() === 'upload' ? 'Acomodando los archivos…' : 'Arrastra aquí XML y comprobantes del banco, todos juntos' }}</strong>
+      <span>Cada factura y complemento se guarda con su proveedor, y cada comprobante en PDF se acomoda en el pago que tiene ese importe.</span>
+    </label>
+  }
+
+  @if (uploaded().length) {
+    <div class="notice" [class.is-warn]="problems().length" role="status">
+      <div>
+        <p><strong>{{ saved() }} de {{ uploaded().length }}</strong> archivos quedaron en su lugar.</p>
+        @if (problems().length) {
+          <ul>
+            @for (item of problems(); track $index) {
+              <li><strong>{{ item.file }}</strong> {{ item.detail }}</li>
+            }
+          </ul>
+        }
+      </div>
+      <button type="button" class="notice__close" aria-label="Cerrar aviso" (click)="uploaded.set([])"><lucide-icon [img]="icons.X" [size]="16" /></button>
+    </div>
+  }
+
+  @if (result()) {
+    @if (rows().length) {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th class="pick"><input type="checkbox" aria-label="Elegir todos" [checked]="allSelected()" (change)="toggleAll()" /></th>
+              <th>Pago</th>
+              <th>Proveedor</th>
+              <th class="is-num">Pagado</th>
+              <th class="is-num">IVA</th>
+              <th>Factura <app-term-info name="Factura" /></th>
+              <th>Complemento <app-term-info name="Complemento" /></th>
+              <th>Comprobante <app-term-info name="Comprobante" /></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.entry_id) {
+              <tr>
+                <td class="pick"><input type="checkbox" [attr.aria-label]="'Elegir ' + row.name" [checked]="selected().has(row.entry_id)" (change)="toggle(row.entry_id)" /></td>
+                <td class="date"><div class="lp-cell"><span class="lp-cell__main">{{ types[row.type] }} {{ row.number ?? '(borrador)' }}</span><span class="lp-cell__sub">{{ formatDay(row.date) }}</span></div></td>
+                <td class="wide"><div class="lp-cell"><span class="lp-cell__main" [title]="row.name">{{ row.name }}</span><span class="lp-cell__sub">{{ row.rfc || (row.concept === row.name ? '' : row.concept) }}</span></div></td>
+                <td class="is-num">{{ formatMoney(row.paid) }}</td>
+                <td class="is-num">{{ formatMoney(row.vat) }}</td>
+                <td><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.invoice }" /></td>
+                <td><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.complement }" /></td>
+                <td><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.receipt }" /></td>
+                <td class="row-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="lp-cards lp-mobile-only">
+        @for (row of rows(); track row.entry_id) {
+          <article class="lp-card lp-card--static" [class.lp-card--alert]="!row.complete">
+            <span class="lp-card__title">{{ row.name }}</span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ formatMoney(row.paid) }}</span>
+              <span class="lp-card__side">{{ formatDay(row.date) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ types[row.type] }} {{ row.number ?? '(borrador)' }} · IVA {{ formatMoney(row.vat) }}</span>
+            <dl>
+              <div><dt>Factura</dt><dd><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.invoice }" /></dd></div>
+              <div><dt>Complemento</dt><dd><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.complement }" /></dd></div>
+              <div><dt>Comprobante</dt><dd><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row.receipt }" /></dd></div>
+            </dl>
+            <span class="card-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></span>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="lg-empty">
+        <strong>{{ filter() ? 'Nada en este grupo' : 'No hay pagos con IVA en ' + label().toLowerCase() }}</strong>
+        @if (!filter()) {
+          <span>Salen aquí las pólizas del mes donde se pagó una compra o un gasto con IVA.</span>
+        }
+      </div>
+    }
+  } @else if (loading()) {
+    <div class="lp-cards lp-cards--single" aria-busy="true">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="lp-card lp-card--skeleton"></div>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #state let-value>
+  <span class="lp-status" [attr.data-tone]="$any(states)[value].tone">{{ $any(states)[value].label }}</span>
+</ng-template>
+
+<ng-template #actions let-row>
+  @if (row.receipt === 'missing' && context.canCreate) {
+    <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="receipt.click()">Subir comprobante</button>
+    <input #receipt type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="attach(row, receipt)" />
+  }
+  <button type="button" class="lp-btn" (click)="open(row)">Ver póliza</button>
+</ng-template>

@@ -2,6 +2,15 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-30 — Bancos, por pagar, devolución de IVA y pestañas agrupadas
+
+- **Bancos** (`pages/banks`): sube el estado de cuenta y ve cada movimiento con su póliza. Los cuatro números de arriba filtran: con póliza, falta su póliza, no está en el sistema, no aparece en el banco. `components/bank-movement-dialog` busca la póliza o crea el borrador, uno o varios a la vez.
+- **Por pagar** (`pages/payables`): saldo por proveedor y días de atraso, contra lo que dice contabilidad. Al abrirlo (`components/payable-vendor-dialog`) salen sus facturas; se escribe el saldo que él reclama y dice la diferencia. Las de contado sin pagar van en rojo.
+- **Devolución de IVA** (`pages/vat-refund`): factura, complemento y comprobante de cada pago. Se arrastran todos los archivos juntos y se acomodan solos. Descarga en ZIP, todo o lo elegido.
+- **Póliza:** pestaña «Comprobantes de pago».
+- **Facturas recibidas:** resumen de lo facturado y lo recibido por tipo, con canceladas.
+- **Pestañas:** IVA junta IVA del mes y Devolución; Reportes junta resultados, balance general y balanza. Las rutas no cambian.
+
 ## 2026-12-29 — Agente de IA
 
 - Botón **Preguntar a la IA** en el encabezado, en todas las pestañas. Usa la razón social y el mes abiertos.

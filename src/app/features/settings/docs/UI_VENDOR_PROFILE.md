@@ -2,6 +2,11 @@
 
 Listado y modal de proveedores. Contrato: `src/api/vendor/docs/UI_VENDOR_PROFILE.md` del backend.
 
+## 2026-12-30 — Leer la carátula del banco
+
+- En Información bancaria, «Leer carátula» toma el PDF o foto y llena banco, titular, cuenta y CLABE para revisarlos antes de guardar.
+- Avisa si la CLABE no es válida o si el titular o el RFC no son del proveedor.
+
 ## 2026-12-11 — Cuentas del proveedor: rediseño y pagos
 
 - Pestaña **Cuentas**: una tarjeta por moneda (MXN / USD) con el **adeudado** en grande y abajo OC pendientes (abre el detalle), a favor y **pagado**; la moneda con adeudo se resalta. Neto solo si hay saldo a favor.

@@ -68,8 +68,9 @@ export class SalesOrderInvoiceService {
 
 
 
-  attachManualFiles(orderId: string, invoiceId: string, files: { xml?: File | null; pdf?: File | null }): Observable<SalesOrderElectronicInvoice> {
+  attachManualFiles(orderId: string, invoiceId: string, files: { xml?: File | null; pdf?: File | null }, ownerConfirmed = false): Observable<SalesOrderElectronicInvoice> {
     const body = new FormData();
+    if (ownerConfirmed) body.append('owner_confirmed', '1');
     if (files.xml) body.append('xml', files.xml);
     if (files.pdf) body.append('pdf', files.pdf);
     return this.http
@@ -85,6 +86,7 @@ export class SalesOrderInvoiceService {
     orderId: string,
     files: { xml?: File | null; pdf?: File | null },
     uuid: string,
+    ownerConfirmed = false,
   ): Observable<SalesOrderElectronicInvoice> {
     const xml = files.xml ?? null;
     const pdf = files.pdf ?? null;
@@ -94,6 +96,7 @@ export class SalesOrderInvoiceService {
       if (pdf) body.append('pdf', pdf);
       const typed = uuid.trim();
       if (typed) body.append('uuid', typed);
+      if (ownerConfirmed) body.append('owner_confirmed', '1');
       return this.http
         .post<unknown>(`${this.baseUrl}/${orderId}/invoices/register`, body)
         .pipe(map((response) => this.normalizeInvoice(response)));

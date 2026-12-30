@@ -456,3 +456,155 @@ export interface SatConnectionInput {
   since: string;
   auto_draft: boolean;
 }
+
+export interface LedgerBank {
+  id: string;
+  name: string;
+  bank_name: string;
+  account_number: string;
+  /** Vacía = la cuenta de bancos de la configuración. */
+  ledger_account_id: string | null;
+  last_date: string | null;
+}
+
+/** matched: tiene póliza · registered: el cobro o pago existe y le falta su póliza · missing: no está en el sistema. */
+export type BankMovementState = 'matched' | 'registered' | 'missing';
+
+export interface BankMovement {
+  id: string;
+  import_id: string;
+  date: string;
+  description: string;
+  reference: string | null;
+  /** Positivo = depósito; negativo = retiro. */
+  amount: number;
+  balance: number | null;
+  state: BankMovementState;
+  match_kind: 'auto' | 'manual' | 'none' | null;
+  entry: { id: string; type: EntryType; number: number | null; status: EntryStatus; concept: string } | null;
+  payment: { kind: 'collection' | 'vendor_payment'; name: string; folio: string } | null;
+}
+
+export interface BankEntryOption {
+  id: string;
+  type: EntryType;
+  number: number | null;
+  status: EntryStatus;
+  date: string;
+  concept: string;
+  amount: number;
+  /** Lo que falta por ver en el banco. */
+  pending: number;
+}
+
+export interface BankMonth {
+  movements: BankMovement[];
+  not_in_bank: BankEntryOption[];
+  bank_balance: number | null;
+  ledger_balance: number;
+  loaded_to: string | null;
+}
+
+export interface StatementImport {
+  import_id: string | null;
+  read: number;
+  added: number;
+  repeated: number;
+  from: string;
+  to: string;
+  broken: number;
+}
+
+export type PayableBucket = 'late_7' | 'late_14' | 'late_21' | 'late_more' | 'soon' | 'later' | 'no_date';
+
+export interface PayableItem {
+  id: string;
+  kind: 'purchase' | 'invoice';
+  folio: string;
+  invoice_folio: string | null;
+  uuid: string | null;
+  payment_method: string | null;
+  date: string;
+  due_date: string | null;
+  currency: string;
+  total: number;
+  paid: number;
+  pending: number;
+  bucket: PayableBucket;
+  days_late: number;
+}
+
+export interface PayableVendor {
+  key: string;
+  vendor_id: string | null;
+  name: string;
+  rfc: string | null;
+  pending: number;
+  pending_usd: number;
+  overdue: number;
+  buckets: Record<PayableBucket, number>;
+  ledger_balance: number | null;
+  items: PayableItem[];
+}
+
+export interface Payables {
+  today: string;
+  vendors: PayableVendor[];
+  summary: {
+    pending: number;
+    pending_usd: number;
+    overdue: number;
+    buckets: Record<PayableBucket, number>;
+    cash_invoices: { count: number; total: number; late: number };
+  };
+}
+
+/** ok: está · missing: falta · none: no hace falta · unknown: primero hay que tener la factura. */
+export type SupportState = 'ok' | 'missing' | 'none' | 'unknown';
+
+export interface RefundRow {
+  entry_id: string;
+  type: EntryType;
+  number: number | null;
+  status: EntryStatus;
+  date: string;
+  concept: string;
+  name: string;
+  rfc: string | null;
+  paid: number;
+  vat: number;
+  invoice: SupportState;
+  complement: SupportState;
+  receipt: SupportState;
+  complete: boolean;
+  invoices: Array<{ uuid: string; folio: string | null; payment_method: string | null }>;
+  invoices_needed: number;
+  files: Array<{ id: string; file_name: string }>;
+}
+
+export interface SupportUpload {
+  file: string;
+  result: 'invoice' | 'complement' | 'credit_note' | 'receipt' | 'unmatched' | 'error';
+  detail: string;
+}
+
+export interface EntryFile {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  created_at: string;
+}
+
+export interface SatTypeTotal {
+  type: 'I' | 'E' | 'P';
+  count: number;
+  total: number;
+  foreign: number;
+  cancelled: number;
+}
+
+export interface SatSummary {
+  issued: SatTypeTotal[];
+  received: SatTypeTotal[];
+}

@@ -28,6 +28,9 @@
       <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'documents'" [attr.aria-selected]="tab() === 'documents'" (click)="tab.set('documents')">
         Documentos y facturas <span class="acc-modal__count">{{ e.documents.length }}</span>
       </button>
+      <button type="button" role="tab" class="acc-modal__tab" [class.is-active]="tab() === 'files'" [attr.aria-selected]="tab() === 'files'" (click)="tab.set('files')">
+        Comprobantes de pago <span class="acc-modal__count">{{ files()?.length ?? 0 }}</span>
+      </button>
     </div>
 
     <div class="acc-modal__body">
@@ -55,6 +58,26 @@
             }
           </tbody>
         </table>
+      } @else if (tab() === 'files') {
+        @if (files()?.length) {
+          <ul class="files">
+            @for (file of files(); track file.id) {
+              <li>
+                <button type="button" class="files__name" [disabled]="busy()" (click)="openFile(file)">{{ file.file_name }}</button>
+                <small>{{ formatDay(file.created_at) }}</small>
+                @if (data.context.canCreate) {
+                  <button type="button" class="acc-btn acc-btn--ghost danger-text" [disabled]="busy()" (click)="removeFile(file)">Borrar</button>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (files()) {
+          <p class="files__empty">Sube aquí el comprobante que da el banco al hacer la transferencia. Hace falta para pedir la devolución de IVA.</p>
+        }
+        @if (data.context.canCreate) {
+          <button type="button" class="acc-btn acc-btn--soft" [disabled]="busy()" (click)="picker.click()">Subir comprobante</button>
+          <input #picker type="file" hidden multiple accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="addFiles(e, picker)" />
+        }
       } @else if (!e.documents.length) {
         <p class="acc-modal__state">Se capturó a mano, sin documentos ligados.</p>
       } @else {

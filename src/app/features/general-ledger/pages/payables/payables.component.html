@@ -1,0 +1,88 @@
+<app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="!result()" (select)="selectStat($event)" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Buscar proveedor o factura" (searchChange)="search.set($event ?? '')" />
+      @if (result(); as data) {
+        <span class="as-of">Al {{ formatDay(data.today) }}</span>
+      }
+    </div>
+    <div class="lg-side">
+      <button type="button" class="lp-btn" [disabled]="busy() || !rows().length" (click)="excel()">Excel</button>
+    </div>
+  </div>
+
+  @if (result()) {
+    @if (rows().length) {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr class="groups">
+              <th></th>
+              <th class="is-late" colspan="4">Vencido</th>
+              <th colspan="2">Por vencer</th>
+              <th></th>
+              <th></th>
+            </tr>
+            <tr>
+              <th>Proveedor</th>
+              @for (bucket of buckets; track bucket.key) {
+                <th class="is-num">{{ bucket.label }}</th>
+              }
+              <th class="is-num">Se debe</th>
+              <th class="is-num">Contabilidad dice <app-term-info name="Contabilidad dice" /></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.key) {
+              <tr class="is-link">
+                <td class="who"><button type="button" (click)="open(row)"><strong [title]="row.name">{{ row.name }}</strong><small>{{ row.rfc || 'Sin RFC' }} · {{ row.items.length }} {{ row.items.length === 1 ? 'factura' : 'facturas' }}</small></button></td>
+                @for (bucket of buckets; track bucket.key) {
+                  <td class="is-num" [class.is-late]="bucket.late && row.buckets[bucket.key]" [class.is-zero]="!row.buckets[bucket.key]">{{ row.buckets[bucket.key] ? formatMoney(row.buckets[bucket.key]) : '–' }}</td>
+                }
+                <td class="is-num"><strong>{{ formatMoney(row.pending) }}</strong>@if (row.pending_usd) {<small>{{ formatMoney(row.pending_usd) }} USD</small>}</td>
+                <td class="is-num" [class.is-off]="isOff(row)">{{ row.ledger_balance === null ? 'Sin pólizas' : formatMoney(row.ledger_balance) }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              @for (value of totals().buckets; track $index) {
+                <td class="is-num">{{ value ? formatMoney(value) : '–' }}</td>
+              }
+              <td class="is-num">{{ formatMoney(totals().pending) }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="lp-cards lp-mobile-only">
+        @for (row of rows(); track row.key) {
+          <button type="button" class="lp-card" [class.lp-card--alert]="row.overdue" (click)="open(row)">
+            <span class="lp-card__title">{{ row.name }}</span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ formatMoney(row.pending) }}@if (row.pending_usd) { + {{ formatMoney(row.pending_usd) }} USD}</span>
+              <span class="lp-card__side" [class.lp-card__side--bad]="row.overdue">{{ row.overdue ? 'Vencido ' + formatMoney(row.overdue) : 'Al corriente' }}</span>
+            </span>
+            <span class="lp-card__meta">{{ row.items.length }} {{ row.items.length === 1 ? 'factura' : 'facturas' }}{{ isOff(row) ? ' · contabilidad dice ' + formatMoney(row.ledger_balance ?? 0) : '' }}</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="lg-empty">
+        <strong>{{ filter() || search() ? 'Nada con este filtro' : 'No se le debe a ningún proveedor' }}</strong>
+        @if (!filter() && !search()) {
+          <span>Aquí salen las compras recibidas sin pagar y las facturas de gastos que aún no se registran.</span>
+        }
+      </div>
+    }
+  } @else if (loading()) {
+    <div class="lp-cards lp-cards--single" aria-busy="true">
+      @for (slot of [1, 2, 3, 4]; track slot) {
+        <div class="lp-card lp-card--skeleton"></div>
+      }
+    </div>
+  }
+</div>

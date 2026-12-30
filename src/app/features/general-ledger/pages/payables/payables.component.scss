@@ -1,0 +1,89 @@
+@use '../../styles/ledger' as ledger;
+
+@include ledger.tab;
+@include ledger.table;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.as-of {
+  color: ledger.$muted;
+  font-size: 0.8rem;
+}
+
+.groups th {
+  height: 26px;
+  padding-block: 4px;
+  border-bottom: 0;
+  text-align: center;
+  text-transform: none;
+
+  &.is-late {
+    color: #be123c;
+  }
+}
+
+.lg-table thead tr:last-child th {
+  top: 26px;
+  text-transform: none;
+}
+
+.is-link {
+  position: relative;
+  cursor: pointer;
+
+  &:hover td {
+    background: #f8fafc;
+  }
+}
+
+.who {
+  width: 26%;
+  max-width: 0;
+
+  button {
+    @include ledger.row-button;
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    overflow: hidden;
+    color: ledger.$ink;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+td small {
+  display: block;
+  color: ledger.$muted;
+  font-size: 0.75rem;
+}
+
+td.is-late {
+  color: #be123c;
+}
+
+.is-zero {
+  color: ledger.$faint !important;
+}
+
+.is-off {
+  color: #b45309 !important;
+  font-weight: 600;
+}
+
+tfoot td {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid ledger.$border;
+  background: #f8fafc;
+  color: ledger.$ink !important;
+  font-weight: 600;
+}

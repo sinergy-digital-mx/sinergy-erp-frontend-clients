@@ -1,0 +1,67 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading">
+      <h2 class="acc-modal__title">{{ vendor.name }}</h2>
+      <p class="acc-modal__sub">{{ vendor.rfc || 'Sin RFC' }}</p>
+    </div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="ref.close()"><lucide-icon [img]="X" [size]="18" /></button>
+  </div>
+
+  <div class="acc-modal__body">
+    <div class="compare">
+      <div>
+        <span>Se le debe</span>
+        <strong>{{ formatMoney(vendor.pending) }}</strong>
+        @if (vendor.pending_usd) {
+          <small>Más {{ formatMoney(vendor.pending_usd) }} dólares</small>
+        }
+      </div>
+      <div>
+        <span>Contabilidad dice</span>
+        <strong>{{ vendor.ledger_balance === null ? 'Sin pólizas' : formatMoney(vendor.ledger_balance) }}</strong>
+      </div>
+      <label>
+        <span>El proveedor dice</span>
+        <input type="text" inputmode="decimal" placeholder="Escribe el saldo de su estado de cuenta" [value]="claim()" (input)="claim.set($any($event.target).value)" />
+      </label>
+    </div>
+    @if (difference() !== null) {
+      <p class="verdict" [class.is-ok]="!difference()">
+        @if (!difference()) {
+          Coincide con lo que tenemos.
+        } @else if (difference()! > 0) {
+          Él dice {{ formatMoney(difference()!) }} de más. Busca una factura suya que no esté en esta lista, o un pago que no nos haya registrado.
+        } @else {
+          Él dice {{ formatMoney(-difference()!) }} de menos. Busca un pago que falte capturar aquí o una nota de crédito.
+        }
+      </p>
+    }
+
+    <table class="acc-table">
+      <thead>
+        <tr><th>Compra</th><th>Factura</th><th>Se paga</th><th>Fecha</th><th>Vence</th><th class="is-num">Total</th><th class="is-num">Pagado</th><th class="is-num">Por pagar</th></tr>
+      </thead>
+      <tbody>
+        @for (item of vendor.items; track item.id) {
+          <tr>
+            <td class="acc-table__lead"><strong>{{ item.kind === 'purchase' ? item.folio : 'Gasto sin registrar' }}</strong></td>
+            <td data-label="Factura">{{ item.invoice_folio || 'Sin factura' }}</td>
+            <td data-label="Se paga"><span [class.is-bad]="item.payment_method === 'PUE'">{{ methods[item.payment_method ?? ''] ?? '—' }}</span></td>
+            <td data-label="Fecha" class="lp-num">{{ formatDay(item.date) }}</td>
+            <td data-label="Vence" class="lp-num">
+              <span [class.is-bad]="item.days_late">{{ item.due_date ? formatDay(item.due_date) : 'Sin plazo' }}{{ item.days_late ? ' · ' + item.days_late + (item.days_late === 1 ? ' día' : ' días') + ' tarde' : '' }}</span>
+            </td>
+            <td data-label="Total" class="is-num">{{ amount(item, item.total) }}</td>
+            <td data-label="Pagado" class="is-num">{{ amount(item, item.paid) }}</td>
+            <td data-label="Por pagar" class="is-num"><strong>{{ amount(item, item.pending) }}</strong></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="ref.close()">Cerrar</button>
+    <button type="button" class="acc-btn acc-btn--primary" [disabled]="busy()" (click)="excel()">Descargar estado de cuenta</button>
+  </div>
+</div>

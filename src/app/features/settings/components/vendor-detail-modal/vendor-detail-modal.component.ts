@@ -83,6 +83,9 @@ export class VendorDetailModalComponent implements OnDestroy {
   saving = signal(false);
   deleting = signal(false);
   satConstanciaUploading = signal(false);
+  bankCoverReading = signal(false);
+  /** Lo que conviene revisar de la carátula leída. */
+  bankCoverWarnings = signal<string[]>([]);
   activeTab = signal<VendorTabId>('general');
   isNew = true;
   readonly vendorDeletePermission = SETTINGS_PERMISSIONS.vendors.delete;
@@ -237,6 +240,51 @@ export class VendorDetailModalComponent implements OnDestroy {
         this.loadAccounts();
       }
     }
+  }
+
+  openBankCoverPicker(): void {
+    if (this.bankCoverReading()) return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,image/jpeg,image/png,image/webp';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) this.readBankCover(file);
+    };
+    input.click();
+  }
+
+  readBankCover(file: File): void {
+    const isPdf = file.name.toLowerCase().endsWith('.pdf');
+    if (file.size > (isPdf ? 10 : 5) * 1024 * 1024) {
+      this.toast.error(isPdf ? 'El PDF no puede superar 10 MB' : 'La foto no puede superar 5 MB');
+      return;
+    }
+    this.bankCoverReading.set(true);
+    this.bankCoverWarnings.set([]);
+    this.vendorService
+      .readBankCover(file)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: ({ rfc, warnings, ...bank }) => {
+          this.bankCoverReading.set(false);
+          const found = Object.fromEntries(Object.entries(bank).filter(([key, value]) => value && (this.isNational || key !== 'bank_clabe')));
+          this.form.patchValue(found);
+          this.form.markAsDirty();
+          const own = String(this.form.get('rfc')?.value ?? '').replace(/[\s-]/g, '').toUpperCase();
+          const notes = this.isNational ? [...warnings] : [];
+          if (rfc && own && rfc !== own) {
+            notes.unshift(`La cuenta es de ${bank.bank_account_holder ?? 'otra persona'} (${rfc}) y este proveedor es ${own}. Confirma antes de pagarle ahí.`);
+          }
+          this.bankCoverWarnings.set(notes);
+          if (!Object.keys(found).length) this.toast.warning('No se leyó ningún dato. Captúralos a mano');
+          else this.toast.success('Se llenaron los datos del banco. Revísalos antes de guardar');
+        },
+        error: (error) => {
+          this.bankCoverReading.set(false);
+          this.toast.error(resolveHttpErrorMessage(error, 'No se pudo leer la carátula'));
+        },
+      });
   }
 
   openSatConstanciaPicker(): void {

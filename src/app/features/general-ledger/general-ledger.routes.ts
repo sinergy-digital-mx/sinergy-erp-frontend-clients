@@ -26,6 +26,21 @@ export const GENERAL_LEDGER_ROUTES: Routes = [
         data: { title: 'Facturas recibidas' },
       },
       {
+        path: 'bancos',
+        loadComponent: () => import('./pages/banks/banks.component').then((m) => m.BanksComponent),
+        data: { title: 'Bancos' },
+      },
+      {
+        path: 'por-pagar',
+        loadComponent: () => import('./pages/payables/payables.component').then((m) => m.PayablesComponent),
+        data: { title: 'Por pagar' },
+      },
+      {
+        path: 'devolucion-iva',
+        loadComponent: () => import('./pages/vat-refund/vat-refund.component').then((m) => m.VatRefundComponent),
+        data: { title: 'Devolución de IVA' },
+      },
+      {
         path: 'guia',
         loadComponent: () => import('./pages/guide/guide.component').then((m) => m.GuideComponent),
         data: { title: 'Cómo funciona la contabilidad' },

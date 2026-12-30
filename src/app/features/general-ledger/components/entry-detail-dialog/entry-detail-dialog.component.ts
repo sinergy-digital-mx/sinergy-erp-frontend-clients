@@ -6,10 +6,11 @@ import { SpinnerComponent } from '../../../../core/components/spinner/spinner.co
 import { ToastService } from '../../../../core/services/toast.service';
 import { TermInfoComponent } from '../term-info/term-info.component';
 import { ENTRY_STATUSES, ENTRY_TYPES, originOf } from '../../config/labels.config';
-import type { LedgerEntryDetail } from '../../models/general-ledger.model';
+import type { EntryFile, LedgerEntryDetail } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import type { LedgerContextService } from '../../services/ledger-context.service';
 import { formatDay, formatMoney } from '../../utils/ledger-format.util';
+import { readBlobError } from '../../utils/read-blob-error.util';
 import { printEntry } from '../../utils/print-entry.util';
 import { EntryEditorDialogComponent } from '../entry-editor-dialog/entry-editor-dialog.component';
 
@@ -17,6 +18,8 @@ export interface EntryDetailData {
   id: string;
   context: LedgerContextService;
   closed: boolean;
+  /** Pestaña con la que abre. */
+  tab?: 'files';
 }
 
 /** Póliza con sus movimientos y los comprobantes que la respaldan. Cierra con true si algo cambió. */
@@ -41,7 +44,8 @@ export class EntryDetailDialogComponent {
   readonly formatDay = formatDay;
   readonly formatMoney = formatMoney;
   readonly entry = signal<LedgerEntryDetail | null>(null);
-  readonly tab = signal<'lines' | 'documents'>('lines');
+  readonly tab = signal<'lines' | 'documents' | 'files'>(this.data.tab ?? 'lines');
+  readonly files = signal<EntryFile[] | null>(null);
   readonly busy = signal(false);
   /** Acción que espera confirmación en el pie. */
   readonly asking = signal<'cancel' | 'remove' | null>(null);
@@ -53,12 +57,38 @@ export class EntryDetailDialogComponent {
     this.dialogRef.disableClose = true;
     this.dialogRef.backdropClick().subscribe(() => this.close());
     this.dialogRef.keydownEvents().subscribe((event) => event.key === 'Escape' && this.close());
+    this.api.entryFiles(this.data.id).subscribe({
+      next: (files) => this.files.set(files),
+      error: () => this.files.set([]),
+    });
     this.api.entry(this.data.id).subscribe({
       next: (entry) => this.entry.set(entry),
       error: (error) => {
         this.data.context.showError(error, 'No se pudo abrir la póliza');
         this.dialogRef.close(false);
       },
+    });
+  }
+
+  addFiles(entry: LedgerEntryDetail, input: HTMLInputElement): void {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    this.run(this.api.addEntryFiles(entry.id, files), 'No se pudo guardar el comprobante', (saved) => {
+      this.changed = true;
+      this.files.set(saved);
+    });
+  }
+
+  openFile(file: EntryFile): void {
+    this.run(this.api.entryFile(file.id), 'No se pudo descargar', () => undefined);
+  }
+
+  removeFile(file: EntryFile): void {
+    if (!window.confirm(`¿Borrar ${file.file_name}? No se puede recuperar.`)) return;
+    this.run(this.api.removeEntryFile(file.id), 'No se pudo borrar', () => {
+      this.changed = true;
+      this.files.update((files) => (files ?? []).filter((row) => row.id !== file.id));
     });
   }
 
@@ -141,9 +171,9 @@ export class EntryDetailDialogComponent {
         this.busy.set(false);
         done(result);
       },
-      error: (error) => {
+      error: async (error) => {
         this.busy.set(false);
-        this.data.context.showError(error, fallback);
+        this.data.context.showError(await readBlobError(error), fallback);
       },
     });
   }

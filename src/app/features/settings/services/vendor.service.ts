@@ -15,6 +15,7 @@ import {
   CheckVendorDuplicatesDto,
   VendorDuplicatesResponse,
   DeleteVendorResult,
+  VendorBankCover,
   VendorSatConstanciaPreview,
 } from '../models/vendor.model';
 
@@ -97,6 +98,13 @@ export class VendorService {
       `${this.api}/tenant/vendors/fiscal-constancia`,
       body,
     );
+  }
+
+  /** Lee la carátula del banco (PDF o foto). No guarda el proveedor ni el archivo. */
+  readBankCover(file: File): Observable<VendorBankCover> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<VendorBankCover>(`${this.api}/tenant/ai/bank-cover`, body);
   }
 
   exportVendorsExcel(

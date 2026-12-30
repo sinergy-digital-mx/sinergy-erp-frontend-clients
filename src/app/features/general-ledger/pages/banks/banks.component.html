@@ -1,0 +1,226 @@
+@if (banks(); as list) {
+  @if (!list.length) {
+    <div class="list-body">
+      <div class="lg-empty">
+        <strong>Primero agrega la cuenta de banco de la empresa</strong>
+        <span>Después subes su estado de cuenta y aquí ves qué movimientos ya tienen póliza y cuáles faltan.</span>
+        @if (context.canCreate) {
+          <button type="button" class="lp-btn lp-btn--primary" (click)="addBank()">Agregar cuenta de banco</button>
+        }
+      </div>
+    </div>
+  } @else {
+    <app-stat-strip [items]="stats()" [activeKey]="filter() ?? ''" [loading]="!result()" (select)="selectStat($event)" />
+
+    <div class="list-body">
+      <div class="list-filters">
+        <div class="list-filters__fields">
+          <div class="lg-step" role="group" aria-label="Mes">
+            <button type="button" aria-label="Mes anterior" (click)="move(-1)"><lucide-icon [img]="icons.ChevronLeft" [size]="15" /></button>
+            <span>{{ label() }}</span>
+            <button type="button" aria-label="Mes siguiente" (click)="move(1)"><lucide-icon [img]="icons.ChevronRight" [size]="15" /></button>
+          </div>
+          <div class="lp-field lg-select">
+            <select aria-label="Cuenta de banco" (change)="bankId.set($any($event.target).value)">
+              @for (item of list; track item.id) {
+                <option [value]="item.id" [selected]="item.id === bankId()">{{ item.name }} · {{ item.account_number.slice(-4) }}</option>
+              }
+            </select>
+          </div>
+          <div class="sides" role="group" aria-label="Tipo de movimiento">
+            <button type="button" class="lp-chip-toggle" [class.is-on]="side() === 'all'" [attr.aria-pressed]="side() === 'all'" (click)="setSide('all')">Todos</button>
+            <button type="button" class="lp-chip-toggle" [class.is-on]="side() === 'in'" [attr.aria-pressed]="side() === 'in'" (click)="setSide('in')">Depósitos</button>
+            <button type="button" class="lp-chip-toggle" [class.is-on]="side() === 'out'" [attr.aria-pressed]="side() === 'out'" (click)="setSide('out')">Retiros</button>
+          </div>
+        </div>
+        <div class="lg-side">
+          @if (movements().length) {
+            <button type="button" class="lp-btn" [disabled]="busy()" (click)="excel()">Excel</button>
+          }
+          @if (context.canCreate) {
+            <button type="button" class="lp-btn" [class.lp-btn--primary]="!selected().size" [disabled]="uploading()" (click)="file.click()">{{ uploading() ? 'Leyendo el archivo…' : 'Subir estado de cuenta' }}</button>
+          }
+          @if (selected().size) {
+            <button type="button" class="lp-btn lp-btn--primary" (click)="resolveSelected()">Crear {{ selected().size }} {{ selected().size === 1 ? 'póliza' : 'pólizas' }}</button>
+          }
+        </div>
+      </div>
+      <input #file type="file" hidden accept=".xlsx,.xls,.csv,.pdf" (change)="upload(file)" />
+
+      @if (uploading()) {
+        <p class="notice" role="status">Leyendo el archivo. Un PDF del mes completo puede tardar un par de minutos.</p>
+      } @else if (imported(); as data) {
+        <div class="notice" [class.is-warn]="data.broken" role="status">
+          <p>
+            <strong>{{ data.added ? 'Se agregaron ' + data.added + ' movimientos' : 'El archivo no trajo nada nuevo' }}</strong>
+            del {{ formatDay(data.from) }} al {{ formatDay(data.to) }}.
+            @if (data.repeated) { {{ data.repeated }} ya estaban y no se repitieron. }
+            @if (data.broken) { En {{ data.broken }} {{ data.broken === 1 ? 'renglón' : 'renglones' }} el saldo no coincide con la suma: compáralos con el banco. }
+          </p>
+          @if (data.import_id) {
+            <button type="button" class="lp-btn" [disabled]="busy()" (click)="undoImport(data)">Quitar lo que trajo</button>
+          }
+          <button type="button" class="notice__close" aria-label="Cerrar aviso" (click)="imported.set(null)"><lucide-icon [img]="icons.X" [size]="16" /></button>
+        </div>
+      }
+
+      @if (result(); as data) {
+        @if (data.movements.length || data.not_in_bank.length) {
+          <dl class="balances">
+            <div><dt>Depósitos <app-term-info name="Depósitos" /></dt><dd>{{ formatMoney(totals().in) }}</dd></div>
+            <div><dt>Retiros <app-term-info name="Retiros" /></dt><dd>{{ formatMoney(totals().out) }}</dd></div>
+            @if (data.bank_balance !== null) {
+              <div><dt>Saldo del banco <app-term-info name="Saldo del banco" /></dt><dd>{{ formatMoney(data.bank_balance) }}</dd></div>
+            }
+            <div><dt>Saldo en contabilidad <app-term-info name="Saldo en contabilidad" /></dt><dd>{{ formatMoney(data.ledger_balance) }}</dd></div>
+            @if (difference(); as value) {
+              <div class="is-off"><dt>Diferencia</dt><dd>{{ formatMoney(value) }}</dd></div>
+            }
+            @if (context.canConfigure) {
+              <label>
+                <span>Cuenta contable</span>
+                <select [disabled]="busy()" (change)="setAccount($any($event.target).value)">
+                  <option value="" [selected]="!bank()?.ledger_account_id">La de bancos de la configuración</option>
+                  @for (account of assetAccounts(); track account.id) {
+                    <option [value]="account.id" [selected]="account.id === bank()?.ledger_account_id">{{ account.code }} {{ account.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </dl>
+        }
+
+        @if (filter() === 'not_in_bank') {
+          @if (notInBank().length) {
+            <div class="lg-table-wrap lp-desktop-only">
+              <table class="lg-table">
+                <thead>
+                  <tr><th>Fecha</th><th>Póliza</th><th>Concepto</th><th class="is-num">Depósito</th><th class="is-num">Retiro</th><th></th></tr>
+                </thead>
+                <tbody>
+                  @for (row of notInBank(); track row.id) {
+                    <tr>
+                      <td class="date">{{ formatDay(row.date) }}</td>
+                      <td class="date">{{ entryTypes[row.type] }} {{ row.number ?? '(borrador)' }}</td>
+                      <td class="wide">{{ row.concept }}</td>
+                      <td class="is-num">{{ row.pending > 0 ? formatMoney(row.pending) : '' }}</td>
+                      <td class="is-num">{{ row.pending < 0 ? formatMoney(-row.pending) : '' }}</td>
+                      <td class="row-actions"><button type="button" class="lp-btn" (click)="openEntry(row.id)">Ver póliza</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="lp-cards lp-mobile-only">
+              @for (row of notInBank(); track row.id) {
+                <button type="button" class="lp-card" (click)="openEntry(row.id)">
+                  <span class="lp-card__row"><span class="lp-card__title">{{ row.concept }}</span></span>
+                  <span class="lp-card__row">
+                    <span class="lp-card__amount">{{ row.pending < 0 ? 'Retiro' : 'Depósito' }} {{ formatMoney(abs(row.pending)) }}</span>
+                    <span class="lp-card__side">{{ formatDay(row.date) }}</span>
+                  </span>
+                  <span class="lp-card__meta">{{ entryTypes[row.type] }} {{ row.number ?? '(borrador)' }}</span>
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="lg-empty"><strong>Todo lo de contabilidad aparece en el banco</strong></div>
+          }
+        } @else if (rows().length) {
+          <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+            <table class="lg-table">
+              <thead>
+                <tr>
+                  <th class="pick">
+                    @if (selectable().length) {
+                      <input type="checkbox" aria-label="Elegir todos los que no están en el sistema" [checked]="allSelected()" (change)="toggleAll()" />
+                    }
+                  </th>
+                  <th>Fecha</th>
+                  <th>Movimiento</th>
+                  <th class="is-num">Depósito</th>
+                  <th class="is-num">Retiro</th>
+                  <th class="is-num">Saldo</th>
+                  <th>Póliza <app-term-info name="Póliza" /></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id) {
+                  <tr>
+                    <td class="pick">
+                      @if (row.state === 'missing' && context.canCreate) {
+                        <input type="checkbox" [attr.aria-label]="'Elegir ' + row.description" [checked]="selected().has(row.id)" (change)="toggle(row.id)" />
+                      }
+                    </td>
+                    <td class="date">{{ formatDay(row.date) }}</td>
+                    <td class="wide"><div class="lp-cell"><span class="lp-cell__main" [title]="row.description">{{ row.description || 'Sin descripción' }}</span>@if (row.reference) {<span class="lp-cell__sub">{{ row.reference }}</span>}</div></td>
+                    <td class="is-num">{{ row.amount > 0 ? formatMoney(row.amount) : '' }}</td>
+                    <td class="is-num">{{ row.amount < 0 ? formatMoney(-row.amount) : '' }}</td>
+                    <td class="is-num">{{ row.balance === null ? '' : formatMoney(row.balance) }}</td>
+                    <td class="wide"><ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: row }" /></td>
+                    <td class="row-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="lp-cards lp-mobile-only">
+            @for (row of rows(); track row.id) {
+              <article class="lp-card lp-card--static">
+                <span class="lp-card__title">{{ row.description || 'Sin descripción' }}</span>
+                <span class="lp-card__row">
+                  <span class="lp-card__amount">{{ row.amount < 0 ? 'Retiro' : 'Depósito' }} {{ formatMoney(abs(row.amount)) }}</span>
+                  <span class="lp-card__side">{{ formatDay(row.date) }}</span>
+                </span>
+                <ng-container [ngTemplateOutlet]="entry" [ngTemplateOutletContext]="{ $implicit: row }" />
+                <span class="card-actions"><ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" /></span>
+              </article>
+            }
+          </div>
+        } @else if (movements().length) {
+          <div class="lg-empty"><strong>Nada en este grupo</strong></div>
+        } @else {
+          <div class="lg-empty">
+            <strong>No hay movimientos de {{ label().toLowerCase() }}</strong>
+            <span>Sube el Excel o el PDF que descargas del banco. Puedes subirlo cada día: lo que ya estaba no se repite.</span>
+            @if (bank()?.last_date; as date) {
+              <span>Lo último que se subió llega al {{ formatDay(date) }}.</span>
+            }
+          </div>
+        }
+      } @else if (loading()) {
+        <div class="lp-cards lp-cards--single" aria-busy="true">
+          @for (slot of [1, 2, 3, 4]; track slot) {
+            <div class="lp-card lp-card--skeleton"></div>
+          }
+        </div>
+      }
+    </div>
+  }
+}
+
+<ng-template #entry let-row>
+  <div class="lp-cell">
+    @if (row.entry) {
+      <span class="lp-status" [attr.data-tone]="row.entry.status === 'draft' ? 'warn' : 'good'">{{ $any(entryTypes)[row.entry.type] }} {{ row.entry.number ?? '(borrador)' }}</span>
+      <span class="lp-cell__sub" [title]="row.entry.concept">{{ row.entry.concept }}</span>
+    } @else {
+      <span class="lp-status" [attr.data-tone]="$any(states)[row.state].tone">{{ $any(states)[row.state].label }}</span>
+      @if (row.payment) {
+        <span class="lp-cell__sub" [title]="row.payment.name">{{ row.payment.kind === 'collection' ? 'Cobro' : 'Pago' }} {{ row.payment.folio }} · {{ row.payment.name }}</span>
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #actions let-row>
+  @if (row.entry) {
+    @if (context.canCreate) {
+      <button type="button" class="lp-btn" [disabled]="busy()" (click)="unlink(row)">No es esta</button>
+    }
+    <button type="button" class="lp-btn" (click)="openEntry(row.entry.id)">Ver póliza</button>
+  } @else if (context.canCreate) {
+    <button type="button" class="lp-btn" (click)="resolve([row])">Buscar o crear póliza</button>
+  }
+</ng-template>

@@ -1,5 +1,10 @@
 # UI — Detalle de orden de compra
 
+## 2026-12-30 — Aviso de factura de otra persona
+
+- Si el RFC de la factura no es de ese proveedor, se abre `core/components/invoice-owner-dialog`: dice de quién es, propone la compra donde va y la mueve con un clic.
+- «Sí es de aquí, dejarla» solo sale cuando es posible; una venta nunca se guarda como compra.
+
 ## 2026-12-02 — Pestaña Lotes rediseñada
 
 - Resumen en celdas (Lotes, Llegaron, Quedan en origen, En almacenes, Migrados, Importe) en vez de una línea de texto.

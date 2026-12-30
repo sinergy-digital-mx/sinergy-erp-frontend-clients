@@ -1,0 +1,93 @@
+@use '../../../features/accounting/styles/acc-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+.message {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin: 0 0 6px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: 18px 0 8px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #a5b4fc;
+    background: #f8faff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 1px;
+  }
+
+  &.is-same {
+    border-color: #86efac;
+    background: #f0fdf4;
+  }
+
+  span {
+    min-width: 0;
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  small {
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  .total {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.keep {
+  margin-right: auto;
+}

@@ -40,11 +40,46 @@
   }
 }
 
-@media (max-width: 1023px) {
-  .list-tabs {
-    overflow-x: auto;
-    scrollbar-width: none;
+// Si las pestañas no caben junto a la razón social, se deslizan dentro de su espacio.
+:host ::ng-deep .list-head__lead {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
+.list-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  a {
+    flex-shrink: 0;
+  }
+}
+
+.pages {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  overflow-x: auto;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+  scrollbar-width: none;
+
+  a {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pages a {
+    height: 36px;
+  }
+
+  .list-tabs {
     a {
       height: 38px;
     }

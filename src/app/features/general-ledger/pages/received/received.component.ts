@@ -11,7 +11,7 @@ import { SatConnectionDialogComponent } from '../../components/sat-connection-di
 import { TermInfoComponent } from '../../components/term-info/term-info.component';
 import { explain } from '../../config/glossary.config';
 import { RECEIVED_STATES, RECEIVED_TYPES } from '../../config/labels.config';
-import type { ReceivedInvoice, ReceivedPage } from '../../models/general-ledger.model';
+import type { ReceivedInvoice, ReceivedPage, SatSummary } from '../../models/general-ledger.model';
 import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
 import { formatDay, formatMoney, movePeriod, periodLabel } from '../../utils/ledger-format.util';
@@ -44,8 +44,11 @@ export class ReceivedComponent {
   readonly icons = { ChevronLeft, ChevronRight };
   readonly states = RECEIVED_STATES;
   readonly types = RECEIVED_TYPES;
+  readonly plural = { I: 'Facturas', E: 'Notas de crédito', P: 'Complementos de pago' };
   readonly formatDay = formatDay;
+  readonly formatMoney = formatMoney;
   readonly result = signal<ReceivedPage | null>(null);
+  readonly summary = signal<SatSummary | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly filter = signal<Filter | null>(null);
@@ -89,6 +92,7 @@ export class ReceivedComponent {
       untracked(() => {
         this.result.set(null);
         this.load();
+        this.loadSummary();
       });
     });
   }
@@ -176,6 +180,18 @@ export class ReceivedComponent {
 
   download(row: ReceivedInvoice): void {
     this.run(this.api.receivedXml(this.context.fiscalId(), row.uuid), 'No se pudo descargar la factura');
+  }
+
+  /** Es un dato aparte: si falla, la lista de facturas sigue funcionando. */
+  private loadSummary(): void {
+    const [fiscalId, period] = [this.context.fiscalId(), this.context.period()];
+    this.summary.set(null);
+    this.api.satSummary(fiscalId, period).subscribe({
+      next: (summary) => {
+        if (this.context.fiscalId() === fiscalId && this.context.period() === period) this.summary.set(summary);
+      },
+      error: () => undefined,
+    });
   }
 
   private load(): void {

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, switchMap } from 'rxjs/operators';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -19,6 +19,8 @@ import {
 } from '../../models/sales-order-electronic-invoice.model';
 import { SalesOrder, SalesOrderLineItem, Customer } from '../../models/sales-order.model';
 import { SalesOrderInvoiceService } from '../../services/sales-order-invoice.service';
+import { openInvoiceOwnerDialog } from '../../../../core/components/invoice-owner-dialog/invoice-owner-dialog.component';
+import { InvoiceOwnerChoice, readOwnerMismatch } from '../../../../core/components/invoice-owner-dialog/invoice-owner.model';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import {
   countPendingSyncInvoices,
@@ -144,7 +146,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
     this.existingPdf.set(input.files?.[0] ?? null);
   }
 
-  registerExisting(): void {
+  registerExisting(ownerConfirmed = false, orderId = this.orderId, folio = ''): void {
     const xml = this.existingXml();
     const pdf = this.existingPdf();
     const uuid = this.existingUuid().trim();
@@ -153,21 +155,34 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
       return;
     }
     this.registeringExisting.set(true);
-    this.invoiceService.registerExistingInvoice(this.orderId, { xml, pdf }, uuid).subscribe({
+    this.invoiceService.registerExistingInvoice(orderId, { xml, pdf }, uuid, ownerConfirmed).subscribe({
       next: () => {
         this.registeringExisting.set(false);
         this.showExistingForm.set(false);
         this.existingXml.set(null);
         this.existingPdf.set(null);
         this.existingUuid.set('');
-        this.toast.success('Factura registrada');
+        this.toast.success(folio ? `Factura registrada en ${folio}` : 'Factura registrada');
         this.loadTabData(true);
       },
       error: (error) => {
         this.registeringExisting.set(false);
+        if (this.askOwner(error, (choice) =>
+          choice.action === 'keep'
+            ? this.registerExisting(true)
+            : this.registerExisting(false, choice.order.order_id, choice.order.folio),
+        )) return;
         this.toast.error(resolveHttpErrorMessage(error, 'No se pudo registrar la factura'));
       },
     });
+  }
+
+  /** Si la factura es de otra persona, pregunta dónde va. Devuelve false cuando el error es otro. */
+  private askOwner(error: unknown, done: (choice: InvoiceOwnerChoice) => void): boolean {
+    const mismatch = readOwnerMismatch(error);
+    if (!mismatch) return false;
+    openInvoiceOwnerDialog(this.dialog, mismatch).subscribe((choice) => choice && done(choice));
+    return true;
   }
 
   loadTabData(silent = false): void {
@@ -936,13 +951,13 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
     this.attachPdf.set((event.target as HTMLInputElement).files?.[0] ?? null);
   }
 
-  saveAttach(invoice: SalesOrderElectronicInvoice): void {
+  saveAttach(invoice: SalesOrderElectronicInvoice, ownerConfirmed = false): void {
     const invoiceId = this.invoiceRecordId(invoice);
     const xml = this.attachXml();
     const pdf = this.attachPdf();
     if (!invoiceId || (!xml && !pdf) || this.attachingId()) return;
     this.attachingId.set(invoiceId);
-    this.invoiceService.attachManualFiles(this.orderId, invoiceId, { xml, pdf }).subscribe({
+    this.invoiceService.attachManualFiles(this.orderId, invoiceId, { xml, pdf }, ownerConfirmed).subscribe({
       next: () => {
         this.attachingId.set(null);
         this.attachOpenId.set(null);
@@ -953,11 +968,48 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
       },
       error: (error) => {
         this.attachingId.set(null);
+        if (this.askOwner(error, (choice) =>
+          choice.action === 'keep'
+            ? this.saveAttach(invoice, true)
+            : this.moveInvoice(invoice, invoiceId, { xml, pdf }, choice.order),
+        )) return;
         this.toast.error(resolveHttpErrorMessage(error, 'No se pudieron guardar los archivos'), {
           duration: 12000,
         });
       },
     });
+  }
+
+  /** Quita la factura de esta orden y la registra en la que le toca. */
+  private moveInvoice(
+    invoice: SalesOrderElectronicInvoice,
+    invoiceId: string,
+    files: { xml: File | null; pdf: File | null },
+    order: { order_id: string; folio: string },
+  ): void {
+    this.attachingId.set(invoiceId);
+    this.invoiceService
+      .unlinkManualInvoice(this.orderId, invoiceId)
+      .pipe(
+        switchMap(() =>
+          this.invoiceService.registerExistingInvoice(order.order_id, files, files.xml ? '' : String(invoice.uuid || '')),
+        ),
+      )
+      .subscribe({
+        next: () => {
+          this.attachingId.set(null);
+          this.attachOpenId.set(null);
+          this.toast.success(`La factura pasó a ${order.folio}`);
+          this.loadTabData(true);
+        },
+        error: (error) => {
+          this.attachingId.set(null);
+          this.toast.error(resolveHttpErrorMessage(error, `No se pudo pasar la factura a ${order.folio}. Regístrala ahí`), {
+            duration: 12000,
+          });
+          this.loadTabData(true);
+        },
+      });
   }
 
   canUnlinkManual(invoice: SalesOrderElectronicInvoice): boolean {

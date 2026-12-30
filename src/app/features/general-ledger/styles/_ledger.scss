@@ -256,3 +256,103 @@ $accent: #2563eb;
     }
   }
 }
+
+// Renglones con casilla, acciones a la derecha y avisos: Bancos y Devolución de IVA.
+@mixin work-rows {
+  .is-loading {
+    opacity: 0.6;
+  }
+
+  .pick {
+    width: 34px;
+
+    input {
+      width: 15px;
+      height: 15px;
+      accent-color: $accent;
+      vertical-align: middle;
+    }
+  }
+
+  .date {
+    white-space: nowrap;
+  }
+
+  .wide {
+    width: 30%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-actions {
+    text-align: right;
+    white-space: nowrap;
+
+    .lp-btn {
+      margin-left: 0.3rem;
+    }
+  }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+
+    .lp-btn {
+      height: 36px;
+    }
+  }
+
+  .notice {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 0.5rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 0.84rem;
+    line-height: 1.5;
+
+    p {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
+
+    &.is-warn {
+      background: #fff7ed;
+      color: #7c2d12;
+    }
+  }
+
+  .notice__close {
+    display: inline-flex;
+    padding: 0.35rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  @media (max-width: 1023px) {
+    .list-filters {
+      flex-wrap: wrap;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .notice {
+      flex-wrap: wrap;
+
+      p {
+        flex: 1 1 100%;
+      }
+    }
+  }
+}

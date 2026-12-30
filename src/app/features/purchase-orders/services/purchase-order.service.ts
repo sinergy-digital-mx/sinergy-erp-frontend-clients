@@ -28,6 +28,7 @@ import {
   PurchaseOrderExportType,
 } from '../models/filters.model';
 import { Payment, RegisterPaymentResponse } from '../models/payment.model';
+import { readOwnerMismatch } from '../../../core/components/invoice-owner-dialog/invoice-owner.model';
 import { environment } from '../../../../environments/environment';
 import { VendorCatalogProduct, VendorProductsQuery } from '../models/vendor-catalog.model';
 import { PurchaseOrderLocationsResponse } from '../models/purchase-order-location.model';
@@ -436,12 +437,14 @@ export class PurchaseOrderService {
       .pipe(catchError(error => this.handleError(error)));
   }
 
-  uploadOrderDocument(orderId: string, file: File, documentTypeId: number): Observable<any> {
+  uploadOrderDocument(orderId: string, file: File, documentTypeId: number, ownerConfirmed = false): Observable<any> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('document_type_id', String(documentTypeId));
+    if (ownerConfirmed) formData.append('owner_confirmed', '1');
     return this.http.post<any>(`${this.baseUrl}/${orderId}/documents`, formData)
-      .pipe(catchError(error => this.handleError(error)));
+      // El aviso de factura de otro proveedor lleva datos que la pantalla necesita completos.
+      .pipe(catchError(error => (readOwnerMismatch(error) ? throwError(() => error) : this.handleError(error))));
   }
 
   deleteOrderDocument(documentId: string): Observable<{ message: string }> {

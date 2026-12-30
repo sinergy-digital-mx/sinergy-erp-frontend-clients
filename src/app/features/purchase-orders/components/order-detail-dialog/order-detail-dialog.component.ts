@@ -11,6 +11,8 @@ import { Document, DocumentLanguage, DocumentType, PurchaseOrder } from '../../m
 import { purchaseOrderReceivedLots } from '../../models/purchase-order-lot.model';
 import { LineItem } from '../../models/line-item.model';
 import { PurchaseOrderService } from '../../services/purchase-order.service';
+import { openInvoiceOwnerDialog } from '../../../../core/components/invoice-owner-dialog/invoice-owner-dialog.component';
+import { readOwnerMismatch } from '../../../../core/components/invoice-owner-dialog/invoice-owner.model';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
 import {
   PurchaseOrderNotesDialogComponent,
@@ -1231,7 +1233,7 @@ export class OrderDetailDialogComponent {
     input.value = '';
   }
 
-  submitUploadDocument(): void {
+  submitUploadDocument(ownerConfirmed = false, target?: { order_id: string; folio: string }): void {
     const order = this.order();
     const documentTypeId = this.selectedDocumentTypeId();
     const file = this.selectedUploadFile;
@@ -1243,18 +1245,26 @@ export class OrderDetailDialogComponent {
     }
 
     this.uploadingDocument.set(true);
-    this.purchaseOrderService.uploadOrderDocument(order.id, file, Number(documentTypeId)).subscribe({
+    this.purchaseOrderService.uploadOrderDocument(target?.order_id ?? order.id, file, Number(documentTypeId), ownerConfirmed).subscribe({
       next: () => {
         this.uploadingDocument.set(false);
         this.showUploadDocumentModal.set(false);
         this.selectedUploadFile = null;
         this.selectedUploadFileName = '';
         this.uploadDocumentNotes = '';
-        this.toast.success('Documento subido correctamente');
+        this.toast.success(target ? `La factura quedó en ${target.folio}` : 'Documento subido correctamente');
         this.loadDocuments(order.id);
       },
       error: (error) => {
         this.uploadingDocument.set(false);
+        const mismatch = readOwnerMismatch(error);
+        if (mismatch) {
+          openInvoiceOwnerDialog(this.dialog, mismatch).subscribe((choice) => {
+            if (choice?.action === 'keep') this.submitUploadDocument(true);
+            else if (choice) this.submitUploadDocument(false, choice.order);
+          });
+          return;
+        }
         this.toast.error(error?.message || 'Error al subir documento');
       }
     });

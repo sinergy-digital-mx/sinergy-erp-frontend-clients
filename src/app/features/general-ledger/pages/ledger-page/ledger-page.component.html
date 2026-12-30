@@ -1,8 +1,8 @@
 <div class="list-page">
   <app-page-header title="Contabilidad">
     <nav pageTabs class="list-tabs" aria-label="Secciones de Contabilidad">
-      @for (tab of tabs; track tab.path) {
-        <a #link [routerLink]="tab.path" routerLinkActive="is-on" (isActiveChange)="$event && link.scrollIntoView({ block: 'nearest', inline: 'center' })">{{ tab.label }}</a>
+      @for (item of tabs; track item.label) {
+        <a [routerLink]="item.pages[0].path" [class.is-on]="item === tab()" [attr.aria-current]="item === tab() ? 'page' : null">{{ item.label }}</a>
       }
     </nav>
     @if (context.fiscals().length > 1) {
@@ -38,6 +38,15 @@
       <app-ledger-start />
     }
     @default {
+      @if (tab(); as current) {
+        @if (current.pages.length > 1) {
+          <nav class="pages" [attr.aria-label]="current.label">
+            @for (item of current.pages; track item.path) {
+              <a class="lp-chip-toggle" [routerLink]="item.path" routerLinkActive="is-on" ariaCurrentWhenActive="page">{{ item.label }}</a>
+            }
+          </nav>
+        }
+      }
       <router-outlet />
     }
   }

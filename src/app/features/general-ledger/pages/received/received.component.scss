@@ -136,3 +136,58 @@
     flex: 1 1 100%;
   }
 }
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-shrink: 0;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  section {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid ledger.$border;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  h2 {
+    margin: 0 0 0.35rem;
+    color: ledger.$ink;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.75rem;
+    margin: 0;
+  }
+
+  dt,
+  dd span {
+    color: ledger.$muted;
+    font-size: 0.78rem;
+  }
+
+  dd {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0;
+  }
+
+  strong {
+    color: ledger.$ink;
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 720px) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
