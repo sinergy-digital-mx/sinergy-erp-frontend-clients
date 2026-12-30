@@ -1,12 +1,39 @@
 {
-  "version": "0.0.544",
-  "buildId": "0.0.544-1798587531088",
-  "builtAt": "2026-12-29T23:38:51.088Z",
+  "version": "0.0.545",
+  "buildId": "0.0.545-1798593573526",
+  "builtAt": "2026-12-30T01:19:33.526Z",
   "channel": "frontend",
   "changes": [
     {
+      "scope": "frontend",
+      "message": "Actualización de precios: puede haber varios borradores a la vez, sin repetir lista, y cada uno muestra solo los productos con precio en sus listas.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Envío de listas: ya no depende de un borrador. Todas las listas activas salen siempre con los precios en uso para descargar o enviar por correo.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "message": "Envío de listas: con IA indicas cómo quieres el PDF o Excel de una lista o de un cliente, y puedes adjuntar un archivo de ejemplo.",
+      "module": "products",
+      "moduleLabel": "Productos",
+      "requires": [
+        "price_updates"
+      ]
+    },
+    {
       "scope": "backend",
-      "message": "Actualización de precios: un precio nuevo en una lista toma el IVA o IEPS que el producto ya usa en sus otras listas.",
+      "message": "Envío de listas: corregido el correo a clientes registrados, que se rechazaba.",
       "module": "products",
       "moduleLabel": "Productos",
       "requires": [
