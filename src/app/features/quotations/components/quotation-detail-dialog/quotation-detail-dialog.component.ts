@@ -21,6 +21,7 @@ import { RemoveTrailingZerosPipe } from '../../../../core/pipes/remove-trailing-
 import { formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { formatUnitAmount } from '../../../../core/utils/unit-money.util';
 import { QUOTATION_PERMISSIONS } from '../../config/permissions.config';
+import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { CreateSalesOrderModalComponent } from '../../../sales-orders/components/create-sales-order-modal/create-sales-order-modal.component';
 import { orderCloneDialogConfig } from '../../../../core/utils/order-clone.util';
 import { openInvoicePdfViewer } from '../../../accounting/components/invoice-pdf-viewer-dialog/invoice-pdf-viewer-dialog.component';
@@ -190,6 +191,7 @@ export class QuotationDetailDialogComponent implements OnInit {
   canUpdate = false;
   canClone = false;
   canSendPerm = false;
+  canCancelInvoicePerm = false;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { quotationId: string },
@@ -231,6 +233,7 @@ export class QuotationDetailDialogComponent implements OnInit {
     this.canUpdate = this.auth.hasPermission(QUOTATION_PERMISSIONS.update);
     this.canClone = this.auth.hasAdminRole() || this.auth.hasPermission(QUOTATION_PERMISSIONS.create);
     this.canSendPerm = this.auth.hasPermission(QUOTATION_PERMISSIONS.send);
+    this.canCancelInvoicePerm = this.auth.hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.cancel);
     this.reload();
   }
 

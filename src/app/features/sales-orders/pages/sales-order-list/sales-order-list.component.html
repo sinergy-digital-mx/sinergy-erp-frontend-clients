@@ -41,7 +41,7 @@
       <lucide-icon [img]="DownloadIcon" [size]="13"></lucide-icon>
       <span class="so-btn-label">Descargar Excel</span>
     </button>
-    <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="navigateToCreate()">
+    <button pageActions type="button" class="lp-btn lp-btn--primary" [style.display]="canCreateOrder() ? null : 'none'" (click)="navigateToCreate()">
       <lucide-icon [img]="PlusIcon" [size]="13"></lucide-icon>
       Crear
     </button>

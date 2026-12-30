@@ -2,6 +2,11 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-30 — Botones según permisos
+
+- Cada acción (editar, notas, vendedor, envío, pagos, anticipo, cancelar) sale solo si el rol la tiene: `config/order-access.config.ts`. El servidor también la bloquea.
+- Cancelar factura pide `electronic_invoices:Cancel`; antes bastaba con poder timbrar. «Crear» en la lista pide permiso de crear o editar órdenes.
+
 ## 2026-12-29 — Solicitar cancelación
 - Con la regla «Autorizar cancelaciones», quien no puede cancelar ve «Solicitar cancelación» (con motivo) y luego «Cancelación solicitada». Al gerente se le muestra quién la pidió y por qué.
 

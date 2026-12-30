@@ -83,6 +83,7 @@ import { ViewColorsService } from '../../services/view-colors.service';
 import { ViewColorsDialogComponent, ViewColorsDialogData } from '../../components/view-colors-dialog/view-colors-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SALES_ORDER_PERMISSIONS } from '../../config/permissions.config';
+import { canOrderAction } from '../../config/order-access.config';
 import { ArrowLeftRight, ChartLine, ChevronRight, Download, LucideAngularModule, Palette, Plus, RefreshCw, SlidersHorizontal, X } from 'lucide-angular';
 
 type LpTone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
@@ -228,6 +229,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   readonly canViewStats = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewStats));
 
   /** Tarjetas de operación: permiso aparte; con los dos se alterna entre ellas y las de ventas. */
+  readonly canCreateOrder = signal(canOrderAction(this.authService, 'sell'));
   readonly canViewOperation = signal(this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewOperationStats));
   private readonly preferSales = signal(localStorage.getItem(STRIP_KEY) === 'sales');
   readonly strip = computed<'sales' | 'operation' | null>(() => {
@@ -572,6 +574,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
       const changed = known && allowed !== this.canViewStats();
       known = true;
       this.canViewStats.set(allowed);
+      this.canCreateOrder.set(canOrderAction(this.authService, 'sell'));
       const operation = this.authService.hasPermission(SALES_ORDER_PERMISSIONS.viewOperationStats);
       if (operation && !this.canViewOperation()) {
         this.canViewOperation.set(true);

@@ -133,7 +133,7 @@
             <span>{{ editLabel() }}</span>
           </button>
         }
-        @if (orderRules().confirm_to_customer && order()!.general_status !== 'Cancelada') {
+        @if (orderRules().confirm_to_customer && order()!.general_status !== 'Cancelada' && can('sell')) {
           <button type="button" class="refresh-btn send-btn" title="Enviar al cliente por WhatsApp o correo" aria-label="Enviar al cliente por WhatsApp o correo" (click)="openConfirmation()">
             <i class="fi fi-rr-paper-plane"></i>
           </button>
@@ -708,7 +708,7 @@
           </section>
         }
 
-        @if (canCloneOrder() || showCancelOrderButton() || order()!.can_send_to_collection || order()!.can_withdraw_from_collection || order()!.can_stamp_advance) {
+        @if (canCloneOrder() || showCancelOrderButton() || (order()!.can_send_to_collection && can('collection')) || (order()!.can_withdraw_from_collection && can('collection')) || (order()!.can_stamp_advance && can('stampAdvance'))) {
           <div class="sidebar-spacer" aria-hidden="true"></div>
           <div class="action-buttons">
             @if (canCloneOrder()) {
@@ -717,18 +717,18 @@
                 Clonar orden
               </button>
             }
-            @if (order()!.can_stamp_advance) {
+            @if (order()!.can_stamp_advance && can('stampAdvance')) {
               <button type="button" class="btn-convert-order" (click)="openAdvanceInvoice()">
                 <i class="fi fi-rr-file-invoice"></i>
                 Factura de anticipo
               </button>
             }
-            @if (order()!.can_send_to_collection) {
+            @if (order()!.can_send_to_collection && can('collection')) {
               <button type="button" class="btn-convert-order" (click)="sendOrderToCollection()">
                 Enviar a cobranza
               </button>
             }
-            @if (order()!.can_withdraw_from_collection) {
+            @if (order()!.can_withdraw_from_collection && can('collection')) {
               <button type="button" class="btn-cancel-order" (click)="withdrawOrderFromCollection()">
                 Quitar de cobranza
               </button>
@@ -1231,18 +1231,20 @@
                             <lucide-icon [img]="payIcons.Paperclip" [size]="14"></lucide-icon>
                           </button>
                         }
-                        <label class="pay-act" [class.is-disabled]="uploadingPaymentDocId() === payment.id"
-                               [title]="uploadingPaymentDocId() === payment.id ? 'Subiendo…' : 'Subir comprobante'">
-                          @if (uploadingPaymentDocId() === payment.id) {
-                            <i class="fi fi-rr-spinner animate-spin"></i>
-                          } @else {
-                            <lucide-icon [img]="payIcons.Upload" [size]="14"></lucide-icon>
-                          }
-                          <input type="file" class="sr-only"
-                                 accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"
-                                 [disabled]="uploadingPaymentDocId() === payment.id"
-                                 (change)="onPaymentDocumentSelected(payment, $event)" />
-                        </label>
+                        @if (can('registerPayment')) {
+                          <label class="pay-act" [class.is-disabled]="uploadingPaymentDocId() === payment.id"
+                                 [title]="uploadingPaymentDocId() === payment.id ? 'Subiendo…' : 'Subir comprobante'">
+                            @if (uploadingPaymentDocId() === payment.id) {
+                              <i class="fi fi-rr-spinner animate-spin"></i>
+                            } @else {
+                              <lucide-icon [img]="payIcons.Upload" [size]="14"></lucide-icon>
+                            }
+                            <input type="file" class="sr-only"
+                                   accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/jpeg,image/png,image/heic,image/heif"
+                                   [disabled]="uploadingPaymentDocId() === payment.id"
+                                   (change)="onPaymentDocumentSelected(payment, $event)" />
+                          </label>
+                        }
                         @if (canDeletePayment(payment)) {
                           <button type="button" class="pay-act pay-act--danger" (click)="deletePayment(payment)"
                                   [disabled]="deletingPaymentId() === payment.id" title="Eliminar pago" aria-label="Eliminar pago">

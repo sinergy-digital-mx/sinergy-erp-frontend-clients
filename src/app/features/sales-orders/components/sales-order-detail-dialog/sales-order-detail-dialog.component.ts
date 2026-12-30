@@ -193,6 +193,7 @@ import { FormsModule } from '@angular/forms';
 import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
 import { formatTime12 } from '../../../../core/utils/time-input.util';
 import { OrderWindowService } from '../../services/order-window.service';
+import { OrderAction, canOrderAction } from '../../config/order-access.config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
@@ -396,9 +397,14 @@ export class SalesOrderDetailDialogComponent {
   selectedRegenerateLanguage = signal<SalesDocumentLanguage>('es');
   keepPreviousDocument = signal(false);
 
+  /** Permiso del usuario para la acción; el servidor lo vuelve a revisar. */
+  can(action: OrderAction): boolean {
+    return canOrderAction(this.authService, action);
+  }
+
   canEditLines = computed(() => {
     const order = this.order();
-    if (!order) return false;
+    if (!order || !this.can('sell')) return false;
     if (typeof order.can_edit_lines === 'boolean') {
       return order.can_edit_lines;
     }
@@ -411,17 +417,17 @@ export class SalesOrderDetailDialogComponent {
 
   canEditNotes = computed(() => {
     const status = this.order()?.general_status ?? this.order()?.status ?? '';
-    return status !== 'Cancelada';
+    return status !== 'Cancelada' && this.can('notes');
   });
 
   canEditSeller = computed(() => {
     const status = this.order()?.general_status ?? this.order()?.status ?? '';
-    return status !== 'Cancelada';
+    return status !== 'Cancelada' && this.can('sell');
   });
 
   showCancelOrderButton = computed(() => {
     const status = this.order()?.general_status ?? this.order()?.status ?? '';
-    return status !== 'Cancelada';
+    return status !== 'Cancelada' && this.can('cancel');
   });
 
   /** Regla de la organización: sin permiso de cancelar se solicita y se autoriza en Caja › Cancelar. */
@@ -466,7 +472,7 @@ export class SalesOrderDetailDialogComponent {
 
   canAddPayment = computed(() => {
     const order = this.order();
-    if (!order) return false;
+    if (!order || !this.can('registerPayment')) return false;
     const status = order.general_status ?? order.status;
     if (status === 'Cancelada') return false;
     const paymentStatus = this.getPaymentStatus().trim().toLowerCase();
@@ -639,7 +645,7 @@ export class SalesOrderDetailDialogComponent {
   /** Creada que pasa por Mesa de Control: se puede intentar apartar ya. */
   canHoldStock(): boolean {
     const order = this.order();
-    return !!order && order.general_status === 'Creada' && !!order.requires_selection_assembly;
+    return !!order && order.general_status === 'Creada' && !!order.requires_selection_assembly && this.can('operate');
   }
 
   holdStock(): void {
@@ -959,12 +965,12 @@ export class SalesOrderDetailDialogComponent {
 
   canToggleForShipping(): boolean {
     const order = this.order();
-    return !!order && order.general_status !== 'Cancelada' && !this.shippingSaving();
+    return !!order && order.general_status !== 'Cancelada' && !this.shippingSaving() && this.can('shipping');
   }
 
   canEditLogistics(): boolean {
     const status = this.order()?.general_status;
-    return !!status && status !== 'Cancelada' && status !== 'En Camino' && status !== 'En camión';
+    return !!status && status !== 'Cancelada' && status !== 'En Camino' && status !== 'En camión' && this.can('shipping');
   }
 
   reassignRoute(): void {
@@ -1897,7 +1903,7 @@ export class SalesOrderDetailDialogComponent {
   }
 
   canDeletePayment(payment: SalesOrderPayment): boolean {
-    return isManualSalesOrderPayment(payment);
+    return isManualSalesOrderPayment(payment) && this.can('deletePayment');
   }
 
   paymentDocuments(payment: SalesOrderPayment): SalesOrderPaymentDocument[] {

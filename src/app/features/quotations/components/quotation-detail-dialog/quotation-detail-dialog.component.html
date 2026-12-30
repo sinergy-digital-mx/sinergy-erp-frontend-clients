@@ -307,7 +307,7 @@
           Generar venta
         </button>
       }
-      @if (header()!.advance_invoice && !header()!.advance_invoice!.applied && !header()!.advances_pos_only) {
+      @if (canCancelInvoicePerm && header()!.advance_invoice && !header()!.advance_invoice!.applied && !header()!.advances_pos_only) {
         <button type="button" class="btn-cancel-order" (click)="cancelAdvanceInvoice()">
           Cancelar anticipo
         </button>

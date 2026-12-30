@@ -99,11 +99,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
   );
 
   canStamp = computed(() => this.hasInvoicePermission(ELECTRONIC_INVOICING_PERMISSIONS.stamp));
-  canCancel = computed(
-    () =>
-      this.hasInvoicePermission(ELECTRONIC_INVOICING_PERMISSIONS.cancel) ||
-      this.hasInvoicePermission(ELECTRONIC_INVOICING_PERMISSIONS.stamp)
-  );
+  canCancel = computed(() => this.hasInvoicePermission(ELECTRONIC_INVOICING_PERMISSIONS.cancel));
   canSyncSat = computed(() => this.hasInvoicePermission(ELECTRONIC_INVOICING_PERMISSIONS.syncSat));
 
   summaryText = computed(() => {
@@ -965,7 +961,7 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
   }
 
   canUnlinkManual(invoice: SalesOrderElectronicInvoice): boolean {
-    return invoice.metadata?.registered_existing === true && !!this.invoiceRecordId(invoice);
+    return this.canStamp() && invoice.metadata?.registered_existing === true && !!this.invoiceRecordId(invoice);
   }
 
   unlinkManual(invoice: SalesOrderElectronicInvoice): void {

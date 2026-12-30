@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { SalesOrder } from '../../models/sales-order.model';
 import { SalesOrderService } from '../../services/sales-order.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { canOrderAction } from '../../config/order-access.config';
 import { warehouseControlJobStatusLabel } from '../../../warehouse-control/models/warehouse-control.model';
 import { AddToShippingDialogComponent } from '../../../warehouse-control/components/add-to-shipping-dialog/add-to-shipping-dialog.component';
 
@@ -18,6 +20,7 @@ export class SalesOrderControlDeskTabComponent {
   @Output() changed = new EventEmitter<void>();
 
   private orders = inject(SalesOrderService);
+  private readonly canOperate = canOrderAction(inject(AuthService), 'operate');
   private dialog = inject(MatDialog);
   acting = signal(false);
   error = signal<string | null>(null);
@@ -27,12 +30,14 @@ export class SalesOrderControlDeskTabComponent {
   }
 
   canSend(): boolean {
+    if (!this.canOperate) return false;
     if (this.order.sales_order_type === 'POS' || this.order.sale_scope === 'services') return false;
     if (this.order.requires_selection_assembly && this.order.control_desk?.job_id) return false;
     return this.order.general_status === 'Reservada';
   }
 
   canRemove(): boolean {
+    if (!this.canOperate) return false;
     const desk = this.order.control_desk;
     if (!this.order.requires_selection_assembly || !desk?.job_id) return false;
     return !desk.status || desk.status === 'released';
