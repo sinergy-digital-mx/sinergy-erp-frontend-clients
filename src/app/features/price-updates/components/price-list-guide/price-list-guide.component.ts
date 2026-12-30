@@ -13,15 +13,15 @@ export class PriceListGuideComponent {
     {
       n: 1,
       icon: 'fi-rr-add-document',
-      title: 'Crea la versión de la semana',
-      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la vigencia y eliges qué listas vas a modificar. El borrador copia los precios que hoy están en uso y el último costo de compra de cada producto.',
-      tip: 'Solo hay un borrador a la vez.',
+      title: 'Crea un borrador con sus listas',
+      text: 'Botón "Nueva versión". Le pones nombre (sale solo: "Semana 49 · 2026"), la vigencia y eliges las listas que vas a trabajar. Salen solo los productos con precio en esas listas: si una tiene 200 y otra 100, y comparten 70, verás 230.',
+      tip: 'Puedes tener varios borradores, cada uno con sus listas.',
     },
     {
       n: 2,
       icon: 'fi-rr-settings',
-      title: 'Elige con el engrane qué listas ver y modificar',
-      text: 'En la hoja, el engrane "Listas" tiene dos columnas: el ojo muestra u oculta la lista en la hoja, y el lápiz la deja modificar en este borrador. Las listas sin lápiz se ven con candado y pasan igual a la versión.',
+      title: 'Agrega o quita listas con el engrane',
+      text: 'En la hoja, el engrane "Listas" muestra u oculta cada lista, cambia su nombre y margen, la quita del borrador o agrega otra. Si una lista ya está en otro borrador, te dice en cuál para que la quites de ahí.',
       tip: 'Ver solo 2 o 3 listas hace la hoja más cómoda. Las ocultas no se pierden.',
     },
     {
@@ -42,14 +42,14 @@ export class PriceListGuideComponent {
       n: 5,
       icon: 'fi-rr-rocket-lunch',
       title: 'Publica',
-      text: 'Al publicar confirmas la vigencia. Los precios cambiados pasan a las listas que usan órdenes de venta y cotizaciones, y la versión anterior queda como "Reemplazada" (historial de solo lectura).',
+      text: 'Al publicar confirmas la vigencia. Los precios cambiados pasan a las listas que usan órdenes de venta y cotizaciones. Las listas que no están en el borrador no se mueven.',
       tip: 'Publicar no se puede deshacer, pero puedes crear otra versión cuando quieras.',
     },
     {
       n: 6,
       icon: 'fi-rr-paper-plane',
       title: 'Descarga y envía a tus clientes',
-      text: 'En la pestaña "Envíos" cada lista tiene su tarjeta: descarga en PDF o Excel, o mándala por correo. Te propone los clientes que tienen esa lista asignada y puedes agregar otros o escribir un correo.',
+      text: 'En "Envío de listas" están siempre todas tus listas, haya o no borrador: descarga en PDF o Excel, o mándalas por correo. Con el botón IA le dices cómo quieres el archivo, para toda la lista o para un cliente, y puedes adjuntar un ejemplo.',
       tip: 'Cada cliente recibe su propio correo. La bitácora guarda quién envió qué y cuándo.',
     },
   ];
@@ -63,7 +63,7 @@ export class PriceListGuideComponent {
 
   readonly statuses = [
     { tone: 'warn', label: 'Borrador', text: 'Se está preparando. Nada cambia en ventas.' },
-    { tone: 'good', label: 'Vigente', text: 'Sus precios son los que se usan hoy. Solo hay una.' },
+    { tone: 'good', label: 'Vigente', text: 'Sus precios son los que se usan hoy en sus listas.' },
     { tone: 'bad', label: 'Vigencia vencida', text: 'Sigue en uso, pero ya pasó su fecha. Es el aviso para crear la siguiente.' },
     { tone: 'neutral', label: 'Reemplazada', text: 'Historial con sus costos y precios. Se puede consultar y descargar.' },
   ];

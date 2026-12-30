@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+.vs-log {
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.vs-log__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+
+  h4 {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: #94a3b8;
+  }
+}
+
+.vs-log__empty {
+  margin: 0;
+  padding: 1.25rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.vs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+
+  th {
+    padding: 0.45rem 0.85rem;
+    background: #f9fafb;
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+
+  td {
+    padding: 0.45rem 0.85rem;
+    border-top: 1px solid #f1f5f9;
+    color: #334155;
+    white-space: nowrap;
+  }
+}
+
+.vs-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #64748b;
+
+  &.is-mail {
+    color: #2563eb;
+  }
+}
+
+.vs-log-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.85rem;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0f172a;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: #64748b;
+  }
+}

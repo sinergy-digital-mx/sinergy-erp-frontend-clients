@@ -469,6 +469,14 @@ export class Sidebar implements OnInit, OnDestroy {
       tenantId: VERDULERIA_ORGANIZATION_ID,
     },
     {
+      label: 'Envío de listas',
+      route: '/price-updates/lists',
+      icon: Tags,
+      id: 'menu-price-lists-send',
+      permission: PERMISSIONS.priceUpdates.send,
+      tenantId: VERDULERIA_ORGANIZATION_ID,
+    },
+    {
       label: 'Costos de compra',
       route: '/price-updates/costs',
       icon: Tags,

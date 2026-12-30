@@ -10,8 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import { ToastService } from '../../../../core/services/toast.service';
-import { Recipient, SendResult, VersionList, VersionSummary } from '../../models/price-list-version.model';
-import { PriceListVersionService } from '../../services/price-list-version.service';
+import { FormatFile, PriceListCard, Recipient, SendResult } from '../../models/price-list-file.model';
+import { PriceListFileService } from '../../services/price-list-file.service';
 import { shortDate, validityText } from '../../utils/price-update-calc';
 
 interface Target {
@@ -21,6 +21,8 @@ interface Target {
   email: string;
   assigned: boolean;
   last_sent_at: string | null;
+  is_current: boolean;
+  format_file: FormatFile | null;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,8 +36,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SendDialogComponent implements OnInit, OnDestroy {
-  @Input({ required: true }) version!: VersionSummary;
-  @Input({ required: true }) list!: VersionList;
+  @Input({ required: true }) list!: PriceListCard;
   @Output() closed = new EventEmitter<void>();
   @Output() sent = new EventEmitter<SendResult>();
 
@@ -60,20 +61,29 @@ export class SendDialogComponent implements OnInit, OnDestroy {
     if (this.xlsx()) out.push('xlsx');
     return out;
   });
+  /** ¿A algún elegido le toca un archivo distinto al marcado? */
+  readonly hasOwnFile = computed(() =>
+    this.targets().some((target) => !!target.format_file && target.format_file !== 'both' && this.selected().has(target.key)),
+  );
   readonly freeEmailValid = computed(() => EMAIL_RE.test(this.freeEmail().trim()));
 
   private searchTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
-    private readonly api: PriceListVersionService,
+    private readonly api: PriceListFileService,
     private readonly toast: ToastService,
   ) {}
 
   ngOnInit(): void {
-    this.subject.set(
-      `Lista de precios ${this.list.name} · vigente ${validityText(this.version.valid_from, this.version.valid_to)}`,
-    );
-    this.api.recipients(this.version.id, this.list.id).subscribe({
+    const { version, format_file } = this.list;
+    const validity = version && !version.expired ? ` · ${validityText(version.valid_from, version.valid_to)}` : '';
+    this.subject.set(`Lista de precios ${this.list.name}${validity}`);
+    // El formato general de la lista dice qué archivo se manda.
+    if (format_file === 'xlsx') {
+      this.pdf.set(false);
+      this.xlsx.set(true);
+    }
+    this.api.recipients(this.list.id).subscribe({
       next: (response) => {
         const targets: Target[] = [];
         for (const recipient of response.assigned) {
@@ -82,8 +92,8 @@ export class SendDialogComponent implements OnInit, OnDestroy {
           targets.push(this.toTarget(recipient, email));
         }
         this.targets.set(targets);
-        // Se preseleccionan los asignados que aún no la recibieron en esta versión.
-        this.selected.set(new Set(targets.filter((t) => !t.last_sent_at).map((t) => t.key)));
+        // Se preseleccionan los asignados que aún no tienen los precios en uso.
+        this.selected.set(new Set(targets.filter((t) => !t.is_current).map((t) => t.key)));
         this.loading.set(false);
       },
       error: () => {
@@ -106,7 +116,7 @@ export class SendDialogComponent implements OnInit, OnDestroy {
     }
     this.searchTimer = setTimeout(() => {
       this.searching.set(true);
-      this.api.recipients(this.version.id, this.list.id, value).subscribe({
+      this.api.recipients(this.list.id, value).subscribe({
         next: (response) => {
           this.results.set(response.results);
           this.searching.set(false);
@@ -126,7 +136,7 @@ export class SendDialogComponent implements OnInit, OnDestroy {
   addFreeEmail(): void {
     const email = this.freeEmail().trim().toLowerCase();
     if (!EMAIL_RE.test(email)) return;
-    this.addTarget({ key: `email:${email}`, name: email, email, assigned: false, last_sent_at: null });
+    this.addTarget({ key: `email:${email}`, name: email, email, assigned: false, last_sent_at: null, is_current: false, format_file: null });
     this.freeEmail.set('');
   }
 
@@ -151,6 +161,10 @@ export class SendDialogComponent implements OnInit, OnDestroy {
     return shortDate(value);
   }
 
+  fileText(file: FormatFile): string {
+    return file === 'both' ? '' : file === 'pdf' ? ' · PDF' : ' · Excel';
+  }
+
   submit(): void {
     if (this.sending() || !this.selectedCount() || !this.formats().length) return;
     const recipients = this.targets()
@@ -158,8 +172,7 @@ export class SendDialogComponent implements OnInit, OnDestroy {
       .map((target) => ({ customer_id: target.customer_id, email: target.email }));
     this.sending.set(true);
     this.api
-      .send(this.version.id, {
-        list_id: this.list.id,
+      .send(this.list.id, {
         formats: this.formats(),
         recipients,
         subject: this.subject().trim() || undefined,
@@ -186,6 +199,8 @@ export class SendDialogComponent implements OnInit, OnDestroy {
       email,
       assigned: recipient.assigned,
       last_sent_at: recipient.last_sent_at,
+      is_current: recipient.is_current,
+      format_file: recipient.format_file,
     };
   }
 

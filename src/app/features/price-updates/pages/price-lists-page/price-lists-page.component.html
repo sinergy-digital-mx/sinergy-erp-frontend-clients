@@ -1,0 +1,104 @@
+<div class="list-page pls-page">
+  <app-page-header title="Envío de listas" subtitle="Siempre con los precios en uso">
+    <app-price-update-tabs pageTabs active="lists" />
+  </app-page-header>
+
+  <app-stat-strip [items]="stats()" [activeKey]="filter()" [loading]="loading()" (select)="applyFilter($event)"></app-stat-strip>
+
+  <div class="list-body">
+    <div class="list-filters">
+      <div class="list-filters__fields">
+        <label class="pv-search">
+          <i class="fi fi-rr-search" aria-hidden="true"></i>
+          <input type="search" placeholder="Buscar lista" aria-label="Buscar lista" [value]="search()" (input)="search.set($any($event.target).value)" />
+        </label>
+        @if (search().trim() || filter()) {
+          <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clearFilters()">
+            <i class="fi fi-rr-filter-slash" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (failed()) {
+      <div class="pls-empty">
+        <b>No se pudieron cargar las listas</b>
+        <button type="button" class="lp-btn" (click)="load()">Reintentar</button>
+      </div>
+    }
+
+    <section class="vs-grid" aria-label="Listas de precio" [attr.aria-busy]="loading()">
+      @if (loading() && !cards().length) {
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="vs-card pls-skeleton" aria-hidden="true"></div>
+        }
+      }
+      @for (list of rows(); track list.id) {
+        <article class="vs-card">
+          <header class="vs-card__head">
+            <span class="vs-badge">{{ list.label }}</span>
+            <div class="vs-card__title">
+              <b [title]="list.name">{{ list.name }}</b>
+              <small [class.is-late]="list.version?.expired">{{ sourceText(list) }}</small>
+            </div>
+          </header>
+
+          <dl class="vs-card__stats">
+            <div><dt>Productos</dt><dd>{{ list.product_count }}</dd></div>
+            <div><dt>Clientes</dt><dd>{{ list.customer_count }}</dd></div>
+            <div>
+              <dt>Enviada a</dt>
+              <dd [title]="list.version ? 'Clientes que ya tienen los precios en uso' : ''">{{ list.version ? list.sent_count : '—' }}</dd>
+            </div>
+          </dl>
+
+          <p class="pls-notes">
+            <span>{{ list.last_sent_at ? 'Último envío ' + short(list.last_sent_at) : 'Sin envíos' }}</span>
+            @if (list.missing_email) { <span>{{ list.missing_email }} sin correo</span> }
+            @if (formatText(list); as text) { <span class="pls-format">{{ text }}</span> }
+            @if (list.draft; as draft) {
+              <a [routerLink]="['/price-updates', draft.id]" title="El borrador no se envía hasta publicarlo">En borrador: {{ draft.name }}</a>
+            }
+          </p>
+
+          <div class="vs-card__actions pls-actions" [class.has-ai]="canFormat">
+            <button type="button" class="vs-btn" [disabled]="!!downloading() || !list.product_count" (click)="download(list, 'pdf')" title="Descargar PDF">
+              <i class="fi fi-rr-file-pdf vs-pdf" aria-hidden="true"></i>
+              {{ downloading() === list.id + ':pdf' ? 'Espera…' : 'PDF' }}
+            </button>
+            <button type="button" class="vs-btn" [disabled]="!!downloading() || !list.product_count" (click)="download(list, 'xlsx')" title="Descargar Excel">
+              <i class="fi fi-rr-file-excel vs-xls" aria-hidden="true"></i>
+              {{ downloading() === list.id + ':xlsx' ? 'Espera…' : 'Excel' }}
+            </button>
+            @if (canFormat) {
+              <button type="button" class="vs-btn pls-ai" [disabled]="!list.product_count" (click)="formatting.set(list)"
+                title="Dile a la IA cómo quieres el archivo de esta lista" [attr.aria-label]="'Formato con IA de ' + list.name">
+                <i class="fi fi-rr-sparkles" aria-hidden="true"></i> IA
+              </button>
+            }
+            <button type="button" class="vs-btn vs-btn--send" [disabled]="!canSend || !list.product_count" (click)="sending.set(list)"
+              [title]="canSend ? 'Enviar por correo' : 'No tienes permiso para enviar listas'">
+              <i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+
+    @if (!loading() && !failed() && !rows().length) {
+      <div class="pls-empty">
+        <b>{{ cards().length ? 'Ninguna lista con este filtro' : 'No hay listas de precio activas' }}</b>
+        <span>{{ cards().length ? 'Limpia los filtros para verlas todas.' : 'Crea una en Productos → Gestionar listas de precios.' }}</span>
+      </div>
+    }
+
+    <app-send-log [logs]="logs()" [loading]="loadingLogs()" />
+  </div>
+</div>
+
+@if (sending(); as list) {
+  <app-send-dialog [list]="list" (closed)="sending.set(null)" (sent)="load()"></app-send-dialog>
+}
+@if (formatting(); as list) {
+  <app-price-list-format-dialog [list]="list" (closed)="formatting.set(null)" (changed)="loadCards()" />
+}

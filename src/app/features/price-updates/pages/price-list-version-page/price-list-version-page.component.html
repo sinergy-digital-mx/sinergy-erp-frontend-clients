@@ -1,8 +1,8 @@
-<div class="list-page pv-page" [class.is-sends]="tab() === 'sends'">
+<div class="list-page pv-page" [class.is-files]="tab() === 'files'">
   <app-page-header [title]="version()?.name || 'Versión'" [subtitle]="version() ? '#' + version()!.number + ' · ' + validity() : null">
     <nav pageTabs class="list-tabs" aria-label="Secciones">
       <button type="button" [class.is-on]="tab() === 'prices'" (click)="setTab('prices')">Precios</button>
-      <button type="button" [class.is-on]="tab() === 'sends'" (click)="setTab('sends')">Envíos</button>
+      <button type="button" [class.is-on]="tab() === 'files'" (click)="setTab('files')">Archivos</button>
     </nav>
     <button pageActions type="button" class="lp-btn" (click)="back()" aria-label="Volver a versiones">
       <i class="fi fi-rr-angle-small-left" aria-hidden="true"></i> Versiones
@@ -17,10 +17,10 @@
         <i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Publicar
       </button>
     }
-    @if (!isDraft() && version() && canSend && tab() === 'prices') {
-      <button pageActions type="button" class="lp-btn lp-btn--primary" (click)="setTab('sends')">
+    @if (version()?.status === 'published' && canSend) {
+      <a pageActions class="lp-btn lp-btn--primary" routerLink="/price-updates/lists">
         <i class="fi fi-rr-paper-plane" aria-hidden="true"></i> Enviar listas
-      </button>
+      </a>
     }
     <app-agent-chat pageActions [config]="agent" (changed)="loadDetail(true)" />
   </app-page-header>
@@ -50,15 +50,11 @@
       @if (isDraft()) {
         <span class="pv-bar__sep pv-hide-sm" aria-hidden="true"></span>
         <span class="pv-bar__item pv-bar__editing">
-          <i class="fi fi-rr-pencil" aria-hidden="true"></i>
-          @if (editableLists().length) {
-            Modificas
-            @for (list of editableLists(); track list.id) {
-              <span class="pv-mini-badge" [title]="list.name">{{ list.label }}</span>
-            }
-          } @else {
-            Ninguna lista en edición
+          <i class="fi fi-rr-tags" aria-hidden="true"></i>
+          @for (list of lists(); track list.id) {
+            <span class="pv-mini-badge" [title]="list.name">{{ list.label }}</span>
           }
+          {{ detail()?.stats?.products }} productos
         </span>
       } @else if (v.published_at) {
         <span class="pv-bar__item pv-hide-sm"><i class="fi fi-rr-rocket-lunch" aria-hidden="true"></i> Publicada {{ v.published_by_name ? 'por ' + v.published_by_name : '' }}</span>
@@ -69,9 +65,9 @@
     </div>
   }
 
-  @if (tab() === 'sends') {
+  @if (tab() === 'files') {
     @if (detail(); as d) {
-      <app-version-sends-panel [detail]="d" [canSend]="canSend"></app-version-sends-panel>
+      <app-version-files-panel [detail]="d" />
     }
   } @else {
     <div class="list-body pv-body">
@@ -88,7 +84,7 @@
             [saving]="savingLists()"
             [available]="detail()?.available_lists ?? []"
             (visibleChange)="onVisibleChange($event)"
-            (editableChange)="onEditableChange($event)"
+            (listRemove)="removingList.set($event)"
             (listSave)="onListSave($event)"
             (listAdd)="onListAdd($event)"></app-list-picker>
           <div class="pv-filters" role="group" aria-label="Filtrar productos">
@@ -107,11 +103,15 @@
         </div>
         @if (isDraft() && canEdit) {
           <div class="pv-tools">
-            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Trae el último costo de compra de todos los productos y agrega los nuevos">
+            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="showAddProduct.set(true)" title="Agrega un producto que aún no tiene precio en estas listas">
+              <i class="fi fi-rr-plus-small" aria-hidden="true"></i>
+              <span><span class="pv-hide-sm">Agregar </span>producto</span>
+            </button>
+            <button type="button" class="lp-btn" [disabled]="!!busy()" (click)="refreshCosts()" title="Trae el último costo de compra de los productos de este borrador">
               <i class="fi fi-rr-refresh" [class.pv-spin]="busy() === 'refresh'" aria-hidden="true"></i>
               <span class="pv-hide-sm">{{ busy() === 'refresh' ? 'Trayendo…' : 'Traer costos' }}</span>
             </button>
-            <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!busy()" (click)="askMargins()" title="Recalcula con margen todas las páginas en las listas que modificas">
+            <button type="button" class="lp-btn lp-btn--primary" [disabled]="!!busy()" (click)="askMargins()" title="Recalcula con margen todos los productos del borrador">
               <i class="fi fi-rr-calculator" aria-hidden="true"></i>
               <span>{{ busy() === 'margins' ? 'Aplicando…' : 'Aplicar márgenes' }}</span>
             </button>
@@ -136,7 +136,7 @@
       @if (isDraft() && hiddenEditable() > 0) {
         <div class="pv-hint">
           <i class="fi fi-rr-eye-crossed" aria-hidden="true"></i>
-          {{ hiddenEditable() }} {{ hiddenEditable() === 1 ? 'lista que modificas está oculta' : 'listas que modificas están ocultas' }}. Al cambiar el costo base también se recalculan.
+          {{ hiddenEditable() }} {{ hiddenEditable() === 1 ? 'lista del borrador está oculta' : 'listas del borrador están ocultas' }}. Al cambiar el costo base también se recalculan.
         </div>
       }
 
@@ -144,7 +144,7 @@
         <div class="pv-empty">
           <i class="fi fi-rr-search-alt" aria-hidden="true"></i>
           <b>Sin productos</b>
-          <span>No hay productos con este filtro o búsqueda.</span>
+          <span>No hay productos con este filtro o búsqueda.@if (isDraft()) { El borrador solo trae productos con precio en sus listas. }</span>
         </div>
       } @else {
         <!-- Escritorio: hoja -->
@@ -161,21 +161,18 @@
                 <th class="sticky product-head" rowspan="2">Producto</th>
                 <th class="cost-group" colspan="3">Costos</th>
                 @for (list of visibleLists(); track list.id) {
-                  <th class="pv-lh" rowspan="2" [class.is-locked]="isDraft() && !list.editable" [class.is-editable]="isDraft() && list.editable"
+                  <th class="pv-lh" rowspan="2"
                     [class.is-tip-open]="openListTip() === list.id" [attr.aria-label]="listTip(list)">
                     <!-- Clic o toque (iPad) abre el nombre; con mouse sale al pasar encima. -->
                     <button type="button" class="pv-lh__btn" (click)="toggleListTip(list.id, $event)" [attr.aria-expanded]="openListTip() === list.id">
                       <span class="pv-lh__label">
-                        @if (isDraft()) {
-                          <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
-                        }
                         {{ list.label }}
                       </span>
                       <small>{{ list.margin_percent == null ? marginText(list) : '+' + list.margin_percent + '%' }}</small>
                     </button>
                     <span class="pv-lh__tip" role="tooltip">
                       <b>{{ list.name }}</b>
-                      <span>{{ marginText(list) === 'Sin margen' ? 'Sin margen' : 'Margen ' + marginText(list) }}@if (isDraft()) { · {{ list.editable ? 'Se modifica' : 'Bloqueada' }} }</span>
+                      <span>{{ marginText(list) === 'Sin margen' ? 'Sin margen' : 'Margen ' + marginText(list) }}</span>
                     </span>
                   </th>
                 }
@@ -235,7 +232,7 @@
                     </button>
                   </td>
                   @for (group of row.groups; track group.listId) {
-                    <td class="price" [class.is-locked]="isDraft() && !group.editable" [class.is-changed]="group.changed">
+                    <td class="price" [class.is-changed]="group.changed">
                       @for (slot of group.slots; track slot.key) {
                           <button type="button" class="price-line" [attr.data-edit-row]="row.id" [attr.data-edit-field]="slot.key" [class.is-manual]="slot.manual" [class.is-changed]="slot.changed" [attr.data-dir]="slot.direction"
                             [title]="slotTitle(slot)" [disabled]="!canEditCells() || !slot.editable" (click)="openEditor(row, slot.key)">
@@ -305,9 +302,8 @@
 
               <div class="pv-card__lists">
                 @for (list of visibleLists(); track list.id; let li = $index) {
-                  <div class="pv-card__list" [class.is-locked]="isDraft() && !list.editable">
+                  <div class="pv-card__list">
                     <span class="pv-card__list-label" [title]="list.name">
-                      @if (isDraft()) { <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i> }
                       {{ list.label }}
                       @if (list.label !== list.name) { <small class="pv-card__list-name">{{ list.name }}</small> }
                     </span>
@@ -372,7 +368,23 @@
 </div>
 
 @if (showPublish() && detail()) {
-  <app-publish-dialog [detail]="detail()!" [currentName]="currentVersionName()" (closed)="showPublish.set(false)" (published)="onPublished($event)"></app-publish-dialog>
+  <app-publish-dialog [detail]="detail()!" (closed)="showPublish.set(false)" (published)="onPublished($event)"></app-publish-dialog>
+}
+
+@if (showAddProduct()) {
+  <app-add-product-dialog [versionId]="version()!.id" (closed)="showAddProduct.set(false)" (added)="onProductAdded($event)" />
+}
+
+@if (removingList(); as list) {
+  <app-pu-confirm-dialog
+    title="¿Quitar la lista del borrador?"
+    [message]="'Se quita ' + list.name + ' con sus precios y los productos que solo estaban por ella.'"
+    detail="Los precios en uso de esa lista no se tocan."
+    confirmLabel="Quitar lista"
+    tone="danger"
+    [busy]="savingLists()"
+    (confirm)="runRemoveList(list)"
+    (cancel)="removingList.set(null)"></app-pu-confirm-dialog>
 }
 
 @if (confirm() === 'discard') {

@@ -1,26 +1,26 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, computed, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { PriceListOption, VersionDetail, VersionSummary } from '../../models/price-list-version.model';
+import { ChangeDetectionStrategy, Component, EventEmitter, OnInit, Output, computed, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { VersionDetail, VersionListResponse, VersionSummary } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
-import { shortDate, validityText } from '../../utils/price-update-calc';
+import { shortDate } from '../../utils/price-update-calc';
 import { addDaysIso, todayIso, weekName } from '../../utils/version-status';
 import { ToastService } from '../../../../core/services/toast.service';
 
 /**
- * Crear borrador: nombre, vigencia y listas que se van a modificar.
- * Todas las listas activas entran en la versión; las no elegidas se copian sin cambios.
+ * Crear borrador: nombre, vigencia y listas que se van a trabajar.
+ * Las que ya están en otro borrador se ven, pero no se pueden elegir.
  */
 @Component({
   selector: 'app-new-version-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [RouterLink],
   templateUrl: './new-version-dialog.component.html',
   styleUrl: './new-version-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewVersionDialogComponent implements OnInit {
-  @Input() lists: PriceListOption[] = [];
-  @Input() current: VersionSummary | null = null;
+  readonly lists = input<VersionListResponse['price_lists']>([]);
+  readonly drafts = input<VersionSummary[]>([]);
   @Output() closed = new EventEmitter<void>();
   @Output() created = new EventEmitter<VersionDetail>();
 
@@ -32,6 +32,13 @@ export class NewVersionDialogComponent implements OnInit {
   readonly saving = signal(false);
   private nameTouched = false;
 
+  readonly options = computed(() =>
+    this.lists().map((list) => ({
+      ...list,
+      draft: this.drafts().find((row) => row.price_list_ids.includes(list.id)) ?? null,
+    })),
+  );
+  readonly takenCount = computed(() => this.options().filter((list) => list.draft).length);
   readonly selectedCount = computed(() => this.selected().size);
   readonly rangeInvalid = computed(() => !!this.validTo() && this.validTo() < this.validFrom());
   readonly days = computed(() => {
@@ -48,17 +55,6 @@ export class NewVersionDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.name.set(weekName(this.validFrom()));
-    // Por defecto se modifican las listas con margen; si ninguna tiene, todas.
-    const withMargin = this.lists.filter((list) => list.margin_percent != null).map((list) => list.id);
-    this.selected.set(new Set(withMargin.length ? withMargin : this.lists.map((list) => list.id)));
-  }
-
-  baseText(): string {
-    if (!this.current) return 'Se copian los precios que hoy están en uso.';
-    return `Se copian los precios en uso (${this.current.name}, vigente ${validityText(
-      this.current.valid_from,
-      this.current.valid_to,
-    )}).`;
   }
 
   onFrom(value: string): void {
@@ -91,11 +87,7 @@ export class NewVersionDialogComponent implements OnInit {
   }
 
   selectAll(on: boolean): void {
-    this.selected.set(new Set(on ? this.lists.map((list) => list.id) : []));
-  }
-
-  marginText(list: PriceListOption): string {
-    return list.margin_percent == null ? 'Sin margen' : `Margen ${Number(list.margin_percent)}%`;
+    this.selected.set(new Set(on ? this.options().filter((list) => !list.draft).map((list) => list.id) : []));
   }
 
   short(value: string): string {

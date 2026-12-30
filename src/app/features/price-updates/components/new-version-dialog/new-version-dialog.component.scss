@@ -64,6 +64,31 @@
   overflow-y: auto;
 }
 
+.nv-taken {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px dashed $pu-line;
+  border-radius: 10px;
+  background: $pu-soft;
+
+  .nv-list-name {
+    color: $pu-muted;
+  }
+
+  a {
+    color: $pu-accent;
+    font-weight: 600;
+  }
+}
+
+.nv-taken__note {
+  font-size: 0.72rem;
+  color: $pu-warn;
+}
+
 .nv-list-name {
   flex: 1;
   min-width: 0;

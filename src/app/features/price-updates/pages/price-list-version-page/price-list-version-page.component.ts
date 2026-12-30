@@ -9,7 +9,7 @@ import {
   signal,
   HostListener,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ProductDetailModalComponent } from '../../../settings/components/product-detail-modal/product-detail-modal.component';
 import { PRODUCT_DETAIL_DIALOG_CONFIG } from '../../../../core/config/form-dialog.config';
@@ -30,11 +30,12 @@ import {
   ProductPriceEditorComponent,
 } from '../../components/product-price-editor/product-price-editor.component';
 import { PublishDialogComponent } from '../../components/publish-dialog/publish-dialog.component';
-import { VersionSendsPanelComponent } from '../../components/version-sends-panel/version-sends-panel.component';
+import { AddProductDialogComponent } from '../../components/add-product-dialog/add-product-dialog.component';
+import { VersionFilesPanelComponent } from '../../components/version-files-panel/version-files-panel.component';
 import { priceAgentConfig } from '../../config/agent.config';
 import type { AgentChatConfig } from '../../../../core/components/agent-chat/agent-chat.model';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
-import { ProductPriceChanges, SheetFilter, VersionDetail, VersionList } from '../../models/price-list-version.model';
+import { ProductPriceChanges, SheetFilter, VersionDetail, VersionList, VersionRow } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
 import {
   ViewRow,
@@ -49,7 +50,7 @@ import {
 } from '../../utils/price-update-calc';
 import { VERSION_STATUS } from '../../utils/version-status';
 
-type Tab = 'prices' | 'sends';
+type Tab = 'prices' | 'files';
 type Confirm = 'discard' | 'margins' | null;
 
 /** Última compra en edición dentro de la celda. */
@@ -74,7 +75,7 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
   cost_pending: 'Con costo nuevo',
 };
 
-/** Hoja de una versión: borrador editable o publicada de solo lectura, y pestaña de envíos. */
+/** Hoja de una versión: borrador editable o publicada de solo lectura, y pestaña de archivos. */
 @Component({
   selector: 'app-price-list-version-page',
   standalone: true,
@@ -86,7 +87,9 @@ const FILTER_LABELS: Record<SheetFilter, string> = {
     ListPickerComponent,
     PublishDialogComponent,
     ConfirmDialogComponent,
-    VersionSendsPanelComponent,
+    VersionFilesPanelComponent,
+    AddProductDialogComponent,
+    RouterLink,
   ],
   templateUrl: './price-list-version-page.component.html',
   styleUrl: './price-list-version-page.component.scss',
@@ -115,6 +118,8 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
   readonly savingLists = signal(false);
   readonly busy = signal<'refresh' | 'margins' | 'discard' | null>(null);
   readonly showPublish = signal(false);
+  readonly showAddProduct = signal(false);
+  readonly removingList = signal<VersionList | null>(null);
   readonly confirm = signal<Confirm>(null);
   readonly editingName = signal(false);
   readonly limit = signal(40);
@@ -196,7 +201,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.versionId = this.route.snapshot.paramMap.get('id') ?? '';
-    if (this.route.snapshot.queryParamMap.get('tab') === 'sends') this.tab.set('sends');
+    if (this.route.snapshot.queryParamMap.get('tab') === 'files') this.tab.set('files');
     this.loadDetail(true);
     // El scroll de la tabla no sube a window: se escucha en captura.
     document.addEventListener('scroll', this.onScrollCapture, true);
@@ -222,7 +227,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.tab.set(tab);
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'sends' ? 'sends' : null },
+      queryParams: { tab: tab === 'files' ? 'files' : null },
       replaceUrl: true,
     });
   }
@@ -291,31 +296,37 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.rebuildRows();
   }
 
-  onEditableChange(ids: string[]): void {
-    const current = this.detail();
-    if (!current || !this.isDraft()) return;
+  runRemoveList(list: VersionList): void {
+    if (this.savingLists()) return;
     this.savingLists.set(true);
-    // Optimista: el engrane responde al instante.
-    this.detail.set({
-      ...current,
-      lists: current.lists.map((list) => ({ ...list, editable: ids.includes(list.id) })),
-    });
-    this.rebuildRows();
-    this.api.update(current.version.id, { editable_list_ids: ids }).subscribe({
+    this.api.removeList(this.versionId, list.id).subscribe({
       next: (detail) => {
         if (!this.alive) return;
         this.savingLists.set(false);
+        this.removingList.set(null);
         this.detail.set(detail);
-        this.rebuildRows();
+        this.page.set(1);
+        this.loadSheet();
+        this.toast.show(`${list.name} salió del borrador`, 'success');
       },
       error: (err) => {
         if (!this.alive) return;
         this.savingLists.set(false);
-        this.detail.set(current);
-        this.rebuildRows();
-        this.toast.show(err?.error?.message || 'No se pudo guardar', 'error');
+        this.removingList.set(null);
+        this.toast.show(err?.error?.message || 'No se pudo quitar la lista', 'error');
       },
     });
+  }
+
+  /** El producto nuevo queda a la vista para ponerle precio. */
+  onProductAdded(row: VersionRow): void {
+    this.showAddProduct.set(false);
+    this.filter.set('all');
+    this.search.set(row.code);
+    this.page.set(1);
+    this.loadSheet();
+    this.refreshStats();
+    this.toast.show(`${row.name} agregado. Ponle su precio en la hoja.`, 'success');
   }
 
   /** Nombre o margen de una lista desde el engrane "Listas". */
@@ -432,7 +443,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   askMargins(): void {
     if (!this.marginTargets().length) {
-      this.toast.show('Las listas que modificas no tienen margen. Asígnalo en el engrane Listas.', 'info');
+      this.toast.show('Las listas de este borrador no tienen margen. Asígnalo en el engrane Listas.', 'info');
       return;
     }
     this.confirm.set('margins');
@@ -485,13 +496,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     this.showPublish.set(false);
     this.detail.set(detail);
     this.toast.show(`${detail.version.name} publicada`, 'success');
-    this.rebuildRows();
-    this.setTab('sends');
-  }
-
-  currentVersionName(): string | null {
-    // La versión de la que salió este borrador es la vigente al crearlo.
-    return this.version()?.base_version?.name ?? null;
+    void this.router.navigate(['/price-updates/lists']);
   }
 
   // ---------------------------------------------------------------------------
@@ -650,8 +655,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   listTip(list: VersionList): string {
     const margin = this.marginText(list) === 'Sin margen' ? 'Sin margen' : `Margen ${this.marginText(list).toLowerCase()}`;
-    const state = this.isDraft() ? (list.editable ? 'Se modifica en este borrador' : 'Bloqueada en este borrador') : '';
-    return [list.name, margin, state].filter(Boolean).join(' · ');
+    return `${list.name} · ${margin}`;
   }
 
   marginText(list: VersionList): string {
@@ -706,7 +710,6 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
     if (slot.price == null && slot.current != null) parts.push(`Precio actual del catálogo: ${slot.currentText}. Esta versión aún no lo cambia`);
     if (slot.changed) parts.push(`Antes: ${slot.previousText}`);
     if (slot.manual) parts.push(`Capturado a mano · por margen sería ${slot.calculated?.toFixed(2)}`);
-    if (this.isDraft() && !slot.editable) parts.push('Lista bloqueada en este borrador');
     return parts.join(' · ');
   }
 
@@ -777,7 +780,7 @@ export class PriceListVersionPageComponent implements OnInit, OnDestroy {
 
   /** Compras captura mientras se revisa el borrador: se avisa qué cambió, sin mover costos ni precios. */
   private pollCosts(): void {
-    if (document.hidden || !this.isDraft() || this.tab() === 'sends' || this.busy() || this.sheetLoading()) return;
+    if (document.hidden || !this.isDraft() || this.tab() === 'files' || this.busy() || this.sheetLoading()) return;
     if (this.savingLists() || this.editing() || this.productEdit() || this.savingIds().size) return;
     this.reloadRows();
     this.refreshStats();

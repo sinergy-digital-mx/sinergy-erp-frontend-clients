@@ -1,0 +1,67 @@
+@use '../../styles/pu-dialog' as *;
+
+.ap-options {
+  display: flex;
+  flex-direction: column;
+  height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 42px;
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    border-bottom: 1px solid #f1f5f9;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #eff6ff;
+    }
+
+    &:disabled {
+      cursor: wait;
+    }
+  }
+
+  span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  b {
+    color: $pu-ink;
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  small {
+    color: $pu-muted;
+    font-size: 0.7rem;
+  }
+
+  em {
+    flex: none;
+    color: $pu-accent;
+    font-size: 0.75rem;
+    font-style: normal;
+    font-weight: 600;
+  }
+}
+
+.ap-empty {
+  padding: 1.5rem 0.5rem;
+  color: $pu-muted;
+  font-size: 0.78rem;
+  text-align: center;
+}

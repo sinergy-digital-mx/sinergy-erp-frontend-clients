@@ -2,11 +2,11 @@
   <section class="guide-hero">
     <div class="guide-hero__text">
       <span class="guide-kicker">Cómo funciona</span>
-      <h3>Una versión por semana, con todas tus listas</h3>
+      <h3>Trabaja solo las listas que vas a actualizar</h3>
       <p>
-        Los costos de compra se actualizan todos los días en una sola lista. Los precios se preparan en una
-        <b>versión</b>: traes los costos, ajustas precios y la publicas con su vigencia. Cada versión publicada
-        conserva los costos y precios con los que se hizo.
+        Los costos de compra se actualizan todos los días en una sola lista. Los precios se preparan en un
+        <b>borrador</b> con las listas que elijas: traes los costos, ajustas precios y lo publicas con su vigencia.
+        Cada versión publicada conserva los costos y precios con los que se hizo.
       </p>
     </div>
     <ol class="guide-flow" aria-label="Estados de una versión">
@@ -61,20 +61,22 @@
         <li><span class="mark mark--up">▲</span> Subió contra el precio vigente.</li>
         <li><span class="mark mark--down">▼</span> Bajó contra el precio vigente.</li>
         <li><span class="mark mark--dot"></span> Capturado a mano (no coincide con el margen).</li>
-        <li><span class="mark mark--lock"><i class="fi fi-rr-lock"></i></span> Lista que no se modifica en este borrador.</li>
       </ul>
     </section>
 
     <section class="guide-card">
       <h4>Reglas</h4>
       <ul class="guide-rules">
-        <li>Una versión incluye <b>todas</b> las listas activas. Las que no modificas pasan igual.</li>
+        <li>Puede haber <b>varios borradores</b>, pero cada lista solo puede estar en uno. Si ya está en otro, el sistema te dice en cuál.</li>
+        <li>El borrador trae solo los productos con precio en sus listas, sin repetirse. Con «Agregar producto» entra uno nuevo.</li>
+        <li>Publicar solo toca las listas de ese borrador. Las demás siguen con su versión.</li>
         <li>Costos de compra es <b>una sola lista</b>, sin versiones. Los productos nuevos aparecen solos.</li>
         <li>Un costo nuevo no cambia ningún precio hasta que lo traes a un borrador.</li>
         <li>Al publicar, los costos de esa versión quedan fijos como historial.</li>
-        <li>Solo puede haber un borrador y una versión vigente.</li>
+        <li>Una versión queda reemplazada cuando todas sus listas ya tienen otra más nueva.</li>
         <li>Al publicar solo se escriben los precios que cambiaron. Lo que no tocaste se queda como está.</li>
-        <li>La lista que se envía incluye solo productos <b>activos</b> con precio en esa lista.</li>
+        <li>Lo que se envía son los precios <b>en uso</b>, solo de productos activos con precio en esa lista. Un borrador nunca se envía.</li>
+        <li>El formato con IA cambia cómo se ve el archivo; los precios siempre salen del sistema.</li>
         <li>Si la vigencia vence y no hay versión nueva, los precios siguen en uso y la versión se marca en rojo.</li>
         <li>Para enviar por correo se necesita una configuración de correo activa (Sistema → Correo).</li>
       </ul>

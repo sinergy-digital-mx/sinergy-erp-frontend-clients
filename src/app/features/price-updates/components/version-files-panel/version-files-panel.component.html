@@ -1,0 +1,37 @@
+<div class="vs">
+  <div class="vs-note" [class.vs-note--draft]="isDraft()">
+    <i class="fi fi-rr-info" aria-hidden="true"></i>
+    <span>
+      @if (isDraft()) {
+        Vista previa con marca de agua. A tus clientes les llega la lista en uso, no este borrador.
+      } @else {
+        Archivos con los precios de esta versión. Para mandarlas a tus clientes, usa
+        <a routerLink="/price-updates/lists">Envío de listas</a>.
+      }
+    </span>
+  </div>
+
+  <section class="vs-grid" aria-label="Listas de esta versión">
+    @for (list of detail().lists; track list.id) {
+      <article class="vs-card">
+        <header class="vs-card__head">
+          <span class="vs-badge">{{ list.label }}</span>
+          <div class="vs-card__title">
+            <b [title]="list.name">{{ list.name }}</b>
+            <small>{{ list.price_count }} precios@if (list.changed_count) { · {{ list.changed_count }} cambios }</small>
+          </div>
+        </header>
+        <div class="vs-card__actions">
+          <button type="button" class="vs-btn" [disabled]="!!downloading()" (click)="download(list, 'pdf')">
+            <i class="fi fi-rr-file-pdf vs-pdf" aria-hidden="true"></i>
+            {{ downloading() === list.id + ':pdf' ? 'Generando…' : 'PDF' }}
+          </button>
+          <button type="button" class="vs-btn" [disabled]="!!downloading()" (click)="download(list, 'xlsx')">
+            <i class="fi fi-rr-file-excel vs-xls" aria-hidden="true"></i>
+            {{ downloading() === list.id + ':xlsx' ? 'Generando…' : 'Excel' }}
+          </button>
+        </div>
+      </article>
+    }
+  </section>
+</div>

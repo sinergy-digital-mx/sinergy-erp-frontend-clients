@@ -1,0 +1,157 @@
+<div class="pu-overlay">
+  <div class="pu-dialog pf" role="dialog" aria-modal="true" aria-labelledby="pf-title">
+    <header class="pu-dialog__head">
+      <div>
+        <h3 id="pf-title"><span class="pu-list-badge">{{ list().label }}</span> Formato de {{ list().name }}</h3>
+        <p>Dile a la IA cómo quieres el archivo. Los productos y precios siempre salen del sistema.</p>
+      </div>
+      <button type="button" class="pu-dialog__close" (click)="ask('close')" aria-label="Cerrar">×</button>
+    </header>
+
+    <div class="pf-target">
+      <label for="pf-customer">Formato para</label>
+      <select id="pf-customer" [disabled]="busy()" (change)="onTarget($any($event.target))">
+        <option value="" [selected]="!customerId()">Todos los clientes de la lista{{ general() ? ' (guardado)' : '' }}</option>
+        @for (customer of customers(); track customer.id) {
+          <option [value]="customer.id" [selected]="customer.id === customerId()">{{ customer.name }}{{ customer.saved ? ' (guardado)' : '' }}</option>
+        }
+      </select>
+      <small>{{ statusText() }}</small>
+    </div>
+
+    <div class="pf-body">
+      <section class="pf-chat" aria-label="Instrucciones">
+        <div #scroller class="pf-messages" aria-live="polite">
+          @if (!messages().length) {
+            <p class="pf-intro">
+              Escribe cómo la quiere tu cliente, o adjunta un Excel, PDF o foto de ejemplo y se copia su estructura.
+            </p>
+            @for (idea of ideas; track idea) {
+              <button type="button" class="pf-idea" (click)="draft.set(idea); box.focus()">{{ idea }}</button>
+            }
+          }
+          @for (message of messages(); track $index) {
+            <div class="pf-msg" [class.is-user]="message.role === 'user'" [class.is-failed]="message.failed">
+              @if (message.text) { <span>{{ message.text }}</span> }
+              @for (name of message.files; track $index) {
+                <small><i class="fi fi-rr-clip" aria-hidden="true"></i> {{ name }}</small>
+              }
+            </div>
+          }
+          @if (sending()) {
+            <p class="pf-wait" role="status">Armando el formato… puede tardar un par de minutos si la lista es larga.</p>
+          }
+        </div>
+
+        <div class="pf-composer">
+          @if (files().length) {
+            <div class="pf-files">
+              @for (file of files(); track $index; let i = $index) {
+                <span>
+                  <i class="fi fi-rr-clip" aria-hidden="true"></i> {{ file.name }}
+                  <button type="button" (click)="removeFile(i)" [attr.aria-label]="'Quitar ' + file.name">×</button>
+                </span>
+              }
+            </div>
+          }
+          <textarea #box rows="3" maxlength="3500" placeholder="Ej. Ponla en dos bloques y agrega una columna de Pedido" aria-label="Instrucciones para la IA"
+            [value]="draft()" (input)="draft.set($any($event.target).value)" (keydown)="onKey($event)" (paste)="onPaste($event)"></textarea>
+          <div class="pf-composer__row">
+            <button type="button" class="pu-btn" [disabled]="busy()" (click)="picker.click()">
+              <i class="fi fi-rr-clip" aria-hidden="true"></i> Adjuntar ejemplo
+            </button>
+            <input #picker type="file" multiple hidden accept=".xlsx,.xls,.xlsm,.csv,.ods,.pdf,image/jpeg,image/png,image/webp" (change)="pick($event)" />
+            <button type="button" class="pu-btn pu-btn--primary" [disabled]="!canSubmit()" (click)="submit()">
+              <i class="fi fi-rr-sparkles" aria-hidden="true"></i> {{ sending() ? 'Armando…' : 'Pedir' }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pf-preview" aria-label="Vista previa">
+        <header>
+          <b>Vista previa</b>
+          @if (preview(); as p) {
+            <small>
+              {{ p.product_count }} productos · {{ p.orientation === 'landscape' ? 'horizontal' : 'vertical' }}@if (p.omitted_count) { · <span class="is-warn">{{ p.omitted_count }} con precio quedan fuera</span> }
+            </small>
+          }
+          <span class="pf-preview__actions">
+            <button type="button" class="pu-btn" [disabled]="!layout() || !!downloading()" (click)="test('pdf')">
+              <i class="fi fi-rr-file-pdf pf-pdf" aria-hidden="true"></i> {{ downloading() === 'pdf' ? 'Espera…' : 'PDF' }}
+            </button>
+            <button type="button" class="pu-btn" [disabled]="!layout() || !!downloading()" (click)="test('xlsx')">
+              <i class="fi fi-rr-file-excel pf-xls" aria-hidden="true"></i> {{ downloading() === 'xlsx' ? 'Espera…' : 'Excel' }}
+            </button>
+          </span>
+        </header>
+
+        @if (preview(); as p) {
+          <div class="pf-sheet" [class.is-loading]="busy()">
+            <div class="pf-paper">
+              @if (p.title) { <h4>{{ p.title }}</h4> }
+              @for (line of p.header_lines; track $index) { <p class="pf-line">{{ line }}</p> }
+              <table [attr.data-borders]="p.style.borders">
+                <thead>
+                  <tr [style.background]="p.style.header_fill" [style.color]="p.style.header_text">
+                    @for (block of blocks(); track block) {
+                      @if (block) { <th class="pf-gap" aria-hidden="true"></th> }
+                      @for (column of p.columns; track $index) {
+                        <th scope="col" [style.text-align]="column.align">{{ column.title }}</th>
+                      }
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows(); track $index) {
+                    @if (row.title) {
+                      <tr [style.background]="p.style.group_fill" [style.color]="p.style.group_text">
+                        <td class="pf-group" [attr.colspan]="span()">{{ row.title }}</td>
+                      </tr>
+                    } @else {
+                      <tr [class.is-zebra]="row.zebra">
+                        @for (cells of row.cells; track $index; let b = $index) {
+                          @if (b) { <td class="pf-gap" aria-hidden="true"></td> }
+                          @for (column of p.columns; track $index; let c = $index) {
+                            <td [style.text-align]="column.align" [style.font-weight]="column.bold ? 600 : null">{{ cells?.[c]?.text }}</td>
+                          }
+                        }
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+              @for (note of p.notes; track $index) { <p class="pf-line">{{ note }}</p> }
+            </div>
+          </div>
+          <small class="pf-foot">Se ven los primeros renglones. Descarga el PDF o Excel para ver el archivo completo.</small>
+        } @else {
+          <p class="pf-wait">{{ loading() ? 'Cargando…' : 'No se pudo cargar la vista previa.' }}</p>
+        }
+      </section>
+    </div>
+
+    <footer class="pu-dialog__foot">
+      @if (saved()) {
+        <button type="button" class="pu-btn pu-btn--danger pf-reset" [disabled]="busy()" (click)="ask('remove')">
+          {{ customerId() ? 'Quitar formato del cliente' : 'Volver al formato normal' }}
+        </button>
+      }
+      <button type="button" class="pu-btn" (click)="ask('close')">Cerrar</button>
+      <button type="button" class="pu-btn pu-btn--primary" [disabled]="!dirty() || busy()" (click)="save()">
+        {{ saving() ? 'Guardando…' : 'Guardar formato' }}
+      </button>
+    </footer>
+  </div>
+</div>
+
+@if (confirm(); as action) {
+  <app-pu-confirm-dialog
+    [title]="action === 'remove' ? '¿Quitar este formato?' : '¿Salir sin guardar?'"
+    [message]="action === 'remove' ? removeText() : 'El formato que armaste no se ha guardado.'"
+    [confirmLabel]="action === 'remove' ? 'Quitar formato' : 'Salir sin guardar'"
+    tone="danger"
+    [busy]="saving()"
+    (confirm)="runConfirm(action)"
+    (cancel)="confirm.set(null)"></app-pu-confirm-dialog>
+}

@@ -41,11 +41,20 @@ export interface PriceListOption {
   razon_social?: string | null;
 }
 
+export interface AvailableList extends PriceListOption {
+  draft: { id: string; name: string } | null;
+}
+
+/** Producto que se puede agregar a un borrador. */
+export interface VersionProductOption {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface VersionListResponse {
   data: VersionSummary[];
-  current_id: string | null;
-  draft_id: string | null;
-  price_lists: PriceListOption[];
+  price_lists: Array<PriceListOption & { product_count: number }>;
 }
 
 export interface VersionList {
@@ -79,8 +88,8 @@ export interface VersionStats {
 export interface VersionDetail {
   version: VersionSummary;
   lists: VersionList[];
-  /** Listas activas que no están en el borrador. */
-  available_lists?: PriceListOption[];
+  /** Listas activas que no están en el borrador; con `draft` están en otro y no se pueden agregar. */
+  available_lists?: AvailableList[];
   stats: VersionStats;
 }
 
@@ -200,35 +209,4 @@ export interface ProductHistory {
 export interface VersionSheet {
   data: VersionRow[];
   meta: { page: number; limit: number; total: number };
-}
-
-export interface Recipient {
-  customer_id: string;
-  name: string;
-  email: string | null;
-  additional_email: string | null;
-  assigned: boolean;
-  last_sent_at: string | null;
-}
-
-export interface SendLog {
-  id: string;
-  price_list_id: string;
-  price_list_name: string | null;
-  customer_id: string | null;
-  customer_name: string | null;
-  channel: 'email' | 'download';
-  formats: string;
-  to_email: string | null;
-  subject: string | null;
-  status: 'sent' | 'failed';
-  error_message: string | null;
-  sent_by_name: string | null;
-  sent_at: string;
-}
-
-export interface SendResult {
-  sent: number;
-  failed: number;
-  results: Array<{ email: string; customer_id: string | null; status: 'sent' | 'failed'; error: string | null }>;
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { PriceUpdateTabsComponent } from '../../components/section-tabs/section-tabs.component';
 import { AgentChatComponent } from '../../../../core/components/agent-chat/agent-chat.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -29,7 +29,7 @@ interface CostView extends PurchaseCostRow {
 @Component({
   selector: 'app-purchase-costs-page',
   standalone: true,
-  imports: [RouterLink, AgentChatComponent, PageHeaderComponent, StatStripComponent],
+  imports: [PriceUpdateTabsComponent, AgentChatComponent, PageHeaderComponent, StatStripComponent],
   templateUrl: './purchase-costs-page.component.html',
   styleUrl: './purchase-costs-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,7 +49,6 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
   readonly invalid = signal<{ id: string; message: string } | null>(null);
   readonly history = signal<{ row: CostView; logs: PurchaseCostLog[] | null } | null>(null);
   readonly agent: AgentChatConfig;
-  readonly canSeePrices: boolean;
 
   readonly total = computed(() => this.sheet()?.meta.total ?? 0);
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.limit())));
@@ -77,8 +76,6 @@ export class PurchaseCostsPageComponent implements OnInit, OnDestroy {
     auth: AuthService,
   ) {
     this.agent = priceAgentConfig(auth);
-    this.canSeePrices =
-      auth.hasPermission(PRICE_UPDATE_PERMISSIONS.read) || auth.hasPermission(PRICE_UPDATE_PERMISSIONS.viewMenu);
   }
 
   ngOnInit(): void {

@@ -1,5 +1,15 @@
 # UI — Actualización de precios
 
+## 2026-12-29 — Varios borradores, envío fijo y formato con IA
+
+Motivo: ver 1300 productos para trabajar una lista de 70 no servía, y enviar listas dependía de tener una versión.
+
+- **Varios borradores** a la vez. Una lista que ya está en otro sale bloqueada con «Ya está en el borrador X» y enlace para quitarla ahí.
+- **Solo sus productos.** La hoja trae los que tienen precio en las listas elegidas, sin repetir. «Agregar producto» suma uno que aún no tiene. En «Listas» se agregan o quitan listas.
+- **Envío de listas** (`/price-updates/lists`, permiso `price_updates:Send`) es pestaña y opción del menú. Siempre muestra las listas activas con los precios en uso; filtros Por enviar, Con formato propio y En borrador; bitácora abajo.
+- **Botón IA** en cada lista (`price-list-format-dialog`): se escribe cómo se quiere o se adjunta un Excel, PDF o foto de ejemplo. A la derecha sale la vista previa y se baja un PDF o Excel de prueba. Se guarda para toda la lista o para un cliente, y se usa en descargas y correos.
+- En la versión queda la pestaña **Archivos** con el PDF y Excel de esa versión.
+
 ## 2026-12-29 — Agente de IA de precios
 
 - Botón **Preguntar a la IA** en Listas de precio, en el borrador y en Costos de compra. La conversación sigue al cambiar entre ellas.

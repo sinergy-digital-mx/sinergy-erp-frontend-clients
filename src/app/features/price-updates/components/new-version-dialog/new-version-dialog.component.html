@@ -3,7 +3,7 @@
     <header class="pu-dialog__head">
       <div>
         <h3 id="nv-title">Nueva versión de precios</h3>
-        <p>{{ baseText() }} Nada cambia en ventas hasta que la publiques.</p>
+        <p>Se copian los precios en uso de las listas que elijas. Nada cambia en ventas hasta que la publiques.</p>
       </div>
       <button type="button" class="pu-dialog__close" (click)="closed.emit()" aria-label="Cerrar">×</button>
     </header>
@@ -38,26 +38,40 @@
 
       <div class="pu-field">
         <span class="nv-lists-head">
-          ¿Qué listas vas a modificar?
+          ¿Qué listas vas a trabajar?
           <span class="nv-lists-actions">
-            <button type="button" (click)="selectAll(true)">Todas</button>
-            <button type="button" (click)="selectAll(false)">Ninguna</button>
+            @if (selectedCount()) {
+              <button type="button" (click)="selectAll(false)">Ninguna</button>
+            } @else {
+              <button type="button" (click)="selectAll(true)">Todas</button>
+            }
           </span>
         </span>
         <div class="nv-lists">
-          @for (list of lists; track list.id) {
-            <label class="pu-check" [class.is-on]="isSelected(list.id)">
-              <input type="checkbox" [checked]="isSelected(list.id)" (change)="toggle(list.id)">
-              <span class="pu-list-badge">{{ list.label }}</span>
-              <span class="nv-list-name">{{ list.name }}</span>
-              <span class="nv-list-margin" [class.is-empty]="list.margin_percent == null">{{ marginText(list) }}</span>
-            </label>
+          @for (list of options(); track list.id) {
+            @if (list.draft; as draft) {
+              <div class="nv-taken">
+                <span class="pu-list-badge">{{ list.label }}</span>
+                <span class="nv-list-name">{{ list.name }}</span>
+                <span class="nv-taken__note">Ya está en el borrador <a [routerLink]="['/price-updates', draft.id]">{{ draft.name }}</a></span>
+              </div>
+            } @else {
+              <label class="pu-check" [class.is-on]="isSelected(list.id)">
+                <input type="checkbox" [checked]="isSelected(list.id)" (change)="toggle(list.id)">
+                <span class="pu-list-badge">{{ list.label }}</span>
+                <span class="nv-list-name">{{ list.name }}</span>
+                <span class="nv-list-margin" [class.is-empty]="!list.product_count">{{ list.product_count }} productos</span>
+              </label>
+            }
           } @empty {
             <div class="pu-note pu-note--warn">No hay listas de precio activas. Crea una en Productos → Gestionar listas de precios.</div>
           }
         </div>
         <small class="nv-hint">
-          Todas las listas entran en la versión. Las que no marques se copian igual, sin cambios. Puedes cambiarlo después con el engrane.
+          En el borrador salen solo los productos con precio en estas listas, sin repetirse.
+          @if (takenCount()) {
+            Una lista solo puede estar en un borrador: para usarla aquí, quítala del otro, o publícalo o descártalo.
+          }
         </small>
       </div>
 

@@ -15,7 +15,6 @@ import { addDaysIso, todayIso } from '../../utils/version-status';
 })
 export class PublishDialogComponent implements OnInit {
   @Input({ required: true }) detail!: VersionDetail;
-  @Input() currentName: string | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() published = new EventEmitter<VersionDetail>();
 

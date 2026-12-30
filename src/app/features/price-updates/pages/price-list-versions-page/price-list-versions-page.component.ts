@@ -1,50 +1,51 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, Signal, computed, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PageHeaderComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { AgentChatComponent } from '../../../../core/components/agent-chat/agent-chat.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { NewVersionDialogComponent } from '../../components/new-version-dialog/new-version-dialog.component';
+import { PriceUpdateTabsComponent } from '../../components/section-tabs/section-tabs.component';
 import { PriceListGuideComponent } from '../../components/price-list-guide/price-list-guide.component';
 import { priceAgentConfig } from '../../config/agent.config';
 import type { AgentChatConfig } from '../../../../core/components/agent-chat/agent-chat.model';
 import { PRICE_UPDATE_PERMISSIONS } from '../../config/permissions.config';
 import {
-  PriceListOption,
   VersionDetail,
   VersionDisplayStatus,
+  VersionListResponse,
   VersionSummary,
 } from '../../models/price-list-version.model';
 import { PriceListVersionService } from '../../services/price-list-version.service';
 import { shortDate, validityText } from '../../utils/price-update-calc';
 import { VERSION_STATUS } from '../../utils/version-status';
 
-type Tab = 'versions' | 'guide';
 type StatusFilter = VersionDisplayStatus | null;
 
 /** Listado de versiones de listas de precio y pestaña de instrucciones. */
 @Component({
   selector: 'app-price-list-versions-page',
   standalone: true,
-  imports: [RouterLink, AgentChatComponent, PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
+  imports: [RouterLink, PriceUpdateTabsComponent, AgentChatComponent, PageHeaderComponent, StatStripComponent, NewVersionDialogComponent, PriceListGuideComponent],
   templateUrl: './price-list-versions-page.component.html',
   styleUrl: './price-list-versions-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PriceListVersionsPageComponent implements OnInit {
   readonly versions = signal<VersionSummary[]>([]);
-  readonly priceLists = signal<PriceListOption[]>([]);
+  readonly priceLists = signal<VersionListResponse['price_lists']>([]);
   readonly loading = signal(true);
-  readonly tab = signal<Tab>('versions');
   readonly filter = signal<StatusFilter>(null);
   readonly showNew = signal(false);
+  readonly tab: Signal<'versions' | 'guide'>;
   readonly agent: AgentChatConfig;
   readonly canEdit: boolean;
-  readonly canCosts: boolean;
   readonly status = VERSION_STATUS;
 
-  readonly current = computed(() => this.versions().find((row) => row.status === 'published') ?? null);
-  readonly draft = computed(() => this.versions().find((row) => row.status === 'draft') ?? null);
+  readonly published = computed(() => this.versions().filter((row) => row.status === 'published'));
+  readonly drafts = computed(() => this.versions().filter((row) => row.status === 'draft'));
+  private readonly labels = computed(() => new Map(this.priceLists().map((list) => [list.id, list])));
   readonly rows = computed(() => {
     const filter = this.filter();
     if (!filter) return this.versions();
@@ -54,37 +55,30 @@ export class PriceListVersionsPageComponent implements OnInit {
   });
 
   readonly stats = computed<StatStripItem[]>(() => {
-    const current = this.current();
-    const draft = this.draft();
-    const history = this.versions().filter((row) => row.status === 'superseded').length;
+    const published = this.published();
+    const drafts = this.drafts();
+    const expired = published.filter((row) => row.display_status === 'expired').length;
+    const history = this.versions().length - published.length - drafts.length;
     return [
-      {
-        key: null,
-        label: 'Versiones',
-        count: this.versions().length,
-        meta: `${this.priceLists().length} listas activas`,
-      },
+      { key: null, label: 'Versiones', count: this.versions().length, meta: plural(this.priceLists().length, 'lista activa', 'listas activas') },
       {
         key: 'active',
-        label: current?.display_status === 'expired' ? 'Vigente · vencida' : 'Vigente',
-        count: current ? `#${current.number}` : '—',
-        amount: current ? current.name : 'Sin publicar',
-        meta: current ? validityText(current.valid_from, current.valid_to) : 'Publica tu primera versión',
-        tone: current?.display_status === 'expired' ? 'late' : 'good',
+        label: 'Vigentes',
+        count: published.length,
+        meta: expired
+          ? `${expired} con vigencia vencida`
+          : published.length
+            ? plural(countLists(published), 'lista', 'listas')
+            : 'Publica tu primera versión',
+        tone: expired ? 'late' : published.length ? 'good' : 'default',
       },
       {
         key: 'draft',
-        label: 'Borrador',
-        count: draft ? 1 : 0,
-        amount: draft ? draft.name : null,
-        meta: draft ? `${draft.changed_products} productos con cambio` : 'Sin borrador abierto',
+        label: 'Borradores',
+        count: drafts.length,
+        meta: drafts.length ? `${plural(countLists(drafts), 'lista', 'listas')} en edición` : 'Sin borradores abiertos',
       },
-      {
-        key: 'superseded',
-        label: 'Historial',
-        count: history,
-        meta: current ? `${current.customers_sent} clientes recibieron la vigente` : 'Versiones reemplazadas',
-      },
+      { key: 'superseded', label: 'Historial', count: history, meta: 'Versiones reemplazadas' },
     ];
   });
 
@@ -95,41 +89,23 @@ export class PriceListVersionsPageComponent implements OnInit {
     private readonly route: ActivatedRoute,
     auth: AuthService,
   ) {
+    const params = toSignal(this.route.queryParamMap);
+    this.tab = computed(() => (params()?.get('tab') === 'guide' ? 'guide' : 'versions'));
     this.agent = priceAgentConfig(auth);
     this.canEdit = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.update);
-    this.canCosts = auth.hasPermission(PRICE_UPDATE_PERMISSIONS.costs);
   }
 
   ngOnInit(): void {
-    if (this.route.snapshot.queryParamMap.get('tab') === 'guide') this.tab.set('guide');
     this.load();
-  }
-
-  setTab(tab: Tab): void {
-    this.tab.set(tab);
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { tab: tab === 'guide' ? 'guide' : null },
-      replaceUrl: true,
-    });
   }
 
   applyFilter(key: string | null): void {
     this.filter.set(this.filter() === key ? null : (key as StatusFilter));
   }
 
-  primaryAction(): void {
-    const draft = this.draft();
-    if (draft) {
-      this.open(draft);
-      return;
-    }
-    this.showNew.set(true);
-  }
-
   onCreated(detail: VersionDetail): void {
     this.showNew.set(false);
-    this.toast.show(`Borrador "${detail.version.name}" listo`, 'success');
+    this.toast.show(`Borrador "${detail.version.name}" listo con ${plural(detail.stats.products, 'producto', 'productos')}`, 'success');
     this.router.navigate(['/price-updates', detail.version.id]);
   }
 
@@ -145,10 +121,19 @@ export class PriceListVersionsPageComponent implements OnInit {
     return validityText(row.valid_from, row.valid_to);
   }
 
+  /** Las primeras listas por su clave: "L2, L7 y 3 más". */
   listsText(row: VersionSummary): string {
-    const n = row.price_list_ids.length;
-    if (row.status === 'draft') return `${row.editable_list_ids.length} de ${n} en edición`;
-    return `${n} ${n === 1 ? 'lista' : 'listas'}`;
+    const labels = row.price_list_ids.map((id) => this.labels().get(id)?.label).filter(Boolean);
+    if (labels.length !== row.price_list_ids.length || labels.length > 4) {
+      const shown = labels.slice(0, 3);
+      const rest = row.price_list_ids.length - shown.length;
+      return shown.length ? `${shown.join(', ')} y ${rest} más` : plural(rest, 'lista', 'listas');
+    }
+    return labels.join(', ');
+  }
+
+  listNames(row: VersionSummary): string {
+    return row.price_list_ids.map((id) => this.labels().get(id)?.name ?? 'Lista inactiva').join(' · ');
   }
 
   dateLine(row: VersionSummary): string {
@@ -172,4 +157,12 @@ export class PriceListVersionsPageComponent implements OnInit {
       },
     });
   }
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function countLists(versions: VersionSummary[]): number {
+  return new Set(versions.flatMap((row) => row.price_list_ids)).size;
 }

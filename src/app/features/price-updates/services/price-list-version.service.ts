@@ -4,12 +4,10 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   ProductHistory,
-  Recipient,
-  SendLog,
-  SendResult,
   SheetFilter,
   VersionDetail,
   VersionListResponse,
+  VersionProductOption,
   VersionRow,
   VersionSheet,
   ProductPriceChanges,
@@ -29,7 +27,7 @@ export class PriceListVersionService {
     name?: string;
     valid_from?: string;
     valid_to?: string;
-    editable_list_ids?: string[];
+    editable_list_ids: string[];
     notes?: string;
   }): Observable<VersionDetail> {
     return this.http.post<VersionDetail>(this.api, body);
@@ -45,7 +43,6 @@ export class PriceListVersionService {
       name?: string;
       valid_from?: string | null;
       valid_to?: string | null;
-      editable_list_ids?: string[];
       notes?: string | null;
     },
   ): Observable<VersionDetail> {
@@ -80,6 +77,20 @@ export class PriceListVersionService {
     body: { price_list_id?: string; name?: string; margin_percent?: number | null },
   ): Observable<VersionDetail> {
     return this.http.post<VersionDetail>(`${this.api}/${id}/lists`, body);
+  }
+
+  /** Quita del borrador una lista y los productos que solo estaban por ella. */
+  removeList(id: string, listId: string): Observable<VersionDetail> {
+    return this.http.delete<VersionDetail>(`${this.api}/${id}/lists/${listId}`);
+  }
+
+  /** Productos activos que no están en el borrador. */
+  productOptions(id: string, search: string): Observable<VersionProductOption[]> {
+    return this.http.get<VersionProductOption[]>(`${this.api}/${id}/product-options`, { params: { search } });
+  }
+
+  addProduct(id: string, productId: string): Observable<VersionRow> {
+    return this.http.post<VersionRow>(`${this.api}/${id}/products`, { product_id: productId });
   }
 
   /** Nombre y margen de una lista (se guardan en la lista de precios). */
@@ -121,30 +132,5 @@ export class PriceListVersionService {
       responseType: 'blob',
       observe: 'response',
     });
-  }
-
-  recipients(id: string, listId: string, search = ''): Observable<{ assigned: Recipient[]; results: Recipient[] }> {
-    let params = new HttpParams().set('list_id', listId);
-    if (search.trim()) params = params.set('search', search.trim());
-    return this.http.get<{ assigned: Recipient[]; results: Recipient[] }>(`${this.api}/${id}/recipients`, {
-      params,
-    });
-  }
-
-  send(
-    id: string,
-    body: {
-      list_id: string;
-      formats: Array<'pdf' | 'xlsx'>;
-      recipients: Array<{ customer_id?: string; email: string }>;
-      subject?: string;
-      message?: string;
-    },
-  ): Observable<SendResult> {
-    return this.http.post<SendResult>(`${this.api}/${id}/send`, body);
-  }
-
-  sends(id: string): Observable<SendLog[]> {
-    return this.http.get<SendLog[]>(`${this.api}/${id}/sends`);
   }
 }

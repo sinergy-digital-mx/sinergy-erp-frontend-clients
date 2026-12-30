@@ -41,22 +41,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.lpk-edit-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.05rem 0.35rem;
-  border-radius: 5px;
-  background: #eff6ff;
-  color: #2563eb;
-  font-size: 0.68rem;
-
-  i {
-    font-size: 0.6rem;
-    color: inherit;
-  }
-}
-
 .lpk-panel {
   position: absolute;
   top: calc(100% + 6px);
@@ -104,7 +88,7 @@
 
 .lpk-cols {
   display: grid;
-  grid-template-columns: 1fr 44px 64px;
+  grid-template-columns: 1fr 44px;
   padding: 0.35rem 0.85rem;
   border-top: 1px solid #f1f5f9;
   border-bottom: 1px solid #f1f5f9;
@@ -120,11 +104,13 @@
   }
 
   &.has-config {
-    grid-template-columns: 1fr 44px 64px 30px;
+    grid-template-columns: 1fr 44px 48px 44px;
   }
 }
 
 .lpk-list {
+  flex: 1 0 auto;
+  max-height: 40vh;
   margin: 0;
   padding: 0.25rem 0;
   list-style: none;
@@ -132,7 +118,7 @@
 
   li {
     display: grid;
-    grid-template-columns: auto 1fr 44px 64px;
+    grid-template-columns: auto 1fr 44px;
     align-items: center;
     gap: 0.5rem;
     padding: 0.35rem 0.85rem;
@@ -148,7 +134,7 @@
   }
 
   &.has-config li:not(.lpk-form):not(.lpk-none) {
-    grid-template-columns: auto 1fr 44px 64px 30px;
+    grid-template-columns: auto 1fr 36px 36px 36px;
   }
 }
 
@@ -171,6 +157,16 @@
     background: #eef2ff;
     color: #4f46e5;
   }
+}
+
+.lpk-config--remove:hover:not(:disabled) {
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+.lpk-config:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .lpk-list li.lpk-form,
@@ -285,6 +281,8 @@
 }
 
 .lpk-add__chips {
+  max-height: 118px;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -330,11 +328,6 @@
   color: #475569;
   font-size: 0.7rem;
   font-weight: 600;
-
-  &.is-editable {
-    background: #dbeafe;
-    color: #1d4ed8;
-  }
 }
 
 .lpk-name {
@@ -381,12 +374,6 @@
     border-color: #bfdbfe;
     background: #eff6ff;
     color: #2563eb;
-  }
-
-  &--edit.is-on {
-    border-color: #a7f3d0;
-    background: #ecfdf5;
-    color: #047857;
   }
 
   &:disabled {

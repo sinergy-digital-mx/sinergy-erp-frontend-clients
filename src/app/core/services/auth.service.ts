@@ -593,6 +593,7 @@
         { path: '/products', permissions: ['products:ViewMenu', 'Product:ViewMenu'] },
         { path: '/price-updates', permissions: ['price_updates:ViewMenu', 'price_updates:Read'] },
         { path: '/price-updates/costs', permissions: ['price_updates:Costs'] },
+        { path: '/price-updates/lists', permissions: ['price_updates:Send'] },
         { path: '/vendors', permissions: ['vendors:ViewMenu', 'Vendor:ViewMenu', 'vendors:Read', 'Vendor:Read'] },
         { path: '/sales-orders', permissions: ['salesOrders:Read', 'sales_orders:read', 'sales_orders:ViewMenu'] },
         { path: '/quotations', permissions: ['Quotation:Read', 'Quotation:ViewMenu', 'quotation:Read', 'quotation:ViewMenu'] },

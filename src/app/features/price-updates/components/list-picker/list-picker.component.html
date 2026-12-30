@@ -2,9 +2,6 @@
   <i class="fi fi-rr-settings" aria-hidden="true"></i>
   <span>Listas</span>
   <span class="lpk-count">{{ visibleCount() }}/{{ listsSig().length }}</span>
-  @if (canEditLists) {
-    <span class="lpk-edit-count" title="Listas que modificas en este borrador"><i class="fi fi-rr-pencil" aria-hidden="true"></i> {{ editableCount() }}</span>
-  }
 </button>
 
 @if (open()) {
@@ -14,7 +11,7 @@
         <b>Listas en la hoja</b>
         <small>
           @if (canEditLists) {
-            Ojo = ver en la hoja · Lápiz = modificar en este borrador · Engrane = nombre y margen
+            Ojo = ver en la hoja · Controles = nombre y margen · Bote = quitar del borrador
           } @else {
             Elige qué listas ver. La versión publicada ya no se modifica.
           }
@@ -29,13 +26,13 @@
     <div class="lpk-cols" [class.has-config]="canEditLists" aria-hidden="true">
       <span>Lista</span>
       <span>Ver</span>
-      @if (canEditLists) { <span>Modificar</span><span></span> }
+      @if (canEditLists) { <span>Margen</span><span>Quitar</span> }
     </div>
 
     <ul class="lpk-list" [class.has-config]="canEditLists">
       @for (list of filtered(); track list.id) {
         <li [class.is-hidden]="!isVisible(list.id)">
-          <span class="lpk-badge" [class.is-editable]="list.editable">{{ list.label }}</span>
+          <span class="lpk-badge">{{ list.label }}</span>
           <span class="lpk-name">
             <span>{{ list.name }}</span>
             <small>@if (list.razon_social) {<span>{{ list.razon_social }} · </span>}{{ marginText(list) }} · {{ list.price_count }} precios@if (list.changed_count) { · <b>{{ list.changed_count }} cambios</b> }</small>
@@ -46,14 +43,14 @@
             <i class="fi" [class.fi-rr-eye]="isVisible(list.id)" [class.fi-rr-eye-crossed]="!isVisible(list.id)" aria-hidden="true"></i>
           </button>
           @if (canEditLists) {
-            <button type="button" class="lpk-toggle lpk-toggle--edit" [class.is-on]="list.editable" [disabled]="saving" (click)="toggleEditable(list)"
-              [attr.aria-pressed]="list.editable" [attr.aria-label]="(list.editable ? 'Bloquear ' : 'Modificar ') + list.name"
-              [title]="list.editable ? 'Se modifica en este borrador' : 'Bloqueada: pasa igual a la versión'">
-              <i class="fi" [class.fi-rr-pencil]="list.editable" [class.fi-rr-lock]="!list.editable" aria-hidden="true"></i>
-            </button>
             <button type="button" class="lpk-config" [class.is-on]="editingId() === list.id" (click)="editingId() === list.id ? cancelForms() : startEdit(list)"
               [attr.aria-expanded]="editingId() === list.id" [attr.aria-label]="'Nombre y margen de ' + list.name" title="Nombre y margen">
               <i class="fi fi-rr-settings-sliders" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="lpk-config lpk-config--remove" [disabled]="saving || listsSig().length === 1" (click)="remove(list)"
+              [attr.aria-label]="'Quitar ' + list.name + ' del borrador'"
+              [title]="listsSig().length === 1 ? 'Es la única lista del borrador' : 'Quitar del borrador'">
+              <i class="fi fi-rr-trash" aria-hidden="true"></i>
             </button>
           }
         </li>
@@ -82,10 +79,18 @@
 
     @if (canEditLists && adding()) {
       <div class="lpk-add">
-        @if (availableSig().length) {
+        @if (takenLists().length) {
+          <small class="lpk-hint">
+            En otro borrador:
+            @for (option of takenLists(); track option.id; let last = $last) {
+              {{ option.label }} en <a [routerLink]="['/price-updates', option.draft!.id]" target="_blank">{{ option.draft!.name }}</a>{{ last ? '. Quítala de ahí para usarla aquí.' : ', ' }}
+            }
+          </small>
+        }
+        @if (freeLists().length) {
           <span class="lpk-add__label">Agregar una lista que ya existe</span>
           <div class="lpk-add__chips">
-            @for (option of availableSig(); track option.id) {
+            @for (option of freeLists(); track option.id) {
               <button type="button" class="lpk-chip" (click)="addExisting(option)" [disabled]="formBusy()" [title]="'Agregar ' + option.name + ' a este borrador'">
                 <b>{{ option.label }}</b> {{ option.name }}@if (option.razon_social) {<span> · {{ option.razon_social }}</span>}
               </button>
@@ -116,7 +121,6 @@
     <div class="lpk-foot">
       <button type="button" (click)="showAll()">Ver todas</button>
       @if (canEditLists) {
-        <button type="button" (click)="showEditableOnly()" [disabled]="!editableCount()">Solo las que modifico</button>
         @if (!adding()) {
           <button type="button" class="lpk-foot__add" (click)="startAdd()"><i class="fi fi-rr-plus-small" aria-hidden="true"></i> Agregar lista</button>
         }

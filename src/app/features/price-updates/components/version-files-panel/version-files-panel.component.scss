@@ -1,0 +1,41 @@
+@use '../../styles/pu-cards';
+
+:host {
+  display: block;
+}
+
+.vs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem 1rem;
+}
+
+.vs-note {
+  a {
+    color: #2563eb;
+    font-weight: 600;
+  }
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.78rem;
+
+  &--draft {
+    border-color: #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+  }
+}
+
+@media (max-width: 767px) {
+  .vs {
+    padding: 0.6rem;
+  }
+}

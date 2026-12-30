@@ -1,17 +1,9 @@
 <div class="list-page plv-page">
   <app-page-header title="Listas de precio" subtitle="Versiones semanales para tus clientes">
-    <nav pageTabs class="list-tabs" aria-label="Secciones">
-      <button type="button" [class.is-on]="tab() === 'versions'" (click)="setTab('versions')">Listas de precio</button>
-      @if (canCosts) { <a routerLink="/price-updates/costs">Costos de compra</a> }
-      <button type="button" [class.is-on]="tab() === 'guide'" (click)="setTab('guide')">Cómo funciona</button>
-    </nav>
+    <app-price-update-tabs pageTabs [active]="tab()" />
     @if (canEdit) {
-      <button pageActions type="button" class="lp-btn lp-btn--primary" [disabled]="loading()" (click)="primaryAction()">
-        @if (draft()) {
-          <i class="fi fi-rr-edit" aria-hidden="true"></i> Continuar borrador
-        } @else {
-          <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Nueva versión
-        }
+      <button pageActions type="button" class="lp-btn lp-btn--primary" [disabled]="loading()" (click)="showNew.set(true)">
+        <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Nueva versión
       </button>
     }
     <app-agent-chat pageActions [config]="agent" (changed)="load()" />
@@ -28,8 +20,8 @@
           <div class="plv-empty__icon"><i class="fi fi-rr-tags" aria-hidden="true"></i></div>
           <h3>Aún no hay versiones</h3>
           <p>
-            Crea la primera: copia los precios que hoy usas, revisa costos contra tus últimas compras,
-            ajusta y publica con vigencia. Luego la mandas a tus clientes.
+            Crea la primera: elige las listas que vas a trabajar y salen solo sus productos con precio.
+            Revisa costos, ajusta y publica con vigencia. Lo demás no se mueve.
           </p>
           <div class="plv-empty__actions">
             @if (canEdit) {
@@ -37,7 +29,7 @@
                 <i class="fi fi-rr-plus-small" aria-hidden="true"></i> Nueva versión
               </button>
             }
-            <button type="button" class="lp-btn" (click)="setTab('guide')">Ver cómo funciona</button>
+            <a class="lp-btn" routerLink="/price-updates" [queryParams]="{ tab: 'guide' }">Ver cómo funciona</a>
           </div>
         </section>
       } @else {
@@ -78,7 +70,7 @@
                     </span>
                   </td>
                   <td class="lp-num">{{ validity(row) }}</td>
-                  <td><span class="lp-tag">{{ listsText(row) }}</span></td>
+                  <td><span class="lp-tag" [title]="listNames(row)">{{ listsText(row) }}</span></td>
                   <td class="num lp-num">{{ row.product_count }}</td>
                   <td class="num lp-num">
                     @if (row.changed_prices) {
@@ -136,7 +128,7 @@
 @if (showNew()) {
   <app-new-version-dialog
     [lists]="priceLists()"
-    [current]="current()"
+    [drafts]="drafts()"
     (closed)="showNew.set(false)"
     (created)="onCreated($event)"></app-new-version-dialog>
 }

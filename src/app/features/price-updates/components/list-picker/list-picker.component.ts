@@ -9,7 +9,8 @@ import {
   computed,
   signal,
 } from '@angular/core';
-import { ListChange, PriceListOption, VersionList } from '../../models/price-list-version.model';
+import { RouterLink } from '@angular/router';
+import { AvailableList, ListChange, PriceListOption, VersionList } from '../../models/price-list-version.model';
 
 /** done(true) cierra el formulario; done(false) lo deja abierto para corregir. */
 export interface ListSaveEvent {
@@ -24,13 +25,13 @@ export interface ListAddEvent {
 }
 
 /**
- * Engrane "Listas": por lista, el ojo la muestra u oculta en la hoja (preferencia local)
- * y el lápiz la deja modificar en el borrador (se guarda en la versión).
- * En borrador también se cambia nombre y margen de cada lista y se agregan listas.
+ * Engrane "Listas": el ojo muestra u oculta cada lista en la hoja (preferencia local).
+ * En borrador también se cambia nombre y margen, se quitan listas y se agregan otras.
  */
 @Component({
   selector: 'app-list-picker',
   standalone: true,
+  imports: [RouterLink],
   templateUrl: './list-picker.component.html',
   styleUrl: './list-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,14 +47,17 @@ export class ListPickerComponent {
   @Input() canEditLists = false;
   @Input() saving = false;
   @Output() visibleChange = new EventEmitter<ReadonlySet<string>>();
-  @Output() editableChange = new EventEmitter<string[]>();
-  @Input() set available(value: PriceListOption[]) {
+  @Output() listRemove = new EventEmitter<VersionList>();
+  @Input() set available(value: AvailableList[]) {
     this.availableSig.set(value ?? []);
   }
   @Output() listSave = new EventEmitter<ListSaveEvent>();
   @Output() listAdd = new EventEmitter<ListAddEvent>();
 
-  readonly availableSig = signal<PriceListOption[]>([]);
+  readonly availableSig = signal<AvailableList[]>([]);
+  readonly freeLists = computed(() => this.availableSig().filter((list) => !list.draft));
+  /** Listas que ya están en otro borrador: se dice en cuál. */
+  readonly takenLists = computed(() => this.availableSig().filter((list) => list.draft));
   /** Lista abierta en edición (nombre y margen). */
   readonly editingId = signal<string | null>(null);
   readonly editName = signal('');
@@ -76,7 +80,6 @@ export class ListPickerComponent {
     return this.listsSig().filter((list) => normalize(`${list.label} ${list.name}`).includes(term));
   });
   readonly visibleCount = computed(() => this.listsSig().filter((list) => this.visibleSig().has(list.id)).length);
-  readonly editableCount = computed(() => this.listsSig().filter((list) => list.editable).length);
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
 
@@ -113,25 +116,12 @@ export class ListPickerComponent {
     this.visibleChange.emit(next);
   }
 
-  toggleEditable(list: VersionList): void {
-    if (!this.canEditLists || this.saving) return;
-    const ids = this.listsSig()
-      .filter((item) => (item.id === list.id ? !item.editable : item.editable))
-      .map((item) => item.id);
-    this.editableChange.emit(ids);
-    // Lo que se modifica debe verse.
-    if (!list.editable && !this.visibleSig().has(list.id)) {
-      this.visibleChange.emit(new Set([...this.visibleSig(), list.id]));
-    }
+  remove(list: VersionList): void {
+    if (this.canEditLists && !this.saving && this.listsSig().length > 1) this.listRemove.emit(list);
   }
 
   showAll(): void {
     this.visibleChange.emit(new Set(this.listsSig().map((list) => list.id)));
-  }
-
-  showEditableOnly(): void {
-    const ids = this.listsSig().filter((list) => list.editable).map((list) => list.id);
-    if (ids.length) this.visibleChange.emit(new Set(ids));
   }
 
   // ---- Nombre y margen ----
