@@ -1,41 +1,44 @@
 {
-  "version": "0.0.546",
-  "buildId": "0.0.546-1798594942669",
-  "builtAt": "2026-12-30T01:42:22.669Z",
+  "version": "0.0.547",
+  "buildId": "0.0.547-1798596714686",
+  "builtAt": "2026-12-30T02:11:54.686Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Listas de precio: al publicar un borrador puedes elegir fecha y hora y los precios cambian solos en ese momento.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
+      "message": "El precio sale de la lista asignada al cliente y se ve el nombre de la lista. Nueva ventana con las últimas 10 compras del cliente de ese producto.",
+      "module": "pos",
+      "moduleLabel": "POS Ventas"
     },
     {
       "scope": "frontend",
-      "message": "Listas de precio: la hoja ya no se estira y la unidad (kilo, caja) queda junto al precio.",
+      "message": "La búsqueda encuentra productos aunque falte o cambie una letra, y ya no borra los espacios al escribir.",
       "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
+      "moduleLabel": "Productos"
     },
     {
       "scope": "frontend",
-      "message": "Preguntar a la IA abre a un lado sin tapar la pantalla y la lista se actualiza sola al aplicar un cambio.",
-      "module": "products",
-      "moduleLabel": "Productos",
-      "requires": [
-        "price_updates"
-      ]
-    },
-    {
-      "scope": "frontend",
-      "message": "Encabezados más limpios: se quitó el texto gris junto al título en todas las pantallas.",
+      "message": "La IA propone clientes con nombre parecido cuando no encuentra el exacto. El chat es más angosto y sus líneas coinciden con la página.",
       "module": "platform",
       "moduleLabel": "Plataforma"
+    },
+    {
+      "scope": "frontend",
+      "message": "Cambia el producto de un renglón sin quitarlo y agregarlo de nuevo; conserva cantidad y nota.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "La barra para buscar productos se queda visible al crear o editar órdenes largas.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
+    },
+    {
+      "scope": "frontend",
+      "message": "Nueva columna con la fecha de entrega en la lista de órdenes.",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta"
     }
   ]
 }
