@@ -1,32 +1,14 @@
 {
-  "version": "0.0.552",
-  "buildId": "0.0.552-1798665080329",
-  "builtAt": "2026-12-30T21:11:20.329Z",
+  "version": "0.0.553",
+  "buildId": "0.0.553-1798673996855",
+  "builtAt": "2026-12-30T23:39:56.855Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Órdenes y cotizaciones: cada producto se puede vender en todas sus unidades (kilo, mazo, docena, caja), con el precio que le toca a cada una.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Crear orden con IA: lee las notas generales del pedido y respeta la unidad que pidió el cliente.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Al crear una orden, los títulos de las columnas se quedan fijos arriba al bajar por los productos.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
-    },
-    {
-      "scope": "frontend",
-      "message": "Crear orden en ventana aparte: al hacerla chica los productos salen en renglones compactos y caben varios a la vista.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Proveedores y órdenes de compra abren rápido aunque el catálogo tenga miles de proveedores. En las listas se busca por nombre o RFC.",
+      "module": "vendors",
+      "moduleLabel": "Proveedores"
     }
   ]
 }
