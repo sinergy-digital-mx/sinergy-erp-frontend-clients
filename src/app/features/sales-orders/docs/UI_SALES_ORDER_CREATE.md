@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-29 — Abrir en ventana aparte
+- Ícono junto a la X (solo computadora con mouse): pasa la captura, tal como va, a una ventana del navegador que se puede mover a otra pantalla. Sirve para orden nueva, clonar, modificar, IA y cotización.
+- Es una ventana normal (`/order-window`, `OrderWindowService`) y no la chica que flota, porque las listas y diálogos necesitan su propia página. No se queda siempre encima.
+- Al guardar se cierra; la página principal muestra el aviso y refresca la lista (`BroadcastChannel`). Si hay confirmación al cliente, se cierra al terminarla.
+- Recargarla no pierde la captura. Cerrarla con cambios pregunta primero; con `keep_drafts` queda como «Orden sin terminar».
+
 ## 2026-12-29 — Cambiar producto, barra fija y lista del cliente
 - Cambiar producto: clic en el nombre del renglón (lápiz), se busca ahí mismo y se reemplaza. Conserva cantidad, nota, descuento y la unidad si el producto nuevo la tiene; el precio sale de la lista del cliente. Queda «Antes: X · Deshacer». Esc cancela.
 - En una orden guardada el resumen dice «Cambia X por Y»; al servidor viaja como quitar y agregar.

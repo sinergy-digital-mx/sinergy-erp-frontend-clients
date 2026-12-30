@@ -1,3 +1,6 @@
+import { CancellationRequestsPanelComponent } from '../../components/cancellation-requests-panel/cancellation-requests-panel.component';
+import { CancellationRequestDialogComponent } from '../../components/cancellation-request-dialog/cancellation-request-dialog.component';
+import { PosCancellationsService } from '../../services/pos-cancellations.service';
 import { AfterViewInit, Component, HostListener, OnDestroy, OnInit, ViewChild, ElementRef, computed, inject, NgZone, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -52,6 +55,7 @@ import {
   dailyShiftPartialCount,
   dailyShiftRemovedTotal,
   dailyShiftSalesTotal,
+  shiftCollectedTotals,
   dailyShiftTerminalLabel,
   expectedCashInDrawer,
   formatPosMixed,
@@ -244,7 +248,7 @@ interface PendingSale {
 }
 
 type CustomerMode = 'walk_in' | 'registered';
-type DashboardTab = 'pending' | 'collected' | 'shifts';
+type DashboardTab = 'pending' | 'collected' | 'cancellations' | 'shifts';
 
 
 /** Venta abierta en el panel de cobro, recordada en la pestaña (sobrevive recargas y vistas). */
@@ -272,7 +276,7 @@ import { StampingEnvironmentBadgeComponent } from '../../../settings/components/
 @Component({
   selector: 'app-payment',
   standalone: true,
-  imports: [StampingEnvironmentBadgeComponent, CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective, CashBalanceTableComponent],
+  imports: [StampingEnvironmentBadgeComponent, CommonModule, FormsModule, LucideAngularModule, CreditUsageBarComponent, SpinnerComponent, PosOverlayHostDirective, CashBalanceTableComponent, CancellationRequestsPanelComponent],
   templateUrl: './payment.component.html',
   styleUrls: ['./payment.component.scss'],
 })
@@ -293,6 +297,9 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly RefreshCw = RefreshCw;
   readonly Info = Info;
   shortcutsOpen = signal(false);
+  /** Cancelaciones con autorización: la pestaña «Cancelar» solo sale con la regla encendida. */
+  readonly cancellations = inject(PosCancellationsService);
+  private cancellationsTimer: ReturnType<typeof setInterval> | null = null;
   private cajaWatchTimer: ReturnType<typeof setInterval> | null = null;
   private cajaRecallSub: Subscription | null = null;
   private readonly shownRecallIds = new Set<string>();
@@ -448,15 +455,16 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.collectedCountNow();
   });
 
+  /** Ventas, anticipos y total cobrado del corte. */
+  readonly collectedTotals = computed(() => shiftCollectedTotals(this.shift()));
+
   readonly collectedSummaryLabel = computed(() => {
-    const summary = this.collectedSummary();
-    const count = summary?.count ?? this.collectedSales().length;
-    const total = formatPosMoney(summary?.total_mxn ?? 0);
-    const credit = Number(summary?.credit_mxn ?? 0);
-    if (credit > 0) {
-      return `${count} cobrada${count === 1 ? '' : 's'} · ${total} · Crédito ${formatPosMoney(credit)}`;
-    }
-    return `${count} cobrada${count === 1 ? '' : 's'} · ${total}`;
+    const { salesCount: count, sales, advances, credit } = this.collectedTotals();
+    return [
+      `${count} venta${count === 1 ? '' : 's'} ${formatPosMoney(sales)}`,
+      ...(advances > 0 ? [`Anticipos ${formatPosMoney(advances)}`] : []),
+      ...(credit > 0 ? [`Crédito −${formatPosMoney(credit)}`] : []),
+    ].join(' · ');
   });
 
   readonly pendingEmptyMessage = computed(() => {
@@ -695,6 +703,13 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.startCajaRecallStream();
     this.loadDailyExchangeRate();
+    void this.cancellations.loadRule().then(() => {
+      if (this.destroyed || !this.cancellations.approvalRequired()) return;
+      this.loadCancellations();
+      this.cancellationsTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') this.loadCancellations();
+      }, 30_000);
+    });
     const orderId = this.route.snapshot.queryParamMap.get('orderId');
     if (orderId) {
       this.preselectOrderId.set(orderId);
@@ -715,6 +730,7 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.sidebar.leavePosWorkbench('caja');
     this.destroyed = true;
+    if (this.cancellationsTimer) clearInterval(this.cancellationsTimer);
     this.clearCollectedBadgeTimer();
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
@@ -1019,8 +1035,27 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  /** Lee las solicitudes de la sucursal; un fallo no interrumpe el cobro. */
+  loadCancellations(): void {
+    if (!this.cancellations.approvalRequired() || !this.hasOpenShiftRecord()) return;
+    this.cancellations.loadPending(this.shift()?.billing_branch_id).subscribe({ error: () => undefined });
+  }
+
+  onCancellationResolved(): void {
+    this.loadCancellations();
+    this.loadPendingSales({ quiet: true });
+  }
+
   setDashboardTab(tab: DashboardTab): void {
     this.dashboardTab.set(tab);
+    this.loadCancellations();
+    if (tab === 'cancellations') {
+      this.selectedSale.set(null);
+      this.selectedCollectedSale.set(null);
+      this.collectionDetail.set(null);
+      this.collectError.set(null);
+      return;
+    }
     if (tab === 'pending') {
       this.selectedCollectedSale.set(null);
       this.collectionDetail.set(null);
@@ -2381,12 +2416,28 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Cancela desde la fila de caja: venta (regresa existencia) o anticipo (facturas, cobro y venta ligada). */
+  cancelLabel(sale: PendingSale): string {
+    if (!this.cancellations.canCancel()) return 'Solicitar cancelación';
+    return sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta';
+  }
+
   cancelPendingFromCard(event: Event, sale: PendingSale): void {
     event.preventDefault();
     event.stopPropagation();
     if (!sale?.id || this.cancellingId()) return;
     const folio = sale.folio || sale.id;
     const isAdvance = this.isAdvanceSale(sale);
+    if (!this.cancellations.canCancel()) {
+      CancellationRequestDialogComponent.open(this.dialog, {
+        target: isAdvance ? { quotation_id: sale.id } : { sales_order_id: sale.id },
+        folio,
+      }).subscribe((sent) => {
+        if (!sent) return;
+        this.toast.success(`Se pidió cancelar ${folio}. Falta que un gerente lo autorice.`);
+        this.loadCancellations();
+      });
+      return;
+    }
     // Venta que descuenta un anticipo cobrado: al cancelarla también se cancela el anticipo.
     const linkedAdvance = !isAdvance && sale.advance_collected
       ? sale.quotation_folio || 'ligado'
@@ -2817,10 +2868,6 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
       this.selectedCustomerDetail.set(null);
     }
     this.customerPanelOpen.set(sale.kind === 'advance' && !customer?.id);
-  }
-
-  shiftSalesTotal(shift: PosDailyShiftDetail): string {
-    return formatPosMoney(dailyShiftSalesTotal(shift));
   }
 
   formatAdvanceAmount(amount: number): string {

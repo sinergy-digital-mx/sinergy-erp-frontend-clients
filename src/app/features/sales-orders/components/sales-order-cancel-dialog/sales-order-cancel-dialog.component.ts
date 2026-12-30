@@ -7,6 +7,8 @@ export interface SalesOrderCancelDialogData {
   orderId: string;
   folio?: string;
   restoresQuotation?: boolean;
+  /** Solicitud que se cierra al cancelar. */
+  pendingRequest?: { requested_by_name: string | null; reason: string | null } | null;
 }
 
 export type SalesOrderCancelDialogResult =

@@ -154,7 +154,7 @@
                   class="pos-folios__btn pos-folios__cancel"
                   [disabled]="cancellingId() === row.id"
                   (click)="cancelAdvance(row)">
-                  {{ cancellingId() === row.id ? 'Cancelando…' : 'Cancelar' }}
+                  {{ cancellingId() === row.id ? 'Cancelando…' : cancellations.canCancel() ? 'Cancelar' : 'Solicitar cancelación' }}
                 </button>
               }
               @if (data.mode === 'ventas') {

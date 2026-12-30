@@ -21,7 +21,12 @@
 
     <div class="psl">
       <section class="psl__left">
-        <h3 class="psl__title">Cuenta todo el efectivo de la caja</h3>
+        <h3 class="psl__title">Cuenta el efectivo que entregas</h3>
+        @if (data.openingCashMxn > 0 || data.openingCashUsd > 0) {
+          <p class="cd-note">
+            Aparta primero el fondo ({{ fundLabel }}): se queda en la caja y <b>no se cuenta</b>.
+          </p>
+        }
         <app-cash-count (countChange)="count.set($event)"></app-cash-count>
       </section>
 

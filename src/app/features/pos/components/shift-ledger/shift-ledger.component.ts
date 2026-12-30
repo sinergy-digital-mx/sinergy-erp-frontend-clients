@@ -21,6 +21,7 @@ const MOVEMENT_TONE: Record<string, string> = {
   outflow: 'warn',
   partial: 'bad',
   closing: 'neutral',
+  cancellation: 'bad',
 };
 
 /**

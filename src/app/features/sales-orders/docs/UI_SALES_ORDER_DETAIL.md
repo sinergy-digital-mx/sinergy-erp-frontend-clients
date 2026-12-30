@@ -2,6 +2,9 @@
 
 Componente: `components/sales-order-detail-dialog/`. Escritorio (≥ 1024px): dos columnas, barra lateral (datos, totales, notas, acciones) y pestañas a la derecha.
 
+## 2026-12-29 — Solicitar cancelación
+- Con la regla «Autorizar cancelaciones», quien no puede cancelar ve «Solicitar cancelación» (con motivo) y luego «Cancelación solicitada». Al gerente se le muestra quién la pidió y por qué.
+
 ## 2026-12-28 — Encabezado compacto
 - Las píldoras de colores pasan a una línea de texto: estado con su punto y los datos separados por « · ». Solo llevan color el pago, la nota de crédito y el saldo a favor.
 - La moneda solo se marca si la orden es en dólares. Se quita la etiqueta «VENTA».

@@ -414,6 +414,11 @@
     letter-spacing: -0.02em;
     line-height: 1.2;
   }
+
+  &__detail {
+    font-size: 0.75rem;
+    color: #047857;
+  }
 }
 
 .cobranza-collected-summary__icon-wrap lucide-icon svg {
@@ -3830,4 +3835,12 @@
   margin: 0;
   font-size: 12px;
   color: var(--text-secondary, #64748b);
+}
+
+// Pestaña «Cancelar»: ocupa todo el cuerpo, con su propio scroll.
+.cobranza-cancellations {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
 }

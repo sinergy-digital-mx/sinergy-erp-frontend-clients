@@ -2,13 +2,24 @@
 <div class="list-page sai">
   <app-page-header title="Órdenes de venta">
     <app-sales-tabs pageTabs />
-    <button pageActions type="button" class="lp-btn" (click)="reset()" [disabled]="sending()" title="Empezar otra orden">
+    <button pageActions type="button" class="lp-btn sai-reset" aria-label="Nueva conversación" (click)="reset()" [disabled]="sending()" title="Nueva conversación">
       <lucide-icon [img]="RotateCcw" [size]="13"></lucide-icon>
       <span>Nueva conversación</span>
     </button>
   </app-page-header>
 
   <div class="sai__body">
+  <!-- Pantalla angosta (celular o mucho zoom): una cosa a la vez, a pantalla completa. -->
+  <nav class="sai-switcher" role="tablist" aria-label="Chat u orden">
+    <button type="button" role="tab" [class.is-on]="view() === 'chat'" [attr.aria-selected]="view() === 'chat'" (click)="showView('chat')">Chat</button>
+    <button type="button" role="tab" [class.is-on]="view() === 'draft'" [attr.aria-selected]="view() === 'draft'" (click)="showView('draft')">
+      Orden
+      @if (lines().length) {
+        <span class="sai-switcher__n" [class.is-warn]="pendingLines() > 0">{{ lines().length }}</span>
+      }
+    </button>
+  </nav>
+  <div class="sai__grid" [class.is-draft]="view() === 'draft'">
     <!-- Chat -->
     <section
       class="sai-chat"
@@ -58,6 +69,14 @@
             <span></span><span></span><span></span>
             <em>Leyendo el pedido…</em>
           </div>
+        } @else if (messages().length && lines().length) {
+          <button type="button" class="sai-go" (click)="showView('draft')">
+            <span>
+              <strong>Revisar la orden</strong>
+              <small>{{ lines().length }} {{ lines().length === 1 ? 'producto' : 'productos' }}{{ pendingLines() ? ' · ' + pendingLines() + ' por resolver' : '' }}</small>
+            </span>
+            <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
+          </button>
         }
       </div>
 
@@ -90,7 +109,7 @@
             (ngModelChange)="draft.set($event); autoGrow(messageInput)"
             (keydown)="onComposerKeydown($event)"
             (paste)="onPaste($event)"
-            [placeholder]="recording() ? 'Te escucho… habla y luego envía' : 'Escribe, dicta o adjunta el pedido…'"
+            [placeholder]="recording() ? 'Te escucho…' : 'Escribe el pedido…'"
             aria-label="Mensaje para la IA"></textarea>
           <div class="sai-box__bar">
             <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Adjuntar foto, PDF o Excel (también Ctrl+V o arrastrar)">
@@ -143,6 +162,8 @@
         }
       </header>
 
+      <!-- Un solo scroll: datos y renglones juntos; el pie con «Crear orden» siempre a la vista. -->
+      <div class="sai-draft__scroll">
       <!-- Cliente y datos de la orden en una línea (mismos campos y reglas que el alta; notas abajo) -->
       <div class="sai-fields">
         <div class="sai-field sai-field--customer">
@@ -312,10 +333,10 @@
               @for (line of lines(); track $index; let i = $index) {
                 <tr [class]="'is-' + line.status">
                   <td class="num sai-n">{{ i + 1 }}</td>
-                  <td>
+                  <td class="sai-ref-cell">
                     <span class="sai-ref">{{ line.ref }}</span>
                   </td>
-                  <td class="num">
+                  <td class="num sai-qty-cell">
                     <div class="sai-qty">
                       <input
                         type="number"
@@ -415,7 +436,7 @@
                       }
                     }
                   </td>
-                  <td>
+                  <td class="sai-del-cell">
                     <button type="button" class="sai-icon-btn sai-icon-btn--sm" (click)="removeLine(i)" title="Quitar renglón" aria-label="Quitar renglón">
                       <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
                     </button>
@@ -426,6 +447,8 @@
           </table>
         </div>
       }
+
+      </div>
 
       <footer class="sai-draft__foot">
         @if (blockers().length) {
@@ -438,6 +461,7 @@
         </button>
       </footer>
     </section>
+  </div>
   </div>
 
   @if (preview()) {

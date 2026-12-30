@@ -187,9 +187,13 @@ const INSTRUCTION_SECTIONS: InstructionSection[] = [
 ];
 
 import { StampingEnvironmentService } from '../../../settings/services/stamping-environment.service';
+import { CancellationRequestDialogComponent } from '../../../pos/components/cancellation-request-dialog/cancellation-request-dialog.component';
+import { CancellationRequest, PosCancellationsService } from '../../../pos/services/pos-cancellations.service';
 import { FormsModule } from '@angular/forms';
 import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
 import { formatTime12 } from '../../../../core/utils/time-input.util';
+import { OrderWindowService } from '../../services/order-window.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-sales-order-detail-dialog',
@@ -256,6 +260,7 @@ export class SalesOrderDetailDialogComponent {
   private readonly viewColors = inject(ViewColorsService);
   readonly orderRules = inject(SalesOrderService).rules;
   private readonly remissions = inject(RemissionService);
+  private readonly loadCancelRule = inject(PosCancellationsService).loadRule();
   private readonly loadColors = effect(() => {
     if (this.orderRules().row_colors) untracked(() => this.viewColors.load('sales-order-detail').subscribe());
   });
@@ -419,11 +424,36 @@ export class SalesOrderDetailDialogComponent {
     return status !== 'Cancelada';
   });
 
-  canCancelOrder = computed(() => this.order()?.can_cancel !== false);
+  /** Regla de la organización: sin permiso de cancelar se solicita y se autoriza en Caja › Cancelar. */
+  private readonly cancellations = inject(PosCancellationsService);
+  readonly mustRequestCancel = computed(() => !this.cancellations.canCancel());
+  readonly pendingCancellation = signal<CancellationRequest | null>(null);
+  private readonly loadPendingCancellation = effect(() => {
+    const order = this.order();
+    if (!order || !this.cancellations.approvalRequired()) return;
+    untracked(() =>
+      this.cancellations.policy({ sales_order_id: order.id }).subscribe({
+        next: (policy) => this.pendingCancellation.set(policy.pending),
+        error: () => this.pendingCancellation.set(null),
+      }),
+    );
+  });
+
+  readonly cancelOrderLabel = computed(() => {
+    if (!this.mustRequestCancel()) return 'Cancelar orden';
+    return this.pendingCancellation() ? 'Cancelación solicitada' : 'Solicitar cancelación';
+  });
+
+  canCancelOrder = computed(
+    () => this.order()?.can_cancel !== false && !(this.mustRequestCancel() && this.pendingCancellation()),
+  );
 
   cancelOrderTooltip = computed(() => {
     if (this.canCancelOrder()) {
-      return 'Cancelar orden';
+      return this.cancelOrderLabel();
+    }
+    if (this.order()?.can_cancel !== false) {
+      return 'Falta que un gerente la autorice en Caja';
     }
     return this.order()?.cancel_blocked_reason || 'No se puede cancelar esta orden';
   });
@@ -636,6 +666,12 @@ export class SalesOrderDetailDialogComponent {
     this.activeTabIndex.set(0);
     this.loadOrder();
   }
+
+  private readonly orderWindow = inject(OrderWindowService);
+  /** Se guardó en una ventana aparte. */
+  private readonly savedInWindow = this.orderWindow.saved$.pipe(takeUntilDestroyed()).subscribe((result) => {
+    if (result.recordId && result.recordId === this.data.orderId) this.loadOrder(true);
+  });
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: { orderId: string },
@@ -1058,6 +1094,17 @@ export class SalesOrderDetailDialogComponent {
     if (!order || !this.showCancelOrderButton() || !this.canCancelOrder()) {
       return;
     }
+    if (this.mustRequestCancel()) {
+      CancellationRequestDialogComponent.open(this.dialog, {
+        target: { sales_order_id: order.id },
+        folio: order.folio || order.id.substring(0, 8),
+      }).subscribe((sent) => {
+        if (!sent) return;
+        this.toast.success('Solicitud enviada. Falta que un gerente la autorice en Caja.');
+        this.loadOrder(true);
+      });
+      return;
+    }
 
     this.dialog
       .open(SalesOrderCancelDialogComponent, {
@@ -1068,6 +1115,7 @@ export class SalesOrderDetailDialogComponent {
           orderId: order.id,
           folio: order.folio,
           restoresQuotation: !!order.converted_from_quotation_id,
+          pendingRequest: this.pendingCancellation(),
         },
       })
       .afterClosed()

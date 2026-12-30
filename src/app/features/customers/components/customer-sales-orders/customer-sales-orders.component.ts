@@ -1,5 +1,5 @@
 import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
-import { Component, Input, OnInit, signal } from '@angular/core';
+import { Component, Input, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
@@ -23,6 +23,8 @@ import { PERMISSIONS } from '../../../../core/config/permissions.config';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { formatBusinessDateTime, formatCompactBusinessDate } from '../../../../core/utils/api-datetime.util';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
+import { OrderWindowService } from '../../../sales-orders/services/order-window.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-customer-sales-orders',
@@ -48,6 +50,12 @@ export class CustomerSalesOrdersComponent implements OnInit {
     PERMISSIONS.salesOrders.create,
     'salesOrders:Create'
   ];
+
+  private readonly orderWindow = inject(OrderWindowService);
+  /** Se guardó en una ventana aparte. */
+  private readonly savedInWindow = this.orderWindow.saved$.pipe(takeUntilDestroyed()).subscribe((result) => {
+    if (result.kind === 'sales-order') this.loadOrders(1);
+  });
 
   constructor(
     private salesOrderService: SalesOrderService,

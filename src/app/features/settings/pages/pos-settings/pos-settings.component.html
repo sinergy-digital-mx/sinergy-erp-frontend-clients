@@ -36,6 +36,28 @@
         </div>
       </article>
 
+      <article class="card">
+        <div class="card-copy">
+          <h2>Autorizar cancelaciones</h2>
+          <p>
+            Solo cancela ventas y anticipos quien tiene permiso de eliminar órdenes de venta (gerentes). Los demás
+            solicitan la cancelación con su motivo y se autoriza en Caja › Cancelar.
+          </p>
+        </div>
+        <div class="controls">
+          <label class="switch-row">
+            <span>{{ cancelNeedsApproval() ? 'Activo' : 'Apagado' }}</span>
+            <input
+              type="checkbox"
+              class="switch"
+              [checked]="cancelNeedsApproval()"
+              (change)="toggleCancelApproval($any($event.target).checked)"
+              [disabled]="!canEdit() || saving()"
+              aria-label="Autorizar cancelaciones" />
+          </label>
+        </div>
+      </article>
+
       @if (weighEnabled()) {
         <article class="card card--info">
           <div class="card-copy">

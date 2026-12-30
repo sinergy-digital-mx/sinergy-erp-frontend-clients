@@ -60,6 +60,7 @@ import { ConfirmDialogComponent } from '../../../rbac-tenant-ui/components/confi
 import { formatTime12 } from '../../../../core/utils/time-input.util';
 import { SalesOrderChangedLine, SalesOrderChanges } from '../../models/sales-order-changes.model';
 import { SalesOrderDraft, SalesOrderDraftService } from '../../services/sales-order-draft.service';
+import { OrderCapture, OrderWindowService } from '../../services/order-window.service';
 import { SalesOrderAiSessionService } from '../../services/sales-order-ai-session.service';
 import { ProductMovementsDialogComponent } from '../product-movements-dialog/product-movements-dialog.component';
 import {
@@ -160,7 +161,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
    */
   ngAfterViewInit(): void {
     // Desde "Crear orden con IA" los datos ya vienen capturados: abre en Productos.
-    if (this.isEditingQuotation || this.data?.aiOrder || this.isEditingOrder || this.data?.draftId) return;
+    if (this.isEditingQuotation || this.data?.aiOrder || this.isEditingOrder || this.data?.draftId || this.data?.capture) return;
     setTimeout(() => {
       const first = this.navFields()[0];
       if (first) this.focusNavField(first);
@@ -569,6 +570,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     @Inject(MAT_DIALOG_DATA) public data: any,
     private drafts: SalesOrderDraftService,
     private aiSession: SalesOrderAiSessionService,
+    private orderWindow: OrderWindowService,
   ) {
     this.form = this.fb.group({
       fiscal_configuration_id: ['', Validators.required],
@@ -889,6 +891,13 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     } else if (this.isCloning) {
       await this.hydrateClone();
     }
+    if (this.data?.capture && (this.isEditingQuotation || this.isEditingOrder || this.isCloning)) {
+      this.restoreCapture(this.data.capture.form, this.data.capture.lines);
+    }
+    if (this.data?.capture) {
+      this.activeTab.set(this.data.capture.tab);
+      if (this.data.capture.tab === 'products') this.focusProductSearch();
+    }
     this.startDraft();
   }
 
@@ -959,16 +968,26 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   /** Retoma una orden sin terminar tal como quedó. */
   private applyDraft(): boolean {
+    if (this.data?.capture) return this.restoreCapture(this.data.capture.form, this.data.capture.lines);
     const id = this.data?.draftId;
     const draft: SalesOrderDraft | null = id ? this.drafts.get(id) : null;
     if (!draft) {
       if (id) this.toast.warning('Ese borrador ya no está: se terminó o se descartó en otra pestaña.');
       return false;
     }
-    const saved = draft.form as Record<string, any>;
+    return this.restoreCapture(draft.form, draft.lines);
+  }
+
+  /** Pone en el formulario una captura guardada (borrador o ventana aparte). */
+  private restoreCapture(saved: Record<string, any>, lines: unknown[]): boolean {
     this.hydrating = true;
     this.form.patchValue(saved, { emitEvent: false });
-    this.lineItems = draft.lines as LineItem[];
+    this.lineItems = lines as LineItem[];
+    if (this.isEditingOrder || this.lockLocation) {
+      // La ubicación no cambia y ya se cargó con el documento.
+      this.hydrating = false;
+      return true;
+    }
     const customerId = saved['customer_id'];
     if (customerId) this.loadCustomerPriceLists(customerId, false);
     this.syncLogisticsValidators();
@@ -992,6 +1011,59 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       },
     );
     return true;
+  }
+
+  // ---------- Ventana aparte ----------
+
+  /** Ya está en su propia ventana del navegador. */
+  get inWindow(): boolean {
+    return this.data?.inWindow === true;
+  }
+
+  get currentDraftId(): string | undefined {
+    return this.draftId || undefined;
+  }
+
+  /** Falso mientras algo sigue cargando: lo capturado estaría incompleto. */
+  get captureReady(): boolean {
+    const aiPending = Array.isArray(this.data?.aiLines) && this.data.aiLines.length && !this.aiLinesLoaded;
+    return !this.loading && !this.hydrating && !this.saving && !aiPending;
+  }
+
+  capture(): OrderCapture {
+    return {
+      form: this.form.getRawValue(),
+      lines: JSON.parse(JSON.stringify(this.lineItems)),
+      tab: this.activeTab(),
+    };
+  }
+
+  /** Se perdería algo al cerrar la ventana del navegador (un borrador guardado no se pierde). */
+  hasUnsavedWork(): boolean {
+    if (this.loading) return false;
+    if (this.saving) return true;
+    if (this.isEditingOrder) return !!this.orderChanges();
+    return !this.draftId && this.lineItems.length > 0;
+  }
+
+  /** Pasa la captura, tal como va, a una ventana que se puede mover. */
+  openInWindow(): void {
+    if (!this.captureReady) {
+      this.toast.info('Espera un momento a que termine de cargar.');
+      return;
+    }
+    const { customerId, customerName, aiLines, aiOrder, ...data } = this.data ?? {};
+    const opened = this.orderWindow.open({
+      ...data,
+      ...(aiOrder ? { aiOrder: {} } : {}),
+      draftId: this.currentDraftId,
+      capture: this.capture(),
+    });
+    if (!opened) {
+      this.toast.warning('El navegador bloqueó la ventana. Permite las ventanas emergentes de este sitio y vuelve a intentar.');
+      return;
+    }
+    this.dialogRef.close();
   }
 
   // ---------- Modificar una orden ----------

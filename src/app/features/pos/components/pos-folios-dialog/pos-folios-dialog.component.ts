@@ -21,6 +21,8 @@ import {
 } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
 import { PosCartSlotId, PosCartSlotLine } from '../../services/pos-cart-slots.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { CancellationRequestDialogComponent } from '../cancellation-request-dialog/cancellation-request-dialog.component';
+import { PosCancellationsService } from '../../services/pos-cancellations.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SUBMODULES } from '../../../../core/config/submodules';
 import { isAdvanceConceptSku } from '../../../quotations/components/advance-wizard-dialog/advance-wizard-dialog.component';
@@ -98,6 +100,7 @@ type FolioListKind = 'sale' | 'quotation';
 })
 export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   readonly Hash = Hash;
+  readonly cancellations = inject(PosCancellationsService);
   readonly Copy = Copy;
   readonly Eye = Eye;
   readonly Check = Check;
@@ -364,6 +367,12 @@ export class PosFoliosDialogComponent implements OnInit, OnDestroy {
   /** Ya no lo quieren: cancela facturas, cobro del corte, venta ligada y la cotización. */
   cancelAdvance(row: FolioRow): void {
     if (this.cancellingId()) return;
+    if (!this.cancellations.canCancel()) {
+      CancellationRequestDialogComponent.open(this.dialog, { target: { quotation_id: row.id }, folio: row.folio }).subscribe((sent) => {
+        if (sent) this.notice.set(`Se pidió cancelar ${row.folio}. Falta que un gerente lo autorice en Caja.`);
+      });
+      return;
+    }
     this.dialog
       .open(PosConfirmDialogComponent, {
         width: '420px',

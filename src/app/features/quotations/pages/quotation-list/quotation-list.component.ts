@@ -50,6 +50,8 @@ import { FiscalConfigurationService } from '../../../settings/services/fiscal-co
 import { BranchService } from '../../../settings/services/branch.service';
 import { FiscalConfiguration } from '../../../settings/models/fiscal-configuration.model';
 import { Branch } from '../../../settings/models/branch.model';
+import { OrderWindowService } from '../../../sales-orders/services/order-window.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 type DateRange = '' | 'today' | 'week' | 'month' | 'range';
 type FilterKey = 'search' | 'fiscal' | 'branch' | 'status' | 'type' | 'seller' | 'date';
@@ -324,6 +326,12 @@ export class QuotationListComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** Filtros que viven dentro de la hoja "Filtros" en pantallas táctiles. */
   readonly sheetFilterCount = computed(() => this.activeChips().filter((chip) => chip.key !== 'search').length);
+
+  private readonly orderWindow = inject(OrderWindowService);
+  /** Se guardó en una ventana aparte. */
+  private readonly savedInWindow = this.orderWindow.saved$.pipe(takeUntilDestroyed()).subscribe((result) => {
+    if (result.kind === 'quotation') this.load();
+  });
 
   constructor(
     private quotationService: QuotationService,

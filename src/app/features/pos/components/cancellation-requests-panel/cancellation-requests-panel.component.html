@@ -1,0 +1,40 @@
+<section class="crp">
+  <h2 class="crp__title">Cancelaciones por autorizar <span>{{ requests().length }}</span></h2>
+  @if (!canAuthorize() && requests().length) {
+    <p class="crp__note">Solo un gerente puede autorizar, entrando a Caja con su propio usuario.</p>
+  }
+  @if (!requests().length) {
+    <p class="crp__empty">No hay solicitudes de cancelación en esta sucursal.</p>
+  }
+  <ul class="crp__list">
+    @for (item of requests(); track item.id) {
+      <li class="crp__item">
+        <div class="crp__info">
+          <p class="crp__row">
+            <strong>{{ item.folio }}</strong>
+            <span class="lp-status" [attr.data-tone]="item.kind === 'advance' ? 'warn' : 'info'">{{ item.kind === 'advance' ? 'Anticipo' : 'Venta' }}</span>
+            @if (item.collected) {
+              <span class="lp-status" data-tone="bad">Ya cobrada</span>
+            }
+            <b class="crp__amount">{{ money(item.amount) }}</b>
+          </p>
+          <p class="crp__meta">
+            {{ item.customer_name || 'Público en general' }} · Pidió {{ item.requested_by_name || '—' }} ·
+            {{ date(item.created_at) | date: 'MMM d yy, h:mm a' }}
+          </p>
+          @if (item.reason) {
+            <p class="crp__reason">{{ item.reason }}</p>
+          }
+        </div>
+        @if (canAuthorize()) {
+          <div class="crp__actions">
+            <button type="button" class="lp-btn" [disabled]="!!busyId()" (click)="reject(item)">Rechazar</button>
+            <button type="button" class="lp-btn crp__approve" [disabled]="!!busyId()" (click)="approve(item)">
+              {{ busyId() === item.id ? 'Guardando…' : 'Autorizar' }}
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

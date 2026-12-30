@@ -173,7 +173,7 @@ export interface PosLedgerSegment {
   usd_exchange_rate: number | null;
 }
 
-export type PosCashMovementKind = 'opening' | 'sale' | 'abono' | 'advance' | 'outflow' | 'partial' | 'closing';
+export type PosCashMovementKind = 'opening' | 'sale' | 'abono' | 'advance' | 'outflow' | 'partial' | 'closing' | 'cancellation';
 
 /** Movimiento de caja en orden de hora (Contabilidad · Caja del día). */
 export interface PosCashMovement {
@@ -530,6 +530,31 @@ export function dailyShiftSalesTotal(shift: PosDailyShiftListItem): number {
     parsePosMoney(shift.totals?.sales_total_mxn) ||
     parsePosMoney(shift.sales_summary?.total_mxn)
   );
+}
+
+export interface ShiftCollectedTotals {
+  salesCount: number;
+  sales: number;
+  advances: number;
+  credit: number;
+  total: number;
+}
+
+/** Lo cobrado en el corte: ventas + anticipos − lo vendido a crédito. Suma los mismos cobros que el ticket. */
+export function shiftCollectedTotals(shift: PosDailyShiftDetail | null | undefined): ShiftCollectedTotals {
+  const entries = (shift?.segments ?? []).flatMap((segment) => segment.entries);
+  const sum = (kind: string) =>
+    entries.filter((entry) => entry.kind === kind).reduce((total, entry) => total + parsePosMoney(entry.total_mxn), 0);
+  const sales = sum('sale');
+  const advances = sum('advance');
+  const credit = parsePosMoney(shift?.cash_drawer?.collected_credit_mxn);
+  return {
+    salesCount: entries.filter((entry) => entry.kind === 'sale').length,
+    sales,
+    advances,
+    credit,
+    total: sales + advances - credit,
+  };
 }
 
 export function dailyShiftPartialCount(shift: PosDailyShiftListItem): number {

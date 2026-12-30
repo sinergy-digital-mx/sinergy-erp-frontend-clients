@@ -1,4 +1,4 @@
-// Crear orden con IA: chat (izquierda) + borrador (derecha); en pantallas chicas, uno abajo del otro.
+// Crear orden con IA: chat (izquierda) + borrador (derecha); en angosto, pestañas Chat y Orden.
 :host {
   display: block;
   height: 100%;
@@ -14,17 +14,27 @@
 .sai__body {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  // Se acomoda según el espacio que de verdad queda (menú, zoom), no según la pantalla.
+  container: sai / inline-size;
+}
+
+.sai__grid {
+  flex: 1;
+  min-height: 0;
   display: grid;
   // Chat angosto; el borrador se lleva el resto.
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-columns: clamp(270px, 27%, 440px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.75rem;
-  padding-top: 0.75rem;
+}
 
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-    grid-template-rows: 380px auto;
-    overflow-y: auto;
-  }
+.sai-switcher,
+.sai-go {
+  display: none;
 }
 
 // ---------- Chat ----------
@@ -37,6 +47,7 @@
   border-radius: 10px;
   background: #fff;
   overflow: hidden;
+  container: sai-chat / inline-size;
 
   &.is-drag::after {
     content: 'Suelta las capturas aquí';
@@ -326,7 +337,9 @@
 textarea.sai-box__input {
   width: 100%;
   min-height: 24px;
-  max-height: 200px;
+  max-height: min(160px, 24vh);
+  overflow-y: auto;
+  scrollbar-width: none;
   padding: 2px 0;
   border: 0;
   outline: none;
@@ -369,7 +382,7 @@ textarea.sai-box__input {
     font-size: 0.68rem;
   }
 
-  @media (max-width: 520px) {
+  @container sai-chat (max-width: 340px) {
     display: none;
   }
 }
@@ -494,6 +507,16 @@ textarea.sai-box__input {
   border-radius: 10px;
   background: #fff;
   overflow: hidden;
+  container: sai-draft / inline-size;
+}
+
+.sai-draft__scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sai-draft__head {
@@ -942,9 +965,7 @@ textarea.sai-box__input {
 }
 
 .sai-table-wrap {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  flex: none;
 }
 
 .sai-table {
@@ -1067,13 +1088,19 @@ textarea.sai-box__input {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  flex-wrap: wrap;
-  padding: 0.6rem 0.9rem;
+  padding: 0.5rem 0.9rem;
   border-top: 1px solid #e5e7eb;
   background: #fafafa;
+
+  .lp-btn {
+    flex: none;
+    white-space: nowrap;
+  }
 }
 
 .sai-foot-note {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   color: #b45309;
   font-size: 0.78rem;
@@ -1128,5 +1155,237 @@ input.sai-line-note:not(#sai-none) {
     outline: none;
     border-color: #6366f1;
     box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+}
+
+// ---------- Renglones como tarjetas: cuando la tabla no cabe ----------
+@container sai-draft (max-width: 799.98px) {
+  .sai-table,
+  .sai-table tbody {
+    display: block;
+  }
+
+  .sai-table thead {
+    display: none;
+  }
+
+  .sai-table tbody {
+    padding: 0.6rem;
+  }
+
+  .sai-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0.6rem 0.6rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+
+    & + tr {
+      margin-top: 0.5rem;
+    }
+  }
+
+  // La marca de color pasa del primer dato al borde de la tarjeta.
+  .sai-table tr.is-found { box-shadow: inset 3px 0 0 #10b981; }
+  .sai-table tr.is-ambiguous { box-shadow: inset 3px 0 0 #f59e0b; }
+  .sai-table tr.is-not_found { box-shadow: inset 3px 0 0 #ef4444; }
+
+  .sai-table td {
+    padding: 0;
+    border: 0;
+    box-shadow: none !important;
+  }
+
+  .sai-ref-cell { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .sai-del-cell { order: 1; }
+  .sai-match { order: 2; flex: 0 0 100%; min-width: 0; }
+  .sai-qty-cell { order: 3; }
+  .sai-note-cell { order: 4; flex: 1 1 0; width: auto; min-width: 0; }
+}
+
+// Datos de la orden en dos columnas parejas.
+@container sai-draft (max-width: 619.98px) {
+  .sai-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sai-field,
+  .sai-field--customer {
+    min-width: 0;
+  }
+
+  .sai-field--customer,
+  .sai-field--full {
+    grid-column: 1 / -1;
+  }
+
+  .sai-switch {
+    width: 100%;
+  }
+}
+
+// Bienvenida corta en pantallas bajitas.
+@media (max-height: 640px) {
+  .sai-welcome__icon,
+  .sai-welcome li:nth-child(n + 2) {
+    display: none;
+  }
+
+  .sai-chat__log {
+    padding: 0.75rem;
+  }
+}
+
+// ---------- Angosto: Chat y Orden por turnos ----------
+@container sai (max-width: 759.98px) {
+  .sai__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sai__grid:not(.is-draft) > .sai-draft,
+  .sai__grid.is-draft > .sai-chat {
+    display: none;
+  }
+
+  // La pestaña ya dice «Orden»: solo quedan los conteos, y sin renglones ni eso.
+  .sai-draft__head {
+    padding: 0.4rem 0.75rem;
+
+    h3 {
+      display: none;
+    }
+
+    &:not(:has(.sai-counts)) {
+      display: none;
+    }
+  }
+
+  .sai-switcher {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #e5e7eb;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #475569;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      &.is-on {
+        background: #fff;
+        color: #0f172a;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+      }
+
+      &:focus-visible {
+        outline: 2px solid #4f46e5;
+        outline-offset: 1px;
+      }
+    }
+  }
+
+  .sai-switcher__n {
+    min-width: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 0.72rem;
+    line-height: 18px;
+
+    &.is-warn {
+      background: #fffbeb;
+      color: #b45309;
+    }
+  }
+
+  .sai-go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #c7d2fe;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4338ca;
+    text-align: left;
+    cursor: pointer;
+
+    span {
+      display: grid;
+    }
+
+    strong {
+      font-size: 0.85rem;
+    }
+
+    small {
+      color: #475569;
+      font-size: 0.75rem;
+    }
+  }
+}
+
+// Celular: texto de 16px (iOS no hace zoom al escribir) y controles para el dedo.
+@media (max-width: 639.98px) {
+  .sai__body {
+    padding: 0.5rem;
+  }
+
+  .sai-fields .sai-control:not(#sai-none) {
+    height: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .sai-switch,
+  .sai-search {
+    height: 40px;
+  }
+
+  textarea.sai-box__input,
+  .sai-search input.capture-control,
+  input.sai-line-note:not(#sai-none),
+  .sai-qty input[type='number'] {
+    font-size: 16px;
+  }
+
+  input.sai-line-note:not(#sai-none),
+  .sai-qty input[type='number'] {
+    height: 36px;
+  }
+
+  .sai-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sai-option,
+  .sai-results button {
+    min-height: 40px;
+  }
+
+  .sai-draft__foot .lp-btn {
+    height: 44px;
+  }
+
+  .sai-reset span {
+    display: none;
   }
 }

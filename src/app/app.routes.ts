@@ -47,6 +47,15 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
 
+  // Alta de orden o cotización en su propia ventana del navegador (sin menú)
+  {
+    path: 'order-window',
+    canActivate: [AuthGuard],
+    loadComponent: () =>
+      import('./features/sales-orders/pages/order-window/order-window.component')
+        .then(m => m.OrderWindowComponent),
+  },
+
   // APP PROTEGIDA
   {
     path: '',

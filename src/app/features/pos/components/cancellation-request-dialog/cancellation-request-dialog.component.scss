@@ -1,0 +1,29 @@
+@use '../../styles/pos-dialog-sheet' as sheet;
+
+@include sheet.pos-modal('app-cancellation-request-dialog');
+
+.crd-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.crd-note {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.crd-reason:not(#x-none) {
+  height: auto !important;
+  min-height: 76px !important;
+  padding: 8px 10px !important;
+  resize: vertical;
+}
+
+.crd-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12.5px;
+}

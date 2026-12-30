@@ -4,6 +4,13 @@ Diálogos de caja que usan el formato completo de "Crear cliente" en escritorio 
 
 Estilos: `sheet.pos-modal('<host>')` en `styles/_pos-modal.scss`, expuesto desde `styles/_pos-dialog-sheet.scss` (`@forward`). El mixin `pos-dialog-sheet` (solo celular) sigue igual para los demás diálogos.
 
+## 2026-12-29 — Corte sin contar el fondo, total cobrado y cancelaciones con autorización
+- Petición: la caja sin ventas salía con diferencia por el fondo, los anticipos no se veían en el total y los vendedores no deben cancelar.
+- Cerrar corte: se cuenta **solo lo que se entrega**. Se manda `count_excludes_fund: true`. Si el saldo es 0 y no se cuenta nada, sale «Cuadra».
+- **Total cobrado** = ventas + anticipos − crédito (`shiftCollectedTotals`, mismos cobros que el ticket). Antes el total de arriba sumaba órdenes asignadas, aunque no estuvieran cobradas.
+- Pestaña **Cancelar** (`cancellation-requests-panel`): solo con la regla encendida en Configuración › Punto de venta. El cajero ve las solicitudes; quien tiene `sales_orders:delete` autoriza o rechaza.
+- `cancellation-request-dialog`: motivo de la solicitud. Lo usan Caja, Folios y el detalle de la orden.
+
 ## 2026-12-22 — Cobrar créditos: órdenes en dólares sin factura
 - El tipo de cambio del día aplica a toda orden en dólares, no solo a las ya facturadas (`usd_debt` sustituye a `usd_invoice`).
 

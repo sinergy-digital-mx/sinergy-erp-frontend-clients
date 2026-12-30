@@ -6,6 +6,12 @@ import { environment } from '../../../../environments/environment';
 export interface PosSettings {
   /** Pesar en el punto de venta los productos que "se pueden pesar". */
   weigh_enabled: boolean;
+  /** Solo un gerente cancela ventas y anticipos; los demás lo solicitan. */
+  cancel_needs_approval: boolean;
+}
+
+function normalize(value: Partial<PosSettings> | null | undefined): PosSettings {
+  return { weigh_enabled: !!value?.weigh_enabled, cancel_needs_approval: !!value?.cancel_needs_approval };
 }
 
 /**
@@ -18,7 +24,7 @@ export class PosSettingsService {
   private readonly url = `${environment.api}/tenant/pos-settings`;
   private loading: Promise<PosSettings> | null = null;
 
-  readonly settings = signal<PosSettings>({ weigh_enabled: false });
+  readonly settings = signal<PosSettings>(normalize(null));
   readonly weighEnabled = computed(() => this.settings().weigh_enabled);
 
   /** Carga una vez por sesión (force para volver a leer). */
@@ -26,7 +32,7 @@ export class PosSettingsService {
     if (this.loading && !force) return this.loading;
     this.loading = firstValueFrom(this.http.get<PosSettings>(this.url))
       .then((value) => {
-        const next = { weigh_enabled: !!value?.weigh_enabled };
+        const next = normalize(value);
         this.settings.set(next);
         return next;
       })
@@ -39,7 +45,7 @@ export class PosSettingsService {
 
   async update(patch: Partial<PosSettings>): Promise<PosSettings> {
     const value = await firstValueFrom(this.http.put<PosSettings>(this.url, patch));
-    const next = { weigh_enabled: !!value?.weigh_enabled };
+    const next = normalize(value);
     this.settings.set(next);
     return next;
   }

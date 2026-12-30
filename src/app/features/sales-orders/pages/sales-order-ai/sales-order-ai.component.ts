@@ -7,6 +7,7 @@ import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/
 import {
   LucideAngularModule,
   Check,
+  ChevronRight,
   CircleAlert,
   CircleHelp,
   FileSpreadsheet,
@@ -50,6 +51,8 @@ import {
   SalesOrderAiSessionService,
 } from '../../services/sales-order-ai-session.service';
 import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
+import { OrderWindowService } from '../../services/order-window.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 const MAX_ATTACHMENTS = 6;
 const SHEET_RE = /\.(xlsx|xlsm|xls|csv|ods)$/i;
@@ -94,6 +97,7 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly Trash2 = Trash2;
   readonly X = X;
   readonly RotateCcw = RotateCcw;
+  readonly ChevronRight = ChevronRight;
 
   private readonly ai = inject(AiService);
   private readonly auth = inject(AuthService);
@@ -120,6 +124,8 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly attachments = this.session.attachments;
   readonly sending = this.session.sending;
   readonly dragOver = signal(false);
+  /** Qué se ve en pantallas angostas (en las demás se ven los dos). */
+  readonly view = signal<'chat' | 'draft'>('chat');
   /** Foto abierta en grande. */
   readonly preview = signal<string | null>(null);
 
@@ -191,6 +197,11 @@ export class SalesOrderAiComponent implements OnDestroy {
     };
   });
 
+  /** Renglones que todavía piden algo: elegir, buscar o cantidad. */
+  readonly pendingLines = computed(
+    () => this.lines().filter((line) => line.status !== 'found' || (!(Number(line.quantity) > 0) && !this.isToWeigh(line))).length,
+  );
+
   /** Qué falta para poder crear la orden (vacío = lista). */
   readonly blockers = computed(() => {
     const out: string[] = [];
@@ -207,6 +218,12 @@ export class SalesOrderAiComponent implements OnDestroy {
     if (counts.missing) out.push(`busca ${counts.missing === 1 ? '1 producto' : counts.missing + ' productos'} no encontrados`);
     if (counts.noQty) out.push('pon las cantidades que faltan');
     return out;
+  });
+
+  private readonly orderWindow = inject(OrderWindowService);
+  /** Se guardó en una ventana aparte. */
+  private readonly savedInWindow = this.orderWindow.saved$.pipe(takeUntilDestroyed()).subscribe((result) => {
+    if (result.fromAi) this.reset();
   });
 
   constructor() {
@@ -469,6 +486,7 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   reset(): void {
     if (this.sending()) return;
+    this.view.set('chat');
     // Razón social, sucursal, envío y demás se quedan; el pedido se borra completo.
     const { notes: _notes, expected_delivery_time: _time, route_id: _route, ...setup } = this.order();
     this.session.clear();
@@ -809,6 +827,11 @@ export class SalesOrderAiComponent implements OnDestroy {
         this.reset();
         void this.router.navigate(['/sales-orders']);
       });
+  }
+
+  showView(view: 'chat' | 'draft'): void {
+    this.view.set(view);
+    if (view === 'chat') this.scrollChat();
   }
 
   private scrollChat(): void {

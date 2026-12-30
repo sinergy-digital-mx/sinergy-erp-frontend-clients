@@ -2,6 +2,15 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-29 — Pantallas chicas y zoom
+
+Motivo: con zoom o poca pantalla el chat ocupaba todo y la orden quedaba abajo.
+
+- Se acomoda según el espacio libre (container queries), no según el tamaño de la pantalla: desde 760px van lado a lado; con menos, pestañas **Chat** y **Orden**. Al contestar la IA sale «Revisar la orden».
+- La tabla de renglones pasa a tarjetas cuando el borrador mide menos de 800px.
+- Un solo scroll en el borrador; el conteo y «Crear orden» siempre a la vista.
+- Pantallas bajitas (hasta 640px de alto): bienvenida corta. Celular: texto de 16px y controles más grandes.
+
 ## 2026-12-29 — Nombres parecidos
 
 - Si el cliente no aparece tal cual («INMERKMEK»), la IA propone los parecidos («CABANAINMERMEX») y el usuario elige; nunca lo escoge sola.

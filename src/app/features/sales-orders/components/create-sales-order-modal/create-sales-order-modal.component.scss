@@ -3,6 +3,35 @@
 // Base compartida del alta (modal, secciones, tabla, tarjetas, pie con totales, celular).
 @include sheet.order-create-sheet('app-create-sales-order-modal');
 
+// ---------- Ventana aparte ----------
+.oc-detach {
+  margin-left: auto;
+  margin-right: -8px;
+
+  // Solo donde se puede mover una ventana: computadora con mouse.
+  @media (max-width: 1023.98px), not all and (hover: hover) and (pointer: fine) {
+    display: none;
+  }
+}
+
+.oc-modal.oc-modal--window {
+  height: 100dvh;
+  min-height: 0;
+  max-height: none;
+}
+
+// La regla global limita los diálogos a 95vw: aquí llena la ventana.
+::ng-deep .cdk-overlay-pane.order-window-panel.mat-mdc-dialog-panel,
+::ng-deep .cdk-overlay-pane.order-window-panel .mat-mdc-dialog-container.mdc-dialog {
+  width: 100vw !important;
+  max-width: 100vw !important;
+}
+
+::ng-deep .cdk-overlay-pane.order-window-panel:has(app-create-sales-order-modal) .mat-mdc-dialog-surface {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
 // ---------- Columnas de la tabla de renglones (escritorio) ----------
 .lines-table {
   min-width: 940px;

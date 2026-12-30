@@ -891,6 +891,7 @@ export class POSService {
     closing_cash_usd?: number;
     denominations?: Array<{ currency: 'MXN' | 'USD'; denomination: number; bill_count: number }>;
     notes?: string;
+    count_excludes_fund?: boolean;
   }): Observable<PosDailyShiftDetail> {
     return this.http.patch(`${this.API_URL}/daily-shift/${id}/close`, data).pipe(
       map((res: any) => {

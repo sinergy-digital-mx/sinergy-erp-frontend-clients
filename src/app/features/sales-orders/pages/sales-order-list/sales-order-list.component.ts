@@ -78,6 +78,7 @@ import { salesOrderListPaymentMetaLabel } from '../../utils/sales-order-collecti
 import { getInvoiceStatusLabel } from '../../utils/cfdi-xml-builder.util';
 import { missingForMinimum } from '../../models/sales-order-creation-settings.model';
 import { SalesOrderDraftService } from '../../services/sales-order-draft.service';
+import { OrderWindowService } from '../../services/order-window.service';
 import { ViewColorsService } from '../../services/view-colors.service';
 import { ViewColorsDialogComponent, ViewColorsDialogData } from '../../components/view-colors-dialog/view-colors-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -212,6 +213,8 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly salesOrdersApi = inject(SalesOrderService);
   private readonly drafts = inject(SalesOrderDraftService);
+  /** Escucha las órdenes guardadas en una ventana aparte (avisa por `drafts.created$`). */
+  private readonly orderWindow = inject(OrderWindowService);
   private readonly fiscalConfigurationService = inject(FiscalConfigurationService);
   private readonly branchService = inject(BranchService);
   private resizeObserver?: ResizeObserver;

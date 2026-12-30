@@ -1,0 +1,36 @@
+<div class="pdm">
+  <div class="pdm__header">
+    <div class="pdm__heading">
+      <h2 class="pdm__title">Solicitar cancelación</h2>
+      <p class="pdm__sub">{{ data.folio }}</p>
+    </div>
+    <button type="button" class="pdm__close" aria-label="Cerrar" (click)="close()">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </div>
+
+  <div class="pdm__body crd-body">
+    <p class="crd-note">Llega a Caja, en «Cancelar». Nada cambia hasta que un gerente la autorice.</p>
+    <div class="pdm-field">
+      <label class="pdm-label" for="crd-reason">Motivo</label>
+      <textarea
+        id="crd-reason"
+        class="pdm-input crd-reason"
+        rows="3"
+        maxlength="500"
+        placeholder="¿Por qué se cancela?"
+        [ngModel]="reason()"
+        (ngModelChange)="reason.set($event); error.set('')"></textarea>
+    </div>
+    @if (error()) {
+      <p class="crd-error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <div class="pdm__footer">
+    <button type="button" class="pdm__btn pdm__btn--ghost" [disabled]="saving()" (click)="close()">Volver</button>
+    <button type="button" class="pdm__btn pdm__btn--primary" [disabled]="saving()" (click)="send()">
+      {{ saving() ? 'Enviando…' : 'Enviar solicitud' }}
+    </button>
+  </div>
+</div>

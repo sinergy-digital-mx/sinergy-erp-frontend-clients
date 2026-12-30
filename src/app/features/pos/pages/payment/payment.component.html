@@ -56,8 +56,8 @@
 
         @if (shift(); as currentShift) {
           <div class="pos-meta">
-            <span class="pos-meta__k">Total</span>
-            <span class="pos-meta__v">{{ shiftSalesTotal(currentShift) }}</span>
+            <span class="pos-meta__k">Total cobrado</span>
+            <span class="pos-meta__v">{{ formatAdvanceAmount(collectedTotals().total) }}</span>
           </div>
         }
       </nav>
@@ -170,6 +170,18 @@
             <span class="cobranza-dashboard-tab__delta">+{{ collectedBadgeDelta() }}</span>
           }
         </button>
+        @if (cancellations.approvalRequired()) {
+          <button
+            type="button"
+            class="cobranza-dashboard-tab"
+            [class.cobranza-dashboard-tab--active]="dashboardTab() === 'cancellations'"
+            (click)="setDashboardTab('cancellations')">
+            Cancelar
+            @if (cancellations.pending().length) {
+              <span class="cobranza-dashboard-tab__badge">{{ cancellations.pending().length }}</span>
+            }
+          </button>
+        }
         <button
           type="button"
           class="cobranza-dashboard-tab"
@@ -194,8 +206,8 @@
             <dd>{{ shiftBalanceLabel(currentShift) }}</dd>
           </div>
           <div>
-            <dt>En corte</dt>
-            <dd>{{ shiftSalesTotal(currentShift) }}</dd>
+            <dt>Total cobrado</dt>
+            <dd>{{ formatAdvanceAmount(collectedTotals().total) }}</dd>
           </div>
           <div>
             <dt>Parciales</dt>
@@ -214,7 +226,9 @@
       </div>
     </div>
 
-    @if (dashboardTab() === 'shifts') {
+    @if (dashboardTab() === 'cancellations') {
+      <app-cancellation-requests-panel class="cobranza-cancellations" (resolved)="onCancellationResolved()"></app-cancellation-requests-panel>
+    } @else if (dashboardTab() === 'shifts') {
     <div class="cobranza-body">
       <aside class="cobranza-panel cobranza-panel--list">
         <div class="cobranza-panel__head">
@@ -560,7 +574,7 @@
                           class="cobranza-card-btn"
                           [disabled]="cancellingId() === sale.id"
                           (click)="cancelPendingFromCard($event, sale)"
-                          [attr.aria-label]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'">
+                          [attr.aria-label]="cancelLabel(sale)">
                           <lucide-icon [img]="Ban" [size]="16" />
                         </button>
                         @if (sale.kind !== 'advance') {
@@ -646,10 +660,10 @@
                       <button
                         type="button"
                         class="cobranza-icon-btn"
-                        [attr.data-tip]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'"
+                        [attr.data-tip]="cancelLabel(sale)"
                         [disabled]="cancellingId() === sale.id"
                         (click)="cancelPendingFromCard($event, sale)"
-                        [attr.aria-label]="sale.kind === 'advance' ? 'Cancelar anticipo' : 'Cancelar venta'">
+                        [attr.aria-label]="cancelLabel(sale)">
                         <lucide-icon [img]="Ban" [size]="15" />
                       </button>
                       @if (sale.kind !== 'advance') {
@@ -689,7 +703,8 @@
             </span>
             <div class="cobranza-collected-summary__text">
               <span class="cobranza-collected-summary__label">Resumen del corte</span>
-              <strong>{{ collectedSummaryLabel() }}</strong>
+              <strong>Total cobrado {{ formatAdvanceAmount(collectedTotals().total) }}</strong>
+              <span class="cobranza-collected-summary__detail">{{ collectedSummaryLabel() }}</span>
             </div>
           </div>
 

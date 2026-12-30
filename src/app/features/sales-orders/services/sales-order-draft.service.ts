@@ -32,7 +32,12 @@ export class SalesOrderDraftService {
   /** Borrador abierto en la ventana: no sale en el aviso. */
   private readonly openId = signal<string | null>(null);
 
-  readonly pending = computed(() => this.rows().filter((row) => row.id !== this.openId()));
+  /** Abiertos en su propia ventana: tampoco salen en el aviso. */
+  private readonly awayIds = signal<ReadonlySet<string>>(new Set());
+
+  readonly pending = computed(() =>
+    this.rows().filter((row) => row.id !== this.openId() && !this.awayIds().has(row.id)),
+  );
 
   /** Se creó una orden desde el aviso: la lista abierta se refresca. */
   readonly created$ = new Subject<void>();
@@ -58,6 +63,13 @@ export class SalesOrderDraftService {
 
   setOpen(id: string | null): void {
     this.openId.set(id);
+  }
+
+  setAway(id: string, away: boolean): void {
+    const ids = new Set(this.awayIds());
+    if (away) ids.add(id);
+    else ids.delete(id);
+    this.awayIds.set(ids);
   }
 
   save(draft: SalesOrderDraft): boolean {

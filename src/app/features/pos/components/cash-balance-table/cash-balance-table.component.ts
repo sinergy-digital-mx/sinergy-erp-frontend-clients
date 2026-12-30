@@ -22,7 +22,7 @@ interface Pair {
 /**
  * La cuenta de la caja en una tabla Pesos | Dólares:
  * entró − retiros − salidas = saldo. Todo va sin el fondo, que solo se menciona al pie.
- * Con `counted` (cierre): lo contado ya sin fondo y una sola diferencia en pesos contra el saldo.
+ * Con `counted` (cierre): lo contado, que tampoco trae el fondo, y una sola diferencia en pesos contra el saldo.
  */
 @Component({
   selector: 'app-cash-balance-table',
@@ -50,13 +50,9 @@ export class CashBalanceTableComponent {
   }));
   readonly hasFund = computed(() => this.fund().mxn > 0 || this.fund().usd > 0);
   readonly fundLabel = computed(() => formatPosMixed(this.fund().mxn, this.fund().usd));
-  readonly delivered = computed<Pair | null>(() => {
-    const c = this.counted();
-    return c ? { mxn: round(c.mxn - this.fund().mxn), usd: round(c.usd - this.fund().usd) } : null;
-  });
-  /** Lo que se entrega contra el saldo, los dos sin fondo. Pesos + dólares × tipo de cambio. */
+  /** Lo contado contra el saldo, los dos sin fondo. Pesos + dólares × tipo de cambio. */
   readonly difference = computed(() => {
-    const d = this.delivered();
+    const d = this.counted();
     return d
       ? shiftDifference(round(d.mxn - this.balance().mxn), round(d.usd - this.balance().usd), this.rate())
       : null;
