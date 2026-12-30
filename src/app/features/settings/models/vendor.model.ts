@@ -146,6 +146,8 @@ export interface VendorQueryParams {
   country?: string;
   vendor_type?: VendorType;
   similar_only?: boolean;
+  /** Para listas de selección: sin completitud ni parecidos, hasta 500 por página. */
+  basic?: boolean;
 }
 
 export interface VendorAccountsCurrencyBucket {

@@ -132,8 +132,11 @@
             <mat-option disabled>No hay proveedores activos</mat-option>
           }
           <mat-option [value]="null">Todos</mat-option>
-          @for (vendor of filteredVendors(); track vendor.id) {
+          @for (vendor of filteredVendors().slice(0, 100); track vendor.id) {
             <mat-option [value]="vendor">{{ vendor.display_name }}</mat-option>
+          }
+          @if (filteredVendors().length > 100) {
+            <mat-option disabled>Escribe el nombre o RFC para ver más</mat-option>
           }
         </mat-autocomplete>
 
