@@ -1,19 +1,33 @@
 <!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
 <div class="list-page accounting-page">
-  <app-page-header title="Cobranza y pagos">
-    <!-- Secciones como pestañas del header (la explicación de cada una va en el tooltip). -->
-    <nav pageTabs class="list-tabs acc-tabs" aria-label="Secciones de caja y cuentas">
-      @for (tab of visibleTabs(); track tab.id) {
-        <button
-          type="button"
-          [class.is-on]="activeTab() === tab.id"
-          [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
-          [attr.data-tip]="tab.hint?.summary || null"
-          (click)="onTabChange(tab.id)">
-          {{ tab.title }}
-        </button>
+  <!-- El selector hace de título: Cobranza, Caja y Proveedores son trabajos distintos con sus propias pestañas. -->
+  <app-page-header class="acc-head" [class.has-switch]="sections.length > 1" [title]="sections.length > 1 ? '' : sections[0].label">
+    <div pageTabs class="acc-nav">
+      @if (sections.length > 1) {
+        <div class="acc-switch" role="group" aria-label="Sección">
+          @for (section of sections; track section.id) {
+            <button type="button" [class.is-on]="activeSection() === section.id" [attr.aria-pressed]="activeSection() === section.id" (click)="onSectionChange(section.id)">
+              {{ section.label }}
+            </button>
+          }
+        </div>
       }
-    </nav>
+      @if (visibleTabs().length > 1) {
+        <nav class="list-tabs acc-tabs" aria-label="Pestañas de la sección">
+          @for (tab of visibleTabs(); track tab.id) {
+            <button
+              type="button"
+              [class.is-on]="activeTab() === tab.id"
+              [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+              [attr.data-tip]="tab.hint?.summary || null"
+              (click)="onTabChange(tab.id)">
+              {{ tab.title }}
+              @if (tab.id === 'credit-notes' && creditNotes.pending()) { <span class="acc-count">{{ creditNotes.pending() }}</span> }
+            </button>
+          }
+        </nav>
+      }
+    </div>
   </app-page-header>
 
   @if (showPosSummary()) {
@@ -149,6 +163,10 @@
 
       @if (activeTab() === 'complements') {
         <app-payment-complements [fiscalOptions]="fiscalOptions()" />
+      }
+
+      @if (activeTab() === 'credit-notes') {
+        <app-credit-notes />
       }
     </div>
   </div>

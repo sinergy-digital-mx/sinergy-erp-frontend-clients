@@ -1,0 +1,292 @@
+@use '../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-credit-note-dialog', 680px);
+
+.cn-invoice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+
+  > div {
+    display: grid;
+    min-width: 0;
+  }
+
+  strong {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+
+  &__sum {
+    text-align: right;
+  }
+}
+
+.cn-link {
+  flex-basis: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cn-notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 13px;
+
+  &--warn {
+    background: #fffbeb;
+    color: #92400e;
+  }
+}
+
+.cn-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+
+  > span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.cn-search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.cn-lines,
+.cn-invoices {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.cn-lines {
+  > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 8px 12px;
+  }
+
+  .is-on {
+    background: #f8fafc;
+  }
+
+  .is-done {
+    opacity: 0.6;
+  }
+}
+
+.cn-line__name {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  color: #0f172a;
+  font-size: 13.5px;
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    width: 17px;
+    height: 17px;
+    margin: 1px 0 0;
+    accent-color: #4f46e5;
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.cn-line__edit {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+
+  label span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  label {
+    width: 104px;
+  }
+
+  input:not(#x-none) {
+    width: 100%;
+    min-width: 0;
+    text-align: right;
+  }
+}
+
+.cn-line__qty {
+  color: #334155;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.cn-line__total {
+  min-width: 88px;
+  padding-bottom: 7px;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  .cn-line__qty + & {
+    padding-bottom: 0;
+  }
+}
+
+.cn-line__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+  text-align: right;
+}
+
+.cn-invoices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  small {
+    color: #64748b;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cn-invoices__sum {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cn-empty {
+  margin: 0;
+  padding: 20px 12px;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.cn-error {
+  margin: 0 0 8px;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.cn-foot__sum {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    color: #0f172a;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .cn-lines > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cn-line__edit {
+    justify-content: space-between;
+    padding-left: 27px;
+
+    label {
+      flex: 1;
+    }
+  }
+
+  .cn-line__total {
+    padding-bottom: 10px;
+  }
+
+  .cn-line__edit:has(.cn-line__qty) {
+    padding-left: 0;
+  }
+
+  .cn-foot {
+    flex-wrap: wrap;
+
+    .cn-foot__sum {
+      flex-basis: 100%;
+    }
+  }
+}

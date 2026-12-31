@@ -1,0 +1,119 @@
+<!-- Estructura base de vistas: src/app/core/docs/UI_LIST_PAGE_STANDARD.md -->
+@if (!customerId()) {
+  <app-stat-strip class="nc-stats" [items]="stats()" [loading]="loading()" />
+}
+<div class="list-filters nc-filters">
+  <div class="list-filters__fields">
+    @if (!customerId()) {
+      <input type="search" class="rc-control rc-search" placeholder="Cliente, factura, orden o nota" aria-label="Buscar nota de crédito" (input)="onSearch($any($event.target).value)" />
+    } @else if (data()?.credit_balance?.length) {
+      <p class="nc-balance">
+        Saldo a favor
+        @for (row of data()!.credit_balance; track row.currency) { <strong>${{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</strong> }
+      </p>
+    }
+  </div>
+  @if (canStamp) { <button type="button" class="lp-btn lp-btn--primary" (click)="create()">Nueva nota de crédito</button> }
+</div>
+
+@if (error()) {
+  <p class="rc-empty" role="alert">{{ error() }}</p>
+} @else if (!data()) {
+  <p class="rc-empty">Cargando notas de crédito…</p>
+} @else {
+  @if (pendingCount()) {
+    <section class="nc-pending" aria-label="Pendientes">
+      <h3>Pendientes</h3>
+      <ul>
+        @for (row of data()!.returns; track row.sales_order_id + row.invoice_id) {
+          <li>
+            <button type="button" [disabled]="!canStamp" (click)="openReturn(row)">
+              <span class="nc-pending__main">
+                @if (!customerId()) { <strong>{{ row.customer }}</strong> }
+                <span>No recibió {{ row.products === 1 ? 'un producto' : row.products + ' productos' }}. Lo confirmó Almacén.</span>
+                <small>Factura {{ row.invoice_folio }} · {{ row.order_folio }} · {{ day(row.created_at) | date: 'MMM d yy' }}</small>
+              </span>
+              <span class="nc-pending__side">
+                <strong>${{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</strong>
+                <span class="lp-status" data-tone="info">Revisar y timbrar</span>
+              </span>
+            </button>
+          </li>
+        }
+        @for (row of data()!.requests; track row.id) {
+          <li>
+            <button type="button" (click)="review(row)">
+              <span class="nc-pending__main">
+                @if (!customerId()) { <strong>{{ row.customer }}</strong> }
+                <span>{{ reasonLabel(row.reason_code) }}{{ row.notes ? ': ' + row.notes : '' }}</span>
+                <small>Factura {{ row.invoice_folio }} · {{ row.order_folio }} · La pidió {{ row.requested_by_name || '—' }}</small>
+              </span>
+              <span class="nc-pending__side">
+                <strong>${{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</strong>
+                <span class="lp-status" [attr.data-tone]="requestStatus(row).tone">{{ requestStatus(row).text }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (!data()!.notes.length) {
+    <p class="rc-empty">{{ search() ? 'Ninguna nota timbrada coincide.' : customerId() ? 'Este cliente no tiene notas de crédito timbradas.' : 'Todavía no hay notas de crédito timbradas.' }}</p>
+  } @else {
+    <div class="rc-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+      <table class="rc-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Nota</th>
+            @if (!customerId()) { <th>Cliente</th> }
+            <th>Factura</th>
+            <th>Orden</th>
+            <th>Motivo</th>
+            <th class="rc-num">Importe</th>
+            <th>Efecto</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data()!.notes; track row.id) {
+            <tr class="is-click" (click)="review(row)">
+              <td class="nc-nowrap">{{ row.stamped_at | date: 'MMM d yy' }}</td>
+              <td class="nc-nowrap rc-strong">{{ row.folio }}</td>
+              @if (!customerId()) { <td>{{ row.customer }}</td> }
+              <td class="nc-nowrap">{{ row.invoice_folio || '—' }}</td>
+              <td class="nc-nowrap">{{ row.order_folio }}</td>
+              <td>{{ reason(row) }}</td>
+              <td class="rc-num rc-strong" [class.nc-off]="row.state === 'cancelled'">{{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</td>
+              <td>{{ result(row) }}</td>
+              <td class="nc-nowrap"><span class="lp-status" [attr.data-tone]="noteStatus(row).tone">{{ noteStatus(row).text }}</span></td>
+              <td class="nc-nowrap" (click)="$event.stopPropagation()">
+                <button type="button" class="rc-link" [disabled]="!!opening.id()" (click)="openPdf(row)">{{ opening.id() === row.id ? 'Abriendo…' : 'PDF' }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="lp-cards lp-mobile-only" [class.is-loading]="loading()">
+      @for (row of data()!.notes; track row.id) {
+        <div class="lp-card" role="button" tabindex="0" (click)="review(row)" (keydown.enter)="review(row)">
+          <span class="lp-card__row">
+            <span class="lp-card__title">{{ customerId() ? row.folio : row.customer }}</span>
+            <span class="lp-card__amount" [class.nc-off]="row.state === 'cancelled'">${{ row.amount | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</span>
+          </span>
+          <span class="nc-card__text">{{ customerId() ? '' : row.folio + ' · ' }}Factura {{ row.invoice_folio || '—' }} · {{ row.order_folio }}</span>
+          <span class="nc-card__text">{{ reason(row) }} · {{ result(row) }}</span>
+          <span class="lp-card__row">
+            <span class="lp-card__side">{{ row.stamped_at | date: 'MMM d yy' }}</span>
+            <span class="lp-status" [attr.data-tone]="noteStatus(row).tone">{{ noteStatus(row).text }}</span>
+          </span>
+        </div>
+      }
+    </div>
+    <app-list-pager [page]="page()" [limit]="limit()" [total]="data()!.total" [busy]="loading()" (pageChange)="page.set($event.page); limit.set($event.limit)" />
+  }
+}

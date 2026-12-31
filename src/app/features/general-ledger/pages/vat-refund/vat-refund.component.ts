@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { MatDialog } from '@angular/material/dialog';
 import { ChevronLeft, ChevronRight, LucideAngularModule, X } from 'lucide-angular';
 import { Observable, Subscription } from 'rxjs';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
 import { TermInfoComponent } from '../../components/term-info/term-info.component';
@@ -28,7 +28,7 @@ const STATE_LABELS: Record<SupportState, { label: string; tone: string }> = {
 /** Pagos del mes con IVA y los cuatro papeles que pide el SAT para devolverlo, en un solo ZIP. */
 @Component({
   selector: 'app-ledger-vat-refund',
-  imports: [LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
+  imports: [ListPagerComponent, LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vat-refund.component.html',
   styleUrl: './vat-refund.component.scss',
@@ -59,6 +59,7 @@ export class VatRefundComponent {
     if (!filter) return this.all();
     return this.all().filter((row) => (filter === 'complete' ? row.complete : row[filter] === 'missing'));
   });
+  readonly pager = new LocalPager(this.rows);
   readonly allSelected = computed(() => !!this.rows().length && this.rows().every((row) => this.selected().has(row.entry_id)));
   readonly problems = computed(() => this.uploaded().filter((item) => item.result === 'unmatched' || item.result === 'error'));
   readonly saved = computed(() => this.uploaded().length - this.problems().length);

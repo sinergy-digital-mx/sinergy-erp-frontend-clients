@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../../../../core/services/auth.service';
+import { openCreditNoteDialog } from '../../../accounting/components/credit-note-dialog/credit-note-dialog.component';
+import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../config/electronic-invoicing-permissions.config';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DELIVERY_REASON_SHORT } from '../../../logistics/models/delivery.model';
 import { SalesOrderDeliveries, SalesOrderDelivery, SalesOrderDeliveryLine } from '../../models/sales-order.model';
@@ -25,6 +29,8 @@ const ORDINALS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta'];
 export class SalesOrderDeliveriesComponent {
   private readonly salesOrders = inject(SalesOrderService);
   private readonly toast = inject(ToastService);
+  private readonly dialog = inject(MatDialog);
+  readonly canStamp = inject(AuthService).hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.stamp);
 
   readonly orderId = input.required<string>();
   readonly deliveries = input.required<SalesOrderDeliveries>();
@@ -47,6 +53,12 @@ export class SalesOrderDeliveriesComponent {
     })),
   );
   private readonly openRows = signal<ReadonlySet<number>>(new Set());
+
+  creditNote(invoiceId: string): void {
+    openCreditNoteDialog(this.dialog, { invoiceId, fromReturn: true }).subscribe((updated) => {
+      if (updated) this.changed.emit();
+    });
+  }
 
   isOpen(number: number): boolean {
     return this.openRows().has(number);

@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { IColumn, IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -17,7 +17,7 @@ import { currencyViewFromQuery, pageFromQuery, replaceQuery } from '../../utils/
 @Component({
   selector: 'app-accounts-payable-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
+  imports: [ListPagerComponent, CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
   templateUrl: './accounts-payable-tab.component.html',
   styleUrl: './accounts-payable-tab.component.scss',
 })
@@ -142,10 +142,6 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
   /** Filas de la página actual (tarjetas en pantallas chicas). */
   readonly rows = computed(() => (this.tableConfig().rows ?? []) as AccountsPayableVendorRow[]);
   readonly currentPage = computed(() => Number(this.tableConfig().page) || 1);
-  readonly totalPages = computed(() => {
-    const cfg = this.tableConfig();
-    return Math.max(1, Math.ceil((Number(cfg.totalResults) || 0) / (Number(cfg.limit) || 20)));
-  });
 
   /** Tira de stats compacta: proveedores, adeudos por moneda, total en pesos (TC como nota) y saldo a favor. */
   readonly stats = computed<StatStripItem[]>(() => {
@@ -208,11 +204,6 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
     });
     return items;
   });
-
-  goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
-    this.onPageChange({ page, limit: this.tableConfig().limit });
-  }
 
   /** "3 OC" con las órdenes visibles según la moneda elegida. */
   orderCountLabel(row: AccountsPayableVendorRow): string {
@@ -303,6 +294,7 @@ export class AccountsPayableTabComponent implements OnInit, OnChanges, OnDestroy
   }
 
   onPageChange(event: IPaginationEvent): void {
+    if (event.limit) this.tableConfig.update((cfg) => ({ ...cfg, limit: event.limit }));
     this.loadPage(event.page);
   }
 

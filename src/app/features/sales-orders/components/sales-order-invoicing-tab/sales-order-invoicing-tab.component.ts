@@ -35,10 +35,7 @@ import {
   SalesOrderInvoiceCancelDialogComponent,
   SalesOrderInvoiceCancelDialogResult,
 } from '../sales-order-invoice-cancel-dialog/sales-order-invoice-cancel-dialog.component';
-import {
-  SalesOrderCreditNoteDialogComponent,
-  SalesOrderCreditNoteDialogResult,
-} from '../sales-order-credit-note-dialog/sales-order-credit-note-dialog.component';
+import { openCreditNoteDialog } from '../../../accounting/components/credit-note-dialog/credit-note-dialog.component';
 import {
   SalesOrderInvoiceStampDialogComponent,
   SalesOrderInvoiceStampDialogResult,
@@ -669,38 +666,11 @@ export class SalesOrderInvoicingTabComponent implements OnInit {
   openCreditNote(invoice: SalesOrderElectronicInvoice): void {
     const invoiceId = this.invoiceRecordId(invoice);
     if (!invoiceId || !this.canIssueCreditNote(invoice)) return;
-    const currency = this.order.currency === 'USD' ? 'USD' : 'MXN';
-    this.dialog
-      .open(SalesOrderCreditNoteDialogComponent, {
-        width: '520px',
-        maxWidth: '95vw',
-        autoFocus: false,
-        data: {
-          invoice,
-          available: this.availableCredit(invoice),
-          currency,
-          orderPaid: this.orderIsPaid(),
-        },
-      })
-      .afterClosed()
-      .subscribe((result: SalesOrderCreditNoteDialogResult | undefined) => {
-        if (!result) return;
-        this.stamping.set(true);
-        this.invoiceService.stampCreditNote(this.orderId, invoiceId, result).subscribe({
-          next: () => {
-            this.stamping.set(false);
-            this.toast.success('Nota de crédito timbrada');
-            this.loadTabData();
-            this.invoicesChanged.emit();
-          },
-          error: (error) => {
-            this.stamping.set(false);
-            this.toast.error(resolveHttpErrorMessage(error, 'No se pudo timbrar la nota de crédito'), {
-              duration: 12000,
-            });
-          },
-        });
-      });
+    openCreditNoteDialog(this.dialog, { invoiceId }).subscribe((updated) => {
+      if (!updated) return;
+      this.loadTabData();
+      this.invoicesChanged.emit();
+    });
   }
 
   private money(value: number | string | null | undefined): number {

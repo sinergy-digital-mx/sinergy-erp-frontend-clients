@@ -9,12 +9,7 @@ import {
   IDatatableConfig,
   IPaginationEvent,
 } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import {
-  FilterChip,
-  FilterChipsComponent,
-  StatStripComponent,
-  StatStripItem,
-} from '../../../../core/components/list-page';
+import { ListPagerComponent, FilterChip, FilterChipsComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
 import { BUSINESS_TIME_ZONE, formatCompactBusinessDate, parseApiDateTime } from '../../../../core/utils/api-datetime.util';
 import { AccountingService } from '../../services/accounting.service';
@@ -67,7 +62,7 @@ const CUSTOMER_TYPE_LABELS: Record<CollectionCustomerType, string> = {
 @Component({
   selector: 'app-pos-collections-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTooltipModule, DatatableWrapperComponent, StatStripComponent, FilterChipsComponent],
+  imports: [ListPagerComponent, CommonModule, FormsModule, MatTooltipModule, DatatableWrapperComponent, StatStripComponent, FilterChipsComponent],
   templateUrl: './pos-collections-tab.component.html',
   styleUrl: './pos-collections-tab.component.scss',
 })
@@ -186,11 +181,6 @@ export class PosCollectionsTabComponent implements OnChanges {
   });
 
   /** Páginas para el paginador de tarjetas (< 1280px). */
-  pageCount = computed(() => {
-    const cfg = this.tableConfig();
-    return Math.max(1, Math.ceil((cfg.totalResults || 0) / (cfg.limit || 20)));
-  });
-
   filterChips(): CollectionFilterChip[] {
     const summary = this.summary();
     return [
@@ -410,6 +400,7 @@ export class PosCollectionsTabComponent implements OnChanges {
   }
 
   onPageChange(event: IPaginationEvent): void {
+    if (event.limit) this.tableConfig.update((cfg) => ({ ...cfg, limit: event.limit }));
     this.remember(event.page);
     this.fetchPage(event.page);
   }

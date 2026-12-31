@@ -376,23 +376,6 @@ $accent: #2563eb;
   }
 }
 
-.gi-pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid #e5e7eb;
-  color: #64748b;
-  font-size: 0.75rem;
-
-  &__nav {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-}
-
 .gi-folio {
   padding: 0;
   border: 0;

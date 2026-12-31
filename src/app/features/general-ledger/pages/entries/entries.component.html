@@ -136,13 +136,7 @@
         }
       </div>
 
-      @if (page.totalPages > 1) {
-        <div class="lp-cards__pager">
-          <button type="button" class="lp-btn" [disabled]="page.page <= 1" (click)="goTo(page.page - 1)">Anterior</button>
-          <span>{{ page.page }} / {{ page.totalPages }}</span>
-          <button type="button" class="lp-btn" [disabled]="page.page >= page.totalPages" (click)="goTo(page.page + 1)">Siguiente</button>
-        </div>
-      }
+      <app-list-pager [page]="page.page" [limit]="page.limit" [total]="page.total" [busy]="loading()" (pageChange)="goTo($event)" />
     }
   } @else if (loading()) {
     <div class="lp-cards lp-cards--single" aria-busy="true">

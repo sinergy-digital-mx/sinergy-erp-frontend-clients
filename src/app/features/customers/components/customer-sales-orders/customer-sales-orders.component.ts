@@ -1,3 +1,5 @@
+import { CreditNotesComponent } from '../../../accounting/components/credit-notes/credit-notes.component';
+import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { OrderTicketButtonComponent } from '../../../../core/components/order-ticket-button/order-ticket-button.component';
 import { Component, Input, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -29,13 +31,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-customer-sales-orders',
   standalone: true,
-  imports: [OrderTicketButtonComponent, CommonModule, LucideAngularModule, HasPermissionDirective, SpinnerComponent],
+  imports: [CreditNotesComponent, OrderTicketButtonComponent, CommonModule, LucideAngularModule, HasPermissionDirective, SpinnerComponent],
   templateUrl: './customer-sales-orders.component.html',
   styleUrl: './customer-sales-orders.component.scss'
 })
 export class CustomerSalesOrdersComponent implements OnInit {
   @Input({ required: true }) customerId!: number | string;
 
+  readonly view = signal<'orders' | 'notes'>('orders');
+  /** Las notas son facturas electrónicas: piden ese permiso. */
+  readonly canSeeNotes = inject(AuthService).hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.read);
   orders = signal<SalesOrder[]>([]);
   loading = signal(false);
   total = signal(0);
@@ -98,7 +103,7 @@ export class CustomerSalesOrdersComponent implements OnInit {
   }
 
   hasFiles(order: SalesOrder): boolean {
-    return !!(order.downloads?.invoice || order.downloads?.ticket || order.downloads?.order_document?.url);
+    return !!(order.downloads?.ticket || order.downloads?.order_document?.url);
   }
 
   whenLabel(value: string | null | undefined): string {
@@ -109,6 +114,13 @@ export class CustomerSalesOrdersComponent implements OnInit {
   invoiceFolio(invoice: SalesOrderInvoiceShortcut): string {
     const folio = [invoice.series, invoice.folio].filter(Boolean).join('-');
     return folio || 'Sin folio';
+  }
+
+  invoiceStatus(invoice: SalesOrderInvoiceShortcut): { text: string; tone: string } {
+    if (invoice.sat_status === 'Cancelado' || invoice.stamp_status === 'cancelled') return { text: 'Cancelada', tone: 'bad' };
+    if (invoice.stamp_status === 'cancel_pending') return { text: 'Cancelando', tone: 'warn' };
+    if (invoice.stamp_status === 'stamp_error') return { text: 'No se timbró', tone: 'bad' };
+    return { text: 'Vigente', tone: 'good' };
   }
 
   invoiceTipo(invoice: SalesOrderInvoiceShortcut): string {

@@ -3,6 +3,9 @@
   @if (data.credit_note_pending > 0) {
     <p class="sod__alert">
       Falta la nota de crédito por {{ data.credit_note_pending | currency }}: el cliente ya no quiso producto que está facturado.
+      @if (canStamp && data.credit_note_invoice_id) {
+        <button type="button" class="sod__btn" (click)="creditNote(data.credit_note_invoice_id)">Hacer la nota</button>
+      }
     </p>
   }
   @if (data.can_apply_drops) {

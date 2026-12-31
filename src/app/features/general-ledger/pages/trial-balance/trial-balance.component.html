@@ -27,7 +27,7 @@
           <tr><th>Cuenta <app-term-info name="Cuenta" /></th><th class="is-num">Saldo inicial <app-term-info name="Saldo inicial" /></th><th class="is-num">Cargos <app-term-info name="Cargos" /></th><th class="is-num">Abonos <app-term-info name="Abonos" /></th><th class="is-num">Saldo final <app-term-info name="Saldo final" /></th></tr>
         </thead>
         <tbody>
-          @for (row of rows(); track row.account_id) {
+          @for (row of pager.rows(); track row.account_id) {
             <tr [class.is-link]="row.account_id" [class.is-group]="row.level === 0" [attr.tabindex]="row.account_id ? 0 : null" (click)="openAccount(row.account_id)" (keydown.enter)="openAccount(row.account_id)">
               <td [style.padding-left.px]="12 + row.level * 20"><span class="code">{{ row.code }}</span>{{ row.name }} <app-term-info [name]="row.name" /></td>
               <td class="is-num" [class.is-negative]="row.opening < 0">{{ formatAmount(row.opening) }}</td>
@@ -44,7 +44,7 @@
     </div>
 
     <ul class="cards lp-mobile-only" [class.is-loading]="loading()">
-      @for (row of rows(); track row.account_id) {
+      @for (row of pager.rows(); track row.account_id) {
         <li>
           <div class="cards__row" [class.is-group]="row.level === 0" [style.padding-left.px]="12 + row.level * 12">
             <span class="cards__name"><button type="button" [disabled]="!row.account_id" (click)="openAccount(row.account_id)">{{ row.name }}</button> <app-term-info [name]="row.name" /></span>
@@ -54,5 +54,6 @@
         </li>
       }
     </ul>
+    <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
   }
 </div>

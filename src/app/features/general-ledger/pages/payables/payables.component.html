@@ -35,7 +35,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of rows(); track row.key) {
+            @for (row of pager.rows(); track row.key) {
               <tr class="is-link">
                 <td class="who"><button type="button" (click)="open(row)"><strong [title]="row.name">{{ row.name }}</strong><small>{{ row.rfc || 'Sin RFC' }} · {{ row.items.length }} {{ row.items.length === 1 ? 'factura' : 'facturas' }}</small></button></td>
                 @for (bucket of buckets; track bucket.key) {
@@ -59,7 +59,7 @@
         </table>
       </div>
       <div class="lp-cards lp-mobile-only">
-        @for (row of rows(); track row.key) {
+        @for (row of pager.rows(); track row.key) {
           <button type="button" class="lp-card" [class.lp-card--alert]="row.overdue" (click)="open(row)">
             <span class="lp-card__title">{{ row.name }}</span>
             <span class="lp-card__row">
@@ -70,6 +70,7 @@
           </button>
         }
       </div>
+      <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
     } @else {
       <div class="lg-empty">
         <strong>{{ filter() || search() ? 'Nada con este filtro' : 'No se le debe a ningún proveedor' }}</strong>

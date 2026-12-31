@@ -2,6 +2,11 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-30 — Paginador en todas las listas
+- Por qué: solo Pólizas tenía páginas, con botones sueltos y sin total.
+- Pólizas, Facturas recibidas, Bancos, Por pagar, Cuentas, Balanza y Devolución de IVA usan `app-list-pager`. Los totales suman todo, no solo la página.
+- En Facturas recibidas y Bancos, «Elegir todas» toma las de la página que se ve.
+
 ## 2026-12-30 — Bancos, por pagar, devolución de IVA y pestañas agrupadas
 
 - **Bancos** (`pages/banks`): sube el estado de cuenta y ve cada movimiento con su póliza. Los cuatro números de arriba filtran: con póliza, falta su póliza, no está en el sistema, no aparece en el banco. `components/bank-movement-dialog` busca la póliza o crea el borrador, uno o varios a la vez.

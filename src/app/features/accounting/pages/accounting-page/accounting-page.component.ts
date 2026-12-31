@@ -20,27 +20,35 @@ import { ReceivablesTabComponent } from '../../components/receivables/receivable
 import { AverageCostReportTabComponent } from '../../components/average-cost-report-tab/average-cost-report-tab.component';
 import { PaymentApplicationComponent } from '../../components/payment-application/payment-application.component';
 import { PaymentComplementsComponent } from '../../components/payment-complements/payment-complements.component';
+import { CreditNotesComponent } from '../../components/credit-notes/credit-notes.component';
+import { ACCOUNTING_PERMISSIONS } from '../../config/permissions.config';
+import { CreditNoteService } from '../../services/credit-note.service';
 import { RemissionBillingComponent } from '../../components/remission-billing/remission-billing.component';
 import { ELECTRONIC_INVOICING_PERMISSIONS } from '../../../sales-orders/config/electronic-invoicing-permissions.config';
 import { SalesOrderService } from '../../../sales-orders/services/sales-order.service';
 import { GlobalInvoicesTabComponent } from '../../components/global-invoices-tab/global-invoices-tab.component';
 import { branchQueryFromId, isAllBranchesQuery, sharedBranchIdFromParams } from '../../utils/branch-query.util';
 import {
+  AccountingSectionId,
+  allowedSections,
+  lastSection,
+  rememberSection,
+  sectionOfTab,
+} from '../../utils/accounting-sections.util';
+import {
   accountingPeriodFromQuery,
   accountingTabFromQuery,
+  AccountingTabId,
   replaceQuery,
 } from '../../utils/accounting-view-query.util';
 
-export type AccountingTab =
-  | 'pos'
-  | 'pos-collections'
-  | 'payable'
-  | 'receivable'
-  | 'average-cost'
-  | 'global-invoices'
-  | 'apply-payments'
-  | 'remissions'
-  | 'complements';
+export type AccountingTab = AccountingTabId;
+
+const SECTION_PERMISSIONS: Record<AccountingSectionId, string> = {
+  collections: ACCOUNTING_PERMISSIONS.viewCollections,
+  cashier: ACCOUNTING_PERMISSIONS.viewCashier,
+  payables: ACCOUNTING_PERMISSIONS.viewPayables,
+};
 
 @Component({
   selector: 'app-accounting-page',
@@ -60,6 +68,7 @@ export type AccountingTab =
     PaymentApplicationComponent,
     PaymentComplementsComponent,
     RemissionBillingComponent,
+    CreditNotesComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrl: './accounting-page.component.scss',
@@ -68,7 +77,13 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   @ViewChild(PosSummaryTabComponent) posTab?: PosSummaryTabComponent;
   @ViewChild(AccountsPayableTabComponent) payableTab?: AccountsPayableTabComponent;
 
-  activeTab = signal<AccountingTab>('pos');
+  /** Lo que puede ver: Cobranza, Caja y Proveedores. */
+  readonly sections = allowedSections((id) => inject(AuthService).hasPermission(SECTION_PERMISSIONS[id]));
+  readonly creditNotes = inject(CreditNoteService);
+  activeTab = signal<AccountingTab>(this.firstTab());
+  readonly activeSection = computed(() => sectionOfTab(this.activeTab()));
+  /** Última pestaña vista en cada sección. */
+  private readonly lastTabs = new Map<AccountingSectionId, AccountingTab>();
   period = signal<AccountingPeriod>('today');
   dateFrom = signal('');
   dateTo = signal('');
@@ -111,7 +126,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     },
     {
       id: 'payable',
-      title: 'Cuentas por pagar',
+      title: 'Por pagar',
       hint: {
         summary: 'Lo que la empresa debe a proveedores.',
         points: [
@@ -123,7 +138,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     },
     {
       id: 'receivable',
-      title: 'Cuentas por cobrar',
+      title: 'Por cobrar',
       hint: {
         summary: 'Lo que los clientes todavía deben.',
         points: [
@@ -168,26 +183,36 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   };
   private readonly remissionsTab: TabItem = {
     id: 'remissions',
-    title: 'Facturar remisiones',
+    title: 'Remisiones',
     hint: { summary: 'Remisiones sin factura de todos los clientes y a quién le toca.', points: [] },
   };
   private readonly complementsTab: TabItem = {
     id: 'complements',
-    title: 'Complementos (CEP)',
+    title: 'Complementos',
     hint: {
       summary: 'Todos los complementos de pago timbrados.',
       points: ['De cobranza, de caja y de la orden.', 'Se descargan en ZIP por periodo.'],
     },
   };
+  private readonly creditNotesTab: TabItem = {
+    id: 'credit-notes',
+    title: 'Notas de crédito',
+    hint: {
+      summary: 'Lo que baja de una factura ya hecha.',
+      points: ['Producto que el cliente no recibió, precio o cantidad mal facturados.'],
+    },
+  };
   /** Se activa por organización en Configuración › Órdenes de venta. */
   readonly applyPaymentsEnabled = signal(false);
-  readonly visibleTabs = computed(() =>
-    this.menuTabs.flatMap((tab) =>
-      tab.id === 'receivable'
-        ? [tab, ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab, this.remissionsTab] : []), ...(this.canSeeComplements() ? [this.complementsTab] : [])]
-        : [tab],
-    ),
-  );
+  readonly visibleTabs = computed(() => {
+    const all = [
+      ...this.menuTabs,
+      ...(this.applyPaymentsEnabled() ? [this.applyPaymentsTab, this.remissionsTab] : []),
+      ...(this.canSeeInvoices() ? [this.creditNotesTab, this.complementsTab] : []),
+    ];
+    const section = this.sections.find((item) => item.id === this.activeSection());
+    return (section?.tabs ?? []).flatMap((id) => all.find((tab) => tab.id === id) ?? []);
+  });
 
   constructor(
     private branchService: BranchService,
@@ -216,15 +241,28 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
     this.loadFiscalOptions();
     this.salesOrders.getCreationSettings().subscribe((settings) => {
       this.applyPaymentsEnabled.set(settings.rules.remissions);
-      if (!settings.rules.remissions && ['apply-payments', 'remissions'].includes(this.activeTab())) this.onTabChange('pos');
+      if (!settings.rules.remissions && ['apply-payments', 'remissions'].includes(this.activeTab())) this.onTabChange('receivable');
     });
+    if (this.canSeeInvoices() && this.sections.some((section) => section.id === 'collections')) this.creditNotes.loadPending();
   }
 
   ngOnDestroy(): void {
   }
 
-  /** Los CEP son CFDI: piden el permiso de ver facturas electrónicas. */
-  private canSeeComplements(): boolean {
+  private firstTab(): AccountingTab {
+    const section = this.sections.find((item) => item.id === lastSection()) ?? this.sections[0];
+    return section.tabs[0];
+  }
+
+  onSectionChange(id: AccountingSectionId): void {
+    if (id === this.activeSection()) return;
+    this.lastTabs.set(this.activeSection(), this.activeTab());
+    const section = this.sections.find((item) => item.id === id);
+    if (section) this.onTabChange(this.lastTabs.get(id) ?? section.tabs[0]);
+  }
+
+  /** Complementos y notas son facturas electrónicas: piden ese permiso. */
+  private canSeeInvoices(): boolean {
     return this.authService.hasPermission(ELECTRONIC_INVOICING_PERMISSIONS.read);
   }
 
@@ -234,7 +272,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
 
   showPeriodFilters(): boolean {
     const tab = this.activeTab();
-    return !['receivable', 'global-invoices', 'apply-payments', 'remissions', 'complements'].includes(tab);
+    return !['receivable', 'global-invoices', 'apply-payments', 'remissions', 'complements', 'credit-notes'].includes(tab);
   }
 
   posDayOnlyFilters(): boolean {
@@ -286,6 +324,7 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
       this.applyCurrentMonth();
     }
     this.activeTab.set(tab);
+    rememberSection(this.activeSection());
     this.restoreBranchFromUrl();
     if (this.branchRequired() && !this.billingBranchId()) {
       this.applyDefaultBranch();
@@ -595,7 +634,8 @@ export class AccountingPageComponent implements OnInit, OnDestroy {
   }
 
   private isAccountingTab(tabId: string): tabId is AccountingTab {
-    if (tabId === this.complementsTab.id) return this.canSeeComplements();
+    if (!this.sections.some((section) => (section.tabs as string[]).includes(tabId))) return false;
+    if ([this.complementsTab.id, this.creditNotesTab.id].includes(tabId)) return this.canSeeInvoices();
     return [this.applyPaymentsTab.id, this.remissionsTab.id].includes(tabId) || this.menuTabs.some((tab) => tab.id === tabId);
   }
 

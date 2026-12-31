@@ -164,7 +164,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (order of pagedOrders(); track order.id) {
+          @for (order of pager.rows(); track order.id) {
             <tr class="gi-row" [class.gi-row--on]="canSelectOrders() && isSelected(order.id)" (click)="openOrder(order.id)">
               @if (canSelectOrders()) {
                 <td class="gi-check" (click)="$event.stopPropagation()">
@@ -225,16 +225,6 @@
           }
         </tbody>
       </table>
-      <div class="gi-pager">
-        <span class="lp-num">{{ rangeLabel() }}</span>
-        @if (totalPages() > 1) {
-          <span class="gi-pager__nav">
-            <button type="button" class="lp-btn" [disabled]="pageIndex() <= 1" (click)="goToPage(pageIndex() - 1)">Anterior</button>
-            <span class="lp-num">{{ pageIndex() }} / {{ totalPages() }}</span>
-            <button type="button" class="lp-btn" [disabled]="pageIndex() >= totalPages()" (click)="goToPage(pageIndex() + 1)">Siguiente</button>
-          </span>
-        }
-      </div>
     </div>
 
     <!-- Tarjetas (< 1280px): forma única .lp-card. Tocar abre la orden; la casilla la marca. -->
@@ -246,7 +236,7 @@
         </label>
       }
       <div class="lp-cards">
-        @for (order of pagedOrders(); track order.id) {
+        @for (order of pager.rows(); track order.id) {
           <div
             class="lp-card"
             role="button"
@@ -281,14 +271,8 @@
           </div>
         }
       </div>
-      @if (totalPages() > 1) {
-        <div class="lp-cards__pager">
-          <button type="button" class="lp-btn" [disabled]="pageIndex() <= 1" (click)="goToPage(pageIndex() - 1)">Anterior</button>
-          <span>{{ pageIndex() }} / {{ totalPages() }}</span>
-          <button type="button" class="lp-btn" [disabled]="pageIndex() >= totalPages()" (click)="goToPage(pageIndex() + 1)">Siguiente</button>
-        </div>
-      }
     </div>
+    <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
   }
 </div>
 

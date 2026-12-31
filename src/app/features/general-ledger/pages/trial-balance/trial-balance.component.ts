@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { SpinnerComponent } from '../../../../core/components/spinner/spinner.component';
 import { AccountMovementsDialogComponent } from '../../components/account-movements-dialog/account-movements-dialog.component';
 import { ReportPeriodComponent } from '../../components/report-period/report-period.component';
@@ -15,7 +15,7 @@ import { formatAmount, formatMoney } from '../../utils/ledger-format.util';
 /** Balanza de comprobación. Cada cuenta abre su auxiliar. */
 @Component({
   selector: 'app-trial-balance',
-  imports: [SpinnerComponent, StatStripComponent, ReportPeriodComponent, TermInfoComponent],
+  imports: [ListPagerComponent, SpinnerComponent, StatStripComponent, ReportPeriodComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trial-balance.component.html',
   styleUrl: './trial-balance.component.scss',
@@ -34,6 +34,7 @@ export class TrialBalanceComponent {
   readonly exporting = signal(false);
 
   readonly rows = computed(() => (this.trial()?.rows ?? []).filter((row) => this.showDetail() || row.level === 0));
+  readonly pager = new LocalPager(this.rows);
   readonly stats = computed<StatStripItem[]>(() => {
     const trial = this.trial();
     const difference = Math.round(((trial?.debit_balance ?? 0) - (trial?.credit_balance ?? 0)) * 100) / 100;

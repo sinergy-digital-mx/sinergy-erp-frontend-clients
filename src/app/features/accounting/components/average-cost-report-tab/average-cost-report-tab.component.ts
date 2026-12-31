@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { IColumn, IDatatableConfig, IPaginationEvent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.interface';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { ToastService } from '../../../../core/services/toast.service';
 import { formatUnitCurrency } from '../../../../core/utils/unit-money.util';
@@ -22,7 +22,7 @@ const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 @Component({
   selector: 'app-average-cost-report-tab',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
+  imports: [ListPagerComponent, CommonModule, ReactiveFormsModule, DatatableWrapperComponent, StatStripComponent],
   templateUrl: './average-cost-report-tab.component.html',
   styleUrl: './average-cost-report-tab.component.scss',
 })
@@ -91,11 +91,6 @@ export class AverageCostReportTabComponent implements OnChanges, OnDestroy {
     ];
   });
 
-  /** Páginas para el paginador de tarjetas (< 1280px). */
-  readonly totalPages = computed(() => {
-    const cfg = this.tableConfig();
-    return Math.max(1, Math.ceil((cfg.totalResults ?? 0) / Math.max(1, cfg.limit ?? 20)));
-  });
 
   constructor(
     private accountingService: AccountingService,
@@ -194,12 +189,6 @@ export class AverageCostReportTabComponent implements OnChanges, OnDestroy {
   /** Meta gris de la tarjeta: tipo · estatus · fecha. */
   cardMeta(row: AverageCostReportRow): string {
     return [row.type_label, row.status_label, this.formatDay(row.date)].filter(Boolean).join(' · ');
-  }
-
-  goToPage(page: number): void {
-    const cfg = this.tableConfig();
-    if (page < 1 || page > this.totalPages() || page === cfg.page) return;
-    this.onPageChange({ page, limit: cfg.limit ?? 20 });
   }
 
   periodCaption(): string {

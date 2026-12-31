@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { ListPagerComponent, LocalPager } from '../../../../../core/components/list-page';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { ToastService } from '../../../../../core/services/toast.service';
@@ -16,7 +17,7 @@ type View = 'due' | 'mine' | 'all';
 @Component({
   selector: 'app-scheduled-statements',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [ListPagerComponent, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scheduled-statements.component.html',
   styleUrl: './scheduled-statements.component.scss',
@@ -50,6 +51,7 @@ export class ScheduledStatementsComponent {
         (!term || [row.customer, row.rfc, row.agent].some((value) => value?.toLowerCase().includes(term))),
     );
   });
+  readonly pager = new LocalPager(this.visible);
 
   constructor() {
     this.load();

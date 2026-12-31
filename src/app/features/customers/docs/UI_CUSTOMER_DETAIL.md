@@ -1,5 +1,9 @@
 # UI — Ficha de cliente
 
+## 2026-12-30 — Facturas y notas de crédito del cliente
+- La tabla de órdenes tiene la columna **Factura** (folio y estado; el clic abre el PDF). Antes estaba escondida en Archivos.
+- Pestaña **Notas de crédito**: saldo a favor, pendientes y timbradas, con su factura y su orden. Pide permiso de ver facturas electrónicas.
+
 ## 2026-12-28 — Clasificación con cuatro opciones
 - Factura crédito, Factura contado, Remisión y Factura público. Remisión y público ya no se separan en crédito y contado: así trabaja la organización. Es el default; se cambia al facturar cada venta.
 

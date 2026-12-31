@@ -70,7 +70,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (row of rows(); track row.id) {
+        @for (row of pager.rows(); track row.id) {
           <tr class="is-click" (click)="openPdf(row)">
             <td class="pc-check" (click)="$event.stopPropagation()">
               <input type="checkbox" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.id)" (change)="toggle(row.id)" />
@@ -106,7 +106,7 @@
     </table>
   </div>
   <div class="lp-cards lp-mobile-only" [class.is-loading]="loading()">
-    @for (row of rows(); track row.id) {
+    @for (row of pager.rows(); track row.id) {
       <article class="lp-card pc-card">
         <label class="pc-card__check"><input type="checkbox" [attr.aria-label]="'Marcar ' + row.folio" [checked]="picked().has(row.id)" (change)="toggle(row.id)" /></label>
         <div class="pc-card__body">
@@ -127,5 +127,6 @@
       </article>
     }
   </div>
+  <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
   @if (hasMore()) { <p class="rc-empty">Se muestran los 1,000 más recientes. Acorta el periodo para ver y descargar los demás.</p> }
 }

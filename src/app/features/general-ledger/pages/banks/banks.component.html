@@ -98,7 +98,7 @@
                   <tr><th>Fecha</th><th>Póliza</th><th>Concepto</th><th class="is-num">Depósito</th><th class="is-num">Retiro</th><th></th></tr>
                 </thead>
                 <tbody>
-                  @for (row of notInBank(); track row.id) {
+                  @for (row of missingPager.rows(); track row.id) {
                     <tr>
                       <td class="date">{{ formatDay(row.date) }}</td>
                       <td class="date">{{ entryTypes[row.type] }} {{ row.number ?? '(borrador)' }}</td>
@@ -112,7 +112,7 @@
               </table>
             </div>
             <div class="lp-cards lp-mobile-only">
-              @for (row of notInBank(); track row.id) {
+              @for (row of missingPager.rows(); track row.id) {
                 <button type="button" class="lp-card" (click)="openEntry(row.id)">
                   <span class="lp-card__row"><span class="lp-card__title">{{ row.concept }}</span></span>
                   <span class="lp-card__row">
@@ -123,6 +123,7 @@
                 </button>
               }
             </div>
+            <app-list-pager [page]="missingPager.page()" [limit]="missingPager.limit()" [total]="missingPager.total()" (pageChange)="missingPager.go($event)" />
           } @else {
             <div class="lg-empty"><strong>Todo lo de contabilidad aparece en el banco</strong></div>
           }
@@ -146,7 +147,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of rows(); track row.id) {
+                @for (row of pager.rows(); track row.id) {
                   <tr>
                     <td class="pick">
                       @if (row.state === 'missing' && context.canCreate) {
@@ -166,7 +167,7 @@
             </table>
           </div>
           <div class="lp-cards lp-mobile-only">
-            @for (row of rows(); track row.id) {
+            @for (row of pager.rows(); track row.id) {
               <article class="lp-card lp-card--static">
                 <span class="lp-card__title">{{ row.description || 'Sin descripción' }}</span>
                 <span class="lp-card__row">
@@ -178,6 +179,7 @@
               </article>
             }
           </div>
+          <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
         } @else if (movements().length) {
           <div class="lg-empty"><strong>Nada en este grupo</strong></div>
         } @else {

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { MatDialog } from '@angular/material/dialog';
 import { ChevronLeft, ChevronRight, LucideAngularModule } from 'lucide-angular';
 import { Observable, Subscription } from 'rxjs';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
 import { ExpensesDialogComponent } from '../../components/expenses-dialog/expenses-dialog.component';
@@ -30,7 +30,7 @@ const MAX_SELECTED = 60;
 /** Facturas que los proveedores emitieron a la empresa. El sistema las trae del SAT; aquí se registran como gasto. */
 @Component({
   selector: 'app-ledger-received',
-  imports: [LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
+  imports: [ListPagerComponent, LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './received.component.html',
   styleUrl: './received.component.scss',
@@ -61,11 +61,13 @@ export class ReceivedComponent {
     const filter = this.filter();
     return filter ? this.invoices().filter((row) => groupOf(row) === filter) : this.invoices();
   });
+  readonly pager = new LocalPager(this.rows);
+  /** «Elegir todas» toma solo las de la página que se ve. */
   readonly selectable = computed(() =>
-    this.context.canCreate ? this.rows().filter((row) => row.state === 'pending') : [],
+    this.context.canCreate ? this.pager.rows().filter((row) => row.state === 'pending') : [],
   );
   readonly allSelected = computed(
-    () => !!this.selectable().length && this.selected().size >= Math.min(this.selectable().length, MAX_SELECTED),
+    () => !!this.selectable().length && this.selectable().every((row) => this.selected().has(row.uuid)),
   );
   readonly stats = computed<StatStripItem[]>(() =>
     FILTERS.map(({ key, label, meta }) => {
@@ -104,6 +106,7 @@ export class ReceivedComponent {
   selectStat(key: string | null): void {
     this.filter.set(key === this.filter() ? null : (key as Filter | null));
     this.selected.set(new Set());
+    this.pager.first();
   }
 
   toggle(uuid: string): void {
@@ -119,9 +122,17 @@ export class ReceivedComponent {
   }
 
   toggleAll(): void {
-    this.selected.set(
-      this.allSelected() ? new Set() : new Set(this.selectable().slice(0, MAX_SELECTED).map((row) => row.uuid)),
-    );
+    const next = new Set(this.selected());
+    const visible = this.selectable().map((row) => row.uuid);
+    if (visible.every((uuid) => next.has(uuid)) || next.size >= MAX_SELECTED) {
+      visible.forEach((uuid) => next.delete(uuid));
+    } else {
+      const free = visible.filter((uuid) => !next.has(uuid));
+      const room = MAX_SELECTED - next.size;
+      free.slice(0, room).forEach((uuid) => next.add(uuid));
+      if (free.length > room) this.toast.warning(`Se eligen hasta ${MAX_SELECTED} facturas a la vez`);
+    }
+    this.selected.set(next);
   }
 
   amount(row: ReceivedInvoice): string {

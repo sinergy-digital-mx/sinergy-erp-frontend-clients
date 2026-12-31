@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { SearchComponent } from '../../../../core/components/search/search.component';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { PayableVendorDialogComponent } from '../../components/payable-vendor-dialog/payable-vendor-dialog.component';
 import { TermInfoComponent } from '../../components/term-info/term-info.component';
 import { explain } from '../../config/glossary.config';
@@ -24,7 +24,7 @@ const MATCHES: Record<Filter, (item: PayableItem) => boolean> = {
 /** Lo que se le debe a cada proveedor, por días de atraso, contra lo que dice contabilidad. */
 @Component({
   selector: 'app-ledger-payables',
-  imports: [SearchComponent, StatStripComponent, TermInfoComponent],
+  imports: [ListPagerComponent, SearchComponent, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payables.component.html',
   styleUrl: './payables.component.scss',
@@ -52,6 +52,7 @@ export class PayablesComponent {
         (!text || plain(`${vendor.name} ${vendor.rfc ?? ''} ${vendor.items.map((item) => `${item.folio} ${item.invoice_folio ?? ''}`).join(' ')}`).includes(text)),
     );
   });
+  readonly pager = new LocalPager(this.rows);
   readonly totals = computed(() => ({
     pending: sum(this.rows().map((row) => row.pending)),
     buckets: this.buckets.map(({ key }) => sum(this.rows().map((row) => row.buckets[key]))),

@@ -2,6 +2,20 @@
 
 Página `pages/accounting-page` con pestañas: Caja del día, Ventas cobradas, Cuentas por pagar, Cuentas por cobrar, Rep. Vent. Cost. Prom y Factura público en general. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/accounting/docs/UI_ACCOUNTING.md` del backend.
 
+## 2026-12-30 — Cobranza, Caja y Proveedores por separado
+- Por qué: eran ocho pestañas mezcladas de tres trabajos distintos.
+- El título es un selector: **Cobranza** (Por cobrar, Aplicar pagos, Remisiones, Notas de crédito, Complementos), **Caja** (Caja del día, Ventas cobradas, Factura público en general, reporte de costo) y **Proveedores**. Las secciones viven en `utils/accounting-sections.util.ts`; los enlaces `?tab=` no cambian.
+- Abre en la última sección usada. Cada una pide su permiso (`ViewCollections`, `ViewCashier`, `ViewPayables`); con una sola no hay selector.
+
+## 2026-12-30 — Notas de crédito
+- `components/credit-notes` (también en la ficha del cliente): arriba lo pendiente de timbrar o autorizar, abajo las timbradas. El número de la pestaña cuenta los pendientes.
+- `components/credit-note-dialog`: factura → motivo → productos. El importe y los impuestos salen de la factura; dice cuánto baja la deuda y cuánto queda a favor. Lo que Almacén confirmó en el retorno llega lleno.
+- `components/credit-note-review-dialog`: quién la pidió, quién la autorizó y por qué; ahí se autoriza, timbra o quita.
+- API: `src/api/sales-orders/docs/UI_SALES_ORDER_CREDIT_NOTE.md` del backend.
+
+## 2026-12-30 — Paginador
+- Todas las listas usan `app-list-pager`. «Por página» ya funciona en Ventas cobradas y Proveedores: antes no hacía nada.
+
 ## 2026-12-28 — Folio RE en Facturar remisiones
 - El renglón muestra el folio RE y debajo la orden. Solo salen las que tienen RE; las órdenes que no han salido se cuentan en una línea al final (`not_out`). El diálogo de facturar también usa el RE.
 

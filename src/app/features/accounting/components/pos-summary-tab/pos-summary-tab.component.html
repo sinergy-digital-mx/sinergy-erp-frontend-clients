@@ -25,7 +25,7 @@
       <!-- Escritorio (≥ 1280px): tabla -->
       <div class="ps-table lp-desktop-only">
         <app-datatable-wrapper
-          [config]="tableConfig()"
+          [config]="tableView()"
           [rowTemplate]="tableTemplate"
           (rowClick)="onOrderRow($event)">
         </app-datatable-wrapper>
@@ -46,7 +46,7 @@
           </div>
         } @else {
           <div class="lp-cards">
-            @for (item of cardRows(); track item.id) {
+            @for (item of pager.rows(); track item.id) {
               <div
                 class="lp-card"
                 role="button"
@@ -86,23 +86,9 @@
             }
           </div>
 
-          @if (cardPageCount() > 1) {
-            <div class="lp-cards__pager">
-              <button type="button" class="lp-btn" [disabled]="cardPage() === 1" (click)="setCardPage(cardPage() - 1)">
-                Anterior
-              </button>
-              <span>{{ cardPage() }} / {{ cardPageCount() }}</span>
-              <button
-                type="button"
-                class="lp-btn"
-                [disabled]="cardPage() >= cardPageCount()"
-                (click)="setCardPage(cardPage() + 1)">
-                Siguiente
-              </button>
-            </div>
-          }
         }
       </div>
+      <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
     </section>
 
     <!-- Movimientos de caja por corte: apertura, cobros, abonos, anticipos, salidas, parciales y cierre -->

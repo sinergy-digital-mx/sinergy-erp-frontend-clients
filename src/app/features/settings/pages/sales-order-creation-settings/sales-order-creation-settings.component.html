@@ -94,6 +94,29 @@
     </article>
   }
 
+  @if (!loading) {
+    <article class="card">
+      <div class="card-copy">
+        <h2>Autorizar notas de crédito</h2>
+        <p>En pesos. Un reclamo hasta este importe se timbra directo; si pasa, lo autoriza otra persona con ese permiso. Lo que Almacén confirma en el retorno no pide autorización. 0: todos los reclamos piden. Vacío: ninguno pide.</p>
+      </div>
+      <div class="controls">
+        <label class="default">
+          <span>Sin autorización hasta (MXN)</span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            placeholder="No pide autorización"
+            [value]="rules().credit_note_free_amount ?? ''"
+            (change)="setCreditNoteLimit($any($event.target).value)"
+            [disabled]="!canEdit" />
+        </label>
+      </div>
+    </article>
+  }
+
   @if (!loading && manualCaja().length) {
     <article class="card">
       <div class="card-copy">

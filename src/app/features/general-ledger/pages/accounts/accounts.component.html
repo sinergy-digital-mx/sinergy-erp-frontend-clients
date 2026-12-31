@@ -23,7 +23,7 @@
       <table class="lg-table">
         <thead><tr><th>Cuenta <app-term-info name="Cuenta" /></th><th>Tipo <app-term-info name="Tipo de cuenta" /></th><th>Naturaleza <app-term-info name="Naturaleza" /></th><th>Estado de resultados <app-term-info name="Estado de resultados" /></th><th>Código SAT <app-term-info name="Código SAT" /></th><th></th></tr></thead>
         <tbody>
-          @for (row of rows(); track row.account.id) {
+          @for (row of pager.rows(); track row.account.id) {
             <tr class="is-link" tabindex="0" [class.is-group]="!row.account.is_postable" [class.is-inactive]="!row.account.is_active" (click)="edit(row.account)" (keydown.enter)="edit(row.account)">
               <td>
                 <span class="account" [style.padding-left.px]="row.depth * 22">
@@ -57,7 +57,7 @@
     </div>
 
     <ul class="tree lp-mobile-only">
-      @for (row of rows(); track row.account.id) {
+      @for (row of pager.rows(); track row.account.id) {
         <li [class.is-group]="!row.account.is_postable" [class.is-inactive]="!row.account.is_active" [style.padding-left.px]="8 + row.depth * 14">
           @if (row.children) {
             <button type="button" class="fold" [attr.aria-label]="row.expanded ? 'Cerrar' : 'Abrir'" [attr.aria-expanded]="row.expanded" (click)="toggle(row.account.id, $event)">
@@ -77,5 +77,6 @@
         </li>
       }
     </ul>
+    <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
   }
 </div>

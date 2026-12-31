@@ -135,7 +135,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of rows(); track row.key) {
+              @for (row of pager.rows(); track row.key) {
                 <tr class="is-click" tabindex="0" title="Ver estado de cuenta" (click)="openCustomer(row.customer_id)" (keydown.enter)="openCustomer(row.customer_id)">
                   <td class="rt-name">
                     <button type="button" class="rt-name__main" title="Ir al perfil del cliente" (keydown.enter)="$event.stopPropagation()" (click)="profile.ask(row.customer_id, row.name); $event.stopPropagation()">{{ row.name }}</button>
@@ -220,7 +220,7 @@
         </div>
 
         <div class="lp-cards lp-mobile-only">
-          @for (row of rows(); track row.key) {
+          @for (row of pager.rows(); track row.key) {
             <button type="button" class="lp-card" [class.lp-card--alert]="row.overdue > 0" (click)="openCustomer(row.customer_id)">
               <span class="lp-card__row">
                 <span class="lp-card__title">{{ row.name }}</span>
@@ -237,6 +237,7 @@
             </button>
           }
         </div>
+        <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
       } @else if (!report()!.settled_customers.length) {
         <p class="rc-empty">{{ search() || agent() || status() !== 'all' ? 'Nadie debe con estos filtros.' : 'No hay saldos pendientes al ' + (report()!.cut_date | date: 'MMM d yy') + '.' }}</p>
       }

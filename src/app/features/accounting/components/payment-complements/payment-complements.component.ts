@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ListPagerComponent, LocalPager } from '../../../../core/components/list-page';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { catchError, of, Subject, switchMap } from 'rxjs';
@@ -25,7 +26,7 @@ const METHODS: Record<string, string> = {
 @Component({
   selector: 'app-payment-complements',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [ListPagerComponent, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-complements.component.html',
   styleUrl: './payment-complements.component.scss',
@@ -60,6 +61,8 @@ export class PaymentComplementsComponent {
   readonly state = signal<'' | 'live' | 'cancelled'>('');
   readonly search = signal('');
   readonly rows = signal<PaymentComplement[] | null>(null);
+  private readonly list = computed(() => this.rows() ?? []);
+  readonly pager = new LocalPager(this.list);
   readonly hasMore = signal(false);
   readonly loading = signal(false);
   readonly downloading = signal(false);

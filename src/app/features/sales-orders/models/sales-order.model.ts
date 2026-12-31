@@ -753,6 +753,8 @@ export interface SalesOrderDeliveries {
   customer_credit: number;
   /** Importe facturado que falta acreditar con nota de crédito. */
   credit_note_pending: number;
+  /** Factura a la que le falta la nota. */
+  credit_note_invoice_id?: string | null;
   can_apply_drops: boolean;
 }
 

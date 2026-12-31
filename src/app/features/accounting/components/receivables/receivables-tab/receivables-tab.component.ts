@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, switchMap, catchError, of, debounceTime } from 'rxjs';
-import { StatStripComponent, StatStripItem } from '../../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../../core/components/list-page';
 import { LucideAngularModule, UserPlus } from 'lucide-angular';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { ToastService } from '../../../../../core/services/toast.service';
@@ -37,7 +37,7 @@ const SECTIONS: Record<string, Section> = { pagos: 'payments', envios: 'statemen
 @Component({
   selector: 'app-receivables-tab',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, LucideAngularModule, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent, ScheduledStatementsComponent],
+  imports: [ListPagerComponent, DatePipe, DecimalPipe, LucideAngularModule, StatStripComponent, CustomerStatementComponent, ReceivedPaymentsComponent, ScheduledStatementsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './receivables-tab.component.html',
   styleUrl: './receivables-tab.component.scss',
@@ -86,6 +86,8 @@ export class ReceivablesTabComponent implements OnInit {
   readonly currencies = computed(() => this.report()?.totals.map((total) => total.currency) ?? []);
   private readonly currencyRows = computed(() => (this.report()?.rows ?? []).filter((row) => row.currency === this.currency()));
   readonly rows = computed(() => sortAging(filterAging(this.currencyRows(), this.status()), this.sort(), this.descending()));
+  readonly pager = new LocalPager(this.rows);
+  /** Suma todos los clientes, no solo la página. */
   readonly totals = computed(() => sumAging(this.rows()));
   readonly showOverdue = computed(() => this.status() !== 'upcoming');
   readonly showUpcoming = computed(() => this.status() !== 'overdue');

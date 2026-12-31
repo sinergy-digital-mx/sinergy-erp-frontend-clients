@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ChevronLeft, ChevronRight, Lock, LockOpen, LucideAngularModule } from 'lucide-angular';
 import { Observable, Subscription } from 'rxjs';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, PageChange, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { SearchComponent } from '../../../../core/components/search/search.component';
 import { ToastService } from '../../../../core/services/toast.service';
 import { EntryDetailDialogComponent } from '../../components/entry-detail-dialog/entry-detail-dialog.component';
@@ -18,11 +18,9 @@ import { GeneralLedgerService } from '../../services/general-ledger.service';
 import { LedgerContextService } from '../../services/ledger-context.service';
 import { formatDay, formatMoney, movePeriod, periodLabel } from '../../utils/ledger-format.util';
 
-const PAGE_SIZE = 50;
-
 @Component({
   selector: 'app-ledger-entries',
-  imports: [LucideAngularModule, SearchComponent, StatStripComponent, TermInfoComponent],
+  imports: [ListPagerComponent, LucideAngularModule, SearchComponent, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './entries.component.html',
   styleUrl: './entries.component.scss',
@@ -43,6 +41,7 @@ export class EntriesComponent {
   readonly status = signal<EntryStatus | ''>('');
   readonly search = signal('');
   readonly page = signal(1);
+  readonly limit = signal(50);
   readonly result = signal<EntriesPage | null>(null);
   readonly pending = signal<PendingSummary | null>(null);
   readonly loading = signal(false);
@@ -151,8 +150,9 @@ export class EntriesComponent {
     this.filterType(this.type() === key ? '' : (key ?? ''));
   }
 
-  goTo(page: number): void {
-    this.page.set(page);
+  goTo(change: PageChange): void {
+    this.limit.set(change.limit);
+    this.page.set(change.page);
     this.load();
   }
 
@@ -298,7 +298,7 @@ export class EntriesComponent {
         status: this.status(),
         search: this.search(),
         page: this.page(),
-        limit: PAGE_SIZE,
+        limit: this.limit(),
       })
       .subscribe({
         next: (result) => {

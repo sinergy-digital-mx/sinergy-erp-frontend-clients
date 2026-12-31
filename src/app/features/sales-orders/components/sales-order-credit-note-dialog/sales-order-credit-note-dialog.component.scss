@@ -1,4 +1,0 @@
-// Nota de crédito con el formato de modales (ver styles/_dialog-sheet.scss).
-@use '../../styles/dialog-sheet' as sheet;
-
-@include sheet.so-modal('app-sales-order-credit-note-dialog', 520px);

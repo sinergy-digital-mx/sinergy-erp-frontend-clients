@@ -16,6 +16,7 @@ export const ACCOUNTING_TAB_IDS = [
   'apply-payments',
   'remissions',
   'complements',
+  'credit-notes',
 ] as const;
 
 export type AccountingTabId = (typeof ACCOUNTING_TAB_IDS)[number];

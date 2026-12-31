@@ -1,0 +1,159 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">Nota de crédito</h2>
+      @if (detail(); as invoice) {
+        <p class="so-modal__subtitle">{{ invoice.customer }}</p>
+      }
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="saving()" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    @if (loading()) {
+      <p class="cn-empty">Abriendo la factura…</p>
+    } @else if (detail(); as invoice) {
+      <div class="cn-invoice">
+        <div>
+          <strong>Factura {{ invoice.folio }}</strong>
+          <span>{{ invoice.date | date: 'MMM d yy' }} · {{ invoice.orders.length > 1 ? 'Órdenes' : 'Orden' }} {{ orderFolios() }}</span>
+        </div>
+        <div class="cn-invoice__sum">
+          <strong>${{ invoice.available | number: '1.2-2' }}{{ invoice.currency === 'USD' ? ' USD' : '' }}</strong>
+          <span>disponible de {{ invoice.total | number: '1.2-2' }}</span>
+        </div>
+        @if (!data.invoiceId && !pendingStamp().length) {
+          <button type="button" class="cn-link" (click)="back()">Cambiar factura</button>
+        }
+      </div>
+
+      @if (fromReturn()) {
+        @if (invoice.returned!.unmatched) {
+          <p class="cn-notice cn-notice--warn">
+            Almacén confirmó ${{ invoice.returned!.amount | number: '1.2-2' }} sin entregar, pero no encontramos
+            {{ invoice.returned!.unmatched === 1 ? 'un producto' : invoice.returned!.unmatched + ' productos' }} con el mismo nombre en la factura. Márcalo tú.
+          </p>
+        } @else {
+          <p class="cn-notice">Es lo que Almacén confirmó que el cliente no recibió. Revisa y timbra.</p>
+        }
+      }
+
+      <label class="cn-field">
+        <span>Motivo</span>
+        <select [disabled]="locked()" (change)="setReason($any($event.target).value)">
+          <option value="" disabled [selected]="!reason()">Selecciona</option>
+          @for (item of reasons; track item.id) { <option [value]="item.id" [selected]="reason() === item.id">{{ item.label }}</option> }
+        </select>
+      </label>
+
+      @if (!locked() && invoice.concepts.length > 8) {
+        <input type="search" class="cn-search" placeholder="Buscar producto" aria-label="Buscar producto" [value]="productSearch()" (input)="productSearch.set($any($event.target).value)" />
+      }
+
+      <ul class="cn-lines" [class.is-price]="byPrice()">
+        @for (product of products(); track product.index) {
+          @let line = draft().get(product.index);
+          <li [class.is-on]="line" [class.is-done]="product.remaining_quantity <= 0">
+            <label class="cn-line__name">
+              @if (!locked()) {
+                <input type="checkbox" [checked]="!!line" [disabled]="product.remaining_quantity <= 0" (change)="toggle(product)" />
+              }
+              <span>
+                {{ product.description }}
+                <small>
+                  @if (product.remaining_quantity <= 0) { Ya tiene nota por todo }
+                  @else { {{ product.remaining_quantity | number: '1.0-3' }} {{ product.unit }} a ${{ product.unit_price | number: '1.2-4' }} }
+                </small>
+              </span>
+            </label>
+            @if (line) {
+              <div class="cn-line__edit">
+                @if (locked()) {
+                  <span class="cn-line__qty">{{ line.quantity | number: '1.0-3' }} {{ product.unit }}</span>
+                } @else {
+                  <label>
+                    <span>Cantidad</span>
+                    <input type="number" min="0" step="any" inputmode="decimal" [max]="product.remaining_quantity" [value]="shown(line.quantity)" (input)="set(product, { quantity: number($any($event.target).value) })" />
+                  </label>
+                  @if (byPrice()) {
+                    <label>
+                      <span>Precio correcto</span>
+                      <input type="number" min="0" step="any" inputmode="decimal" placeholder="Sin impuestos" [value]="shown(line.price)" (input)="set(product, { price: number($any($event.target).value) })" />
+                    </label>
+                  }
+                }
+                <strong class="cn-line__total">${{ lineTotal(product) | number: '1.2-2' }}</strong>
+              </div>
+              @if (lineError(product); as message) { <p class="cn-line__error">{{ message }}</p> }
+            }
+          </li>
+        } @empty {
+          <li class="cn-empty">Ningún producto coincide.</li>
+        }
+      </ul>
+
+      <label class="cn-field">
+        <span>{{ reason() === 'other' ? 'Escribe el motivo' : 'Comentario (opcional)' }}</span>
+        <textarea rows="2" maxlength="500" [disabled]="pendingStamp().length > 0" [value]="notes()" (input)="notes.set($any($event.target).value)"></textarea>
+      </label>
+
+      @if (approval() && effect()!.total > 0) {
+        <p class="cn-notice cn-notice--warn">
+          @if (invoice.free_used > 0) {
+            Con los reclamos anteriores de esta factura pasa de ${{ invoice.free_amount | number: '1.0-2' }}.
+          } @else {
+            Pasa de ${{ invoice.free_amount | number: '1.0-2' }}.
+          }
+          La autoriza Dirección y después se timbra.
+        </p>
+      }
+    } @else {
+      <input type="search" class="cn-search" [placeholder]="data.customerId ? 'Folio de factura u orden' : 'Cliente, RFC, folio de factura u orden'" aria-label="Buscar factura" (input)="onSearch($any($event.target).value)" />
+      @if (invoices(); as rows) {
+        <ul class="cn-invoices">
+          @for (row of rows; track row.id) {
+            <li>
+              <button type="button" [disabled]="row.available <= 0" (click)="open(row.id)">
+                <span class="cn-invoices__name">
+                  <strong>{{ row.folio }}</strong>
+                  <small>{{ data.customerId ? '' : row.customer + ' · ' }}{{ row.date | date: 'MMM d yy' }} · {{ row.orders }}</small>
+                </span>
+                <span class="cn-invoices__sum">
+                  <strong>${{ row.total | number: '1.2-2' }}{{ row.currency === 'USD' ? ' USD' : '' }}</strong>
+                  @if (row.available <= 0) { <small>Ya tiene nota por todo</small> }
+                  @else if (row.available < row.total) { <small>Quedan {{ row.available | number: '1.2-2' }}</small> }
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="cn-empty">{{ searched() ? 'Ninguna factura vigente coincide.' : 'Este cliente no tiene facturas vigentes.' }}</li>
+          }
+        </ul>
+      } @else if (!error()) {
+        <p class="cn-empty">Busca la factura que quieres corregir.</p>
+      }
+    }
+    @if (error()) { <p class="cn-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  @if (detail()) {
+    <div class="so-modal__footer cn-foot">
+      <div class="cn-foot__sum">
+        @if (effect()!.total > 0) {
+          <strong>${{ effect()!.total | number: '1.2-2' }}</strong>
+          <span>
+            @if (effect()!.notes > 1) { Salen {{ effect()!.notes }} notas, una por orden. }
+            @if (effect()!.applied > 0) { Baja ${{ effect()!.applied | number: '1.2-2' }} de lo que debe. }
+            @if (effect()!.inFavor > 0) { Quedan ${{ effect()!.inFavor | number: '1.2-2' }} a su favor. }
+          </span>
+        }
+        @if (environment() === 'demo') { <span>Modo Demo: sin validez fiscal.</span> }
+      </div>
+      <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="saving() || (!pendingStamp().length && !!block())" [title]="pendingStamp().length ? '' : block()" (click)="submit()">
+        @if (saving()) { {{ approval() ? 'Guardando…' : 'Timbrando…' }} }
+        @else if (pendingStamp().length) { Reintentar }
+        @else { {{ approval() ? 'Pedir autorización' : 'Timbrar nota' }} }
+      </button>
+    </div>
+  }
+</div>

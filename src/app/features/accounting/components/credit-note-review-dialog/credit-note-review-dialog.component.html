@@ -1,0 +1,80 @@
+<div class="so-modal">
+  <div class="so-modal__header">
+    <div class="so-modal__heading">
+      <h2 class="so-modal__title">{{ stamped ? 'Nota ' + stamped.folio : 'Nota de crédito' }}</h2>
+      <p class="so-modal__subtitle">{{ note.customer }}</p>
+    </div>
+    <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="!!saving()" (click)="close()">×</button>
+  </div>
+
+  <div class="so-modal__body">
+    <div class="cr-sum">
+      <strong>${{ note.amount | number: '1.2-2' }}{{ note.currency === 'USD' ? ' USD' : '' }}</strong>
+      <span>Factura {{ note.invoice_folio || '—' }} · Orden {{ note.order_folio }}</span>
+    </div>
+
+    <dl class="cr-facts">
+      <div><dt>Motivo</dt><dd>{{ reason }}@if (note.notes) {<small>{{ note.notes }}</small>}</dd></div>
+      @if (note.origin === 'return') { <div><dt>Origen</dt><dd>Lo confirmó Almacén en el retorno</dd></div> }
+      @if (note.requested_by_name) { <div><dt>La pidió</dt><dd>{{ note.requested_by_name }}@if (request) {<small>{{ day(request.created_at) | date: 'MMM d yy' }}</small>}</dd></div> }
+      @if (note.approved_by_name) {
+        <div>
+          <dt>{{ request?.status === 'rejected' ? 'No la autorizó' : 'La autorizó' }}</dt>
+          <dd>{{ note.approved_by_name }}@if (request?.resolution_note) {<small>{{ request!.resolution_note }}</small>}</dd>
+        </div>
+      }
+      @if (stamped; as row) {
+        <div><dt>La timbró</dt><dd>{{ row.stamped_by_name || '—' }}<small>{{ row.stamped_at | date: 'MMM d yy' }}</small></dd></div>
+        @if (row.state !== 'cancelled') {
+          @if (row.applied > 0) { <div><dt>Bajó lo que debía</dt><dd>${{ row.applied | number: '1.2-2' }}</dd></div> }
+          @if (row.in_favor > 0) { <div><dt>Quedó a su favor</dt><dd>${{ row.in_favor | number: '1.2-2' }}</dd></div> }
+        }
+      }
+    </dl>
+
+    @if (note.lines.length) {
+      <ul class="cr-lines">
+        @for (line of note.lines; track $index) {
+          <li>
+            <span>
+              {{ line.description }}
+              <small>
+                {{ line.quantity | number: '1.0-3' }} {{ line.unit }}
+                @if (line.unit_price != null) { · precio correcto ${{ line.unit_price | number: '1.2-4' }} }
+              </small>
+            </span>
+            <strong>${{ line.total | number: '1.2-2' }}</strong>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (request?.status === 'approval' && !request!.can_resolve) {
+      <p class="cr-hint">Espera a que la autorice Dirección. La autoriza otra persona, no quien la pidió.</p>
+    }
+    @if (rejecting()) {
+      <label class="cr-field">
+        <span>¿Por qué no se autoriza?</span>
+        <textarea rows="2" maxlength="500" [value]="why()" (input)="why.set($any($event.target).value)"></textarea>
+      </label>
+    }
+    @if (error()) { <p class="cr-error" role="alert">{{ error() }}</p> }
+  </div>
+
+  @if (request && (request.can_resolve || data.canStamp)) {
+    <div class="so-modal__footer">
+      @if (data.canStamp && !rejecting()) {
+        <button type="button" class="so-modal__btn so-modal__btn--ghost cr-discard" [disabled]="!!saving()" (click)="discard()">Quitar</button>
+      }
+      @if (request.can_resolve) {
+        <button type="button" class="so-modal__btn so-modal__btn--ghost" [disabled]="!!saving() || (rejecting() && !why().trim())" (click)="reject()">No autorizar</button>
+        @if (!rejecting()) {
+          <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!!saving()" (click)="approve()">{{ saving() === 'approve' ? 'Guardando…' : 'Autorizar' }}</button>
+        }
+      }
+      @if (request.status === 'ready' && data.canStamp) {
+        <button type="button" class="so-modal__btn so-modal__btn--primary" [disabled]="!!saving()" (click)="stamp()">{{ saving() === 'stamp' ? 'Timbrando…' : 'Timbrar nota' }}</button>
+      }
+    </div>
+  }
+</div>

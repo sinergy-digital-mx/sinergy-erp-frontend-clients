@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ORDER_DETAIL_DIALOG_OPTIONS } from '../../../../core/config/order-detail-dialog.config';
 import { SalesOrderDetailDialogComponent } from '../../../sales-orders/components/sales-order-detail-dialog/sales-order-detail-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -27,7 +27,7 @@ import { SalesOrderService } from '../../../sales-orders/services/sales-order.se
 @Component({
   selector: 'app-global-invoices-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, StatStripComponent, MatTooltipModule],
+  imports: [ListPagerComponent, CommonModule, FormsModule, StatStripComponent, MatTooltipModule],
   templateUrl: './global-invoices-tab.component.html',
   styleUrl: './global-invoices-tab.component.scss',
 })
@@ -46,22 +46,10 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
   readonly infoOpen = signal(false);
   readonly selected = signal<Set<string>>(new Set());
   private calendarAligned = false;
-  /** Paginación local: la lista llega completa del API. */
-  readonly pageSize = 25;
-  readonly pageIndex = signal(1);
   readonly openingPdfId = signal<string | null>(null);
-  readonly totalPages = computed(() => Math.max(1, Math.ceil((this.page()?.orders?.length ?? 0) / this.pageSize)));
-  readonly pagedOrders = computed(() => {
-    const orders = this.page()?.orders ?? [];
-    const start = (Math.min(this.pageIndex(), this.totalPages()) - 1) * this.pageSize;
-    return orders.slice(start, start + this.pageSize);
-  });
-  readonly rangeLabel = computed(() => {
-    const total = this.page()?.orders?.length ?? 0;
-    if (!total) return '';
-    const start = (Math.min(this.pageIndex(), this.totalPages()) - 1) * this.pageSize;
-    return `${start + 1}–${Math.min(start + this.pageSize, total)} de ${total}`;
-  });
+  private readonly orders = computed(() => this.page()?.orders ?? []);
+  /** La lista llega completa del API. */
+  readonly pager = new LocalPager(this.orders);
 
   readonly allSelected = computed(() => {
     const orders = this.page()?.orders ?? [];
@@ -405,11 +393,6 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     this.infoOpen.set(false);
   }
 
-  goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages()) return;
-    this.pageIndex.set(page);
-  }
-
   /** Vista previa del ticket de la orden. */
   openTicket(order: { id: string; folio?: string | null }): void {
     this.dialog.open(PosReceiptPreviewDialogComponent, {
@@ -548,7 +531,7 @@ export class GlobalInvoicesTabComponent implements OnInit, OnChanges {
     }
     if (calendar) this.calendarAligned = true;
     this.page.set(page);
-    this.pageIndex.set(1);
+    this.pager.first();
     const next = page.billing_branch_id ?? '';
     if (next !== this.branchId()) this.branchId.set(next);
     if (next && next !== this.billingBranchId) this.billingBranchChange.emit(next);

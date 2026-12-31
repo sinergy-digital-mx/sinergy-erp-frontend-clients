@@ -95,13 +95,7 @@
         }
       </div>
 
-      @if (totalPages() > 1) {
-        <div class="lp-cards__pager">
-          <button type="button" class="lp-btn" [disabled]="currentPage() <= 1" (click)="goToPage(currentPage() - 1)">Anterior</button>
-          <span>{{ currentPage() }} / {{ totalPages() }}</span>
-          <button type="button" class="lp-btn" [disabled]="currentPage() >= totalPages()" (click)="goToPage(currentPage() + 1)">Siguiente</button>
-        </div>
-      }
+      <app-list-pager [page]="tableConfig().page" [limit]="tableConfig().limit" [total]="tableConfig().totalResults || 0" [limits]="[20, 50, 100]" [busy]="!!tableConfig().loading" (pageChange)="onPageChange($event)" />
     }
   </div>
 </div>

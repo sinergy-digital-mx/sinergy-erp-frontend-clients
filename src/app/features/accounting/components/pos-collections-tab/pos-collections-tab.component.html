@@ -157,25 +157,7 @@
           }
         </div>
 
-        @if (pageCount() > 1) {
-          <div class="lp-cards__pager">
-            <button
-              type="button"
-              class="lp-btn"
-              [disabled]="tableConfig().loading || tableConfig().page <= 1"
-              (click)="onPageChange({ page: tableConfig().page - 1, limit: tableConfig().limit })">
-              Anterior
-            </button>
-            <span>{{ tableConfig().page }} / {{ pageCount() }}</span>
-            <button
-              type="button"
-              class="lp-btn"
-              [disabled]="tableConfig().loading || tableConfig().page >= pageCount()"
-              (click)="onPageChange({ page: tableConfig().page + 1, limit: tableConfig().limit })">
-              Siguiente
-            </button>
-          </div>
-        }
+        <app-list-pager [page]="tableConfig().page" [limit]="tableConfig().limit" [total]="tableConfig().totalResults || 0" [limits]="[20, 50, 100]" [busy]="!!tableConfig().loading" (pageChange)="onPageChange($event)" />
       }
     </div>
   </div>

@@ -54,6 +54,8 @@ export interface SalesOrderRules {
   list_delivery_date: boolean;
   /** Mínimo en MXN: debajo de esto la orden se marca, no se bloquea. */
   min_order_amount: number | null;
+  /** Reclamos hasta este importe se timbran sin autorización. null = nunca piden autorización. */
+  credit_note_free_amount: number | null;
   /** Cantidad en 0 = «por pesar»; Mesa de Control la captura. */
   allow_zero_quantity: boolean;
   confirm_zero_price: boolean;
@@ -83,6 +85,7 @@ export function defaultSalesOrderRules(): SalesOrderRules {
     list_created_time: false,
     list_delivery_date: false,
     min_order_amount: null,
+    credit_note_free_amount: null,
     allow_zero_quantity: false,
     confirm_zero_price: false,
     keep_drafts: false,

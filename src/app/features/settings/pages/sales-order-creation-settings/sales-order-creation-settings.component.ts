@@ -262,6 +262,12 @@ export class SalesOrderCreationSettingsComponent implements OnInit {
     this.rules.update((rules) => ({ ...rules, min_order_amount: amount > 0 ? amount : null }));
   }
 
+  setCreditNoteLimit(value: string): void {
+    const amount = Number(value);
+    const limit = value.trim() !== '' && amount >= 0 ? amount : null;
+    this.rules.update((rules) => ({ ...rules, credit_note_free_amount: limit }));
+  }
+
   /** El grupo del aviso no viaja: lo recuerda la orden que se modifica. */
   private rulesPayload(): Partial<SalesOrderRules> {
     const { notify_group: _group, ...rules } = this.rules();

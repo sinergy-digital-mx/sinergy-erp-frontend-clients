@@ -95,7 +95,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of rows(); track row.uuid) {
+            @for (row of pager.rows(); track row.uuid) {
               <tr>
                 <td class="pick">
                   @if (row.state === 'pending' && context.canCreate) {
@@ -115,7 +115,7 @@
         </table>
       </div>
       <div class="lp-cards lp-mobile-only">
-        @for (row of rows(); track row.uuid) {
+        @for (row of pager.rows(); track row.uuid) {
           <article class="lp-card">
             <span class="lp-card__row">
               <span class="lp-card__title">{{ row.name }}</span>
@@ -130,6 +130,7 @@
           </article>
         }
       </div>
+      <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
     } @else if (page.connection || filter()) {
       <div class="lg-empty">
         <strong>{{ filter() ? 'Nada en este grupo' : 'No hay facturas de ' + label().toLowerCase() }}</strong>

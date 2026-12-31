@@ -1,5 +1,11 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-30 — Paginador único `app-list-pager`
+
+- «1–50 de 324», cuántas por página y flechas; mismo aspecto en tabla y en tarjetas. Al cambiar de página la lista vuelve arriba.
+- Va después de la tabla y de las tarjetas, una sola vez. Con la lista completa en memoria: `readonly pager = new LocalPager(this.rows)` y `pager.rows()` en la plantilla.
+- Reemplaza a `.lp-cards__pager` en vistas nuevas. Ya lo usan Contabilidad y Cobranza y pagos.
+
 ## 2026-12-29 — Chat de IA más angosto y buscador con espacios
 
 - El chat mide 288px y su encabezado 44px, igual que el de la página, para que las líneas coincidan.

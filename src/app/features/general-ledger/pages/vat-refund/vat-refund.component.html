@@ -63,7 +63,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of rows(); track row.entry_id) {
+            @for (row of pager.rows(); track row.entry_id) {
               <tr>
                 <td class="pick"><input type="checkbox" [attr.aria-label]="'Elegir ' + row.name" [checked]="selected().has(row.entry_id)" (change)="toggle(row.entry_id)" /></td>
                 <td class="date"><div class="lp-cell"><span class="lp-cell__main">{{ types[row.type] }} {{ row.number ?? '(borrador)' }}</span><span class="lp-cell__sub">{{ formatDay(row.date) }}</span></div></td>
@@ -80,7 +80,7 @@
         </table>
       </div>
       <div class="lp-cards lp-mobile-only">
-        @for (row of rows(); track row.entry_id) {
+        @for (row of pager.rows(); track row.entry_id) {
           <article class="lp-card lp-card--static" [class.lp-card--alert]="!row.complete">
             <span class="lp-card__title">{{ row.name }}</span>
             <span class="lp-card__row">
@@ -97,6 +97,7 @@
           </article>
         }
       </div>
+      <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
     } @else {
       <div class="lg-empty">
         <strong>{{ filter() ? 'Nada en este grupo' : 'No hay pagos con IVA en ' + label().toLowerCase() }}</strong>

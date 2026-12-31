@@ -24,7 +24,7 @@
         <tr><th>Cliente</th><th>Frecuencia</th><th>Siguiente</th><th>Agente</th><th class="rc-num">Vencido</th><th class="rc-num">Saldo</th><th>Último envío</th><th></th></tr>
       </thead>
       <tbody>
-        @for (row of visible(); track row.party_key) {
+        @for (row of pager.rows(); track row.party_key) {
           <tr>
             <td>
               <button type="button" class="rc-link" title="Ver estado de cuenta" (click)="customer.emit(row.customer_id)">{{ row.customer }}</button>
@@ -49,7 +49,7 @@
     </table>
   </div>
   <div class="lp-cards lp-mobile-only">
-    @for (row of visible(); track row.party_key) {
+    @for (row of pager.rows(); track row.party_key) {
       <div class="lp-card lp-card--static">
         <span class="lp-card__row">
           <button type="button" class="lp-card__title" (click)="customer.emit(row.customer_id)">{{ row.customer }}</button>
@@ -69,4 +69,5 @@
       </div>
     }
   </div>
+  <app-list-pager [page]="pager.page()" [limit]="pager.limit()" [total]="pager.total()" (pageChange)="pager.go($event)" />
 }

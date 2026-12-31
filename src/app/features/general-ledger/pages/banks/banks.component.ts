@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { MatDialog } from '@angular/material/dialog';
 import { ChevronLeft, ChevronRight, LucideAngularModule, X } from 'lucide-angular';
 import { Observable, Subscription } from 'rxjs';
-import { StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
+import { ListPagerComponent, LocalPager, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { ToastService } from '../../../../core/services/toast.service';
 import { BankAccountsDialogComponent } from '../../../accounting/components/receivables/bank-accounts-dialog/bank-accounts-dialog.component';
 import { BankMovementDialogComponent } from '../../components/bank-movement-dialog/bank-movement-dialog.component';
@@ -23,7 +23,7 @@ type Side = 'all' | 'in' | 'out';
 /** Estado de cuenta de cada banco, mes por mes, contra las pólizas. */
 @Component({
   selector: 'app-ledger-banks',
-  imports: [LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
+  imports: [ListPagerComponent, LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './banks.component.html',
   styleUrl: './banks.component.scss',
@@ -67,7 +67,10 @@ export class BanksComponent {
     const side = this.side();
     return (this.result()?.not_in_bank ?? []).filter((row) => side === 'all' || (side === 'in') === row.pending > 0);
   });
-  readonly selectable = computed(() => (this.context.canCreate ? this.rows().filter((row) => row.state === 'missing') : []));
+  readonly pager = new LocalPager(this.rows);
+  readonly missingPager = new LocalPager(this.notInBank);
+  /** «Elegir todos» toma solo los de la página que se ve. */
+  readonly selectable = computed(() => (this.context.canCreate ? this.pager.rows().filter((row) => row.state === 'missing') : []));
   readonly allSelected = computed(() => !!this.selectable().length && this.selectable().every((row) => this.selected().has(row.id)));
   readonly assetAccounts = computed(() => this.context.postable().filter((account) => account.type === 'asset' && !account.party_type));
   readonly totals = computed(() => ({
@@ -140,7 +143,10 @@ export class BanksComponent {
   }
 
   toggleAll(): void {
-    this.selected.set(this.allSelected() ? new Set() : new Set(this.selectable().slice(0, 200).map((row) => row.id)));
+    const next = new Set(this.selected());
+    const all = this.allSelected();
+    for (const row of this.selectable()) all ? next.delete(row.id) : next.add(row.id);
+    this.selected.set(next);
   }
 
   upload(input: HTMLInputElement): void {

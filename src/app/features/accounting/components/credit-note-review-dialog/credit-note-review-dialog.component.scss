@@ -1,0 +1,113 @@
+@use '../../../sales-orders/styles/dialog-sheet' as sheet;
+
+@include sheet.so-modal('app-credit-note-review-dialog', 520px);
+
+.cr-sum {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+
+  strong {
+    color: #0f172a;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  span {
+    color: #64748b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.cr-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  dt {
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    color: #0f172a;
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+    font-size: 12.5px;
+  }
+}
+
+.cr-lines {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    color: #0f172a;
+    font-size: 13.5px;
+  }
+
+  li + li {
+    border-top: 1px solid #f1f5f9;
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+    font-size: 12.5px;
+  }
+
+  strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cr-field {
+  display: grid;
+  gap: 4px;
+
+  span {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  textarea {
+    width: 100%;
+  }
+}
+
+.cr-hint,
+.cr-error {
+  margin: 0 0 8px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.cr-error {
+  color: #b91c1c;
+}
+
+.cr-discard {
+  margin-right: auto;
+}

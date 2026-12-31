@@ -2,3 +2,4 @@
 export * from './page-header.component';
 export * from './stat-strip.component';
 export * from './filter-chips.component';
+export * from './list-pager.component';

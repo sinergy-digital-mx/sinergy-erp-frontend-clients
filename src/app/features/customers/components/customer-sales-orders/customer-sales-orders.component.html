@@ -1,9 +1,18 @@
 <!-- Misma tarjeta (.cd-card) que Documentos, Actividades y Productos. -->
 <section class="cd-card">
   <div class="cd-card__head">
-    <h3>Órdenes de venta</h3>
-    @if (!loading() && total()) {
-      <span class="cd-card__count">{{ total() }}</span>
+    @if (canSeeNotes) {
+      <div class="so-tabs" role="group" aria-label="Qué ver">
+        <button type="button" [class.is-on]="view() === 'orders'" [attr.aria-pressed]="view() === 'orders'" (click)="view.set('orders')">
+          Órdenes @if (total()) { <span class="cd-card__count">{{ total() }}</span> }
+        </button>
+        <button type="button" [class.is-on]="view() === 'notes'" [attr.aria-pressed]="view() === 'notes'" (click)="view.set('notes')">Notas de crédito</button>
+      </div>
+    } @else {
+      <h3>Órdenes de venta</h3>
+      @if (!loading() && total()) {
+        <span class="cd-card__count">{{ total() }}</span>
+      }
     }
     <button
       *hasPermission="createSalesOrderPermissions; mode: 'any'"
@@ -15,7 +24,11 @@
     </button>
   </div>
 
-  @if (loading()) {
+  @if (view() === 'notes') {
+    <div class="so-notes">
+      <app-credit-notes [customerId]="customerId" (changed)="loadOrders(page())" />
+    </div>
+  } @else if (loading()) {
     <div class="cd-empty"><app-spinner></app-spinner></div>
   } @else if (orders().length === 0) {
     <p class="cd-empty">No hay órdenes de venta para este cliente</p>
@@ -30,6 +43,7 @@
             <th>Estado</th>
             <th class="so-num">Total</th>
             <th>Pago</th>
+            <th>Factura</th>
             <th>Fecha</th>
             <th>Archivos</th>
           </tr>
@@ -56,6 +70,9 @@
                   <span [ngClass]="getPaymentStatusClass(order.payment_status)">{{ order.payment_status || '—' }}</span>
                   <span class="sales-order-pay-cell__meta">{{ paymentMetaLabel(order) }}</span>
                 </span>
+              </td>
+              <td class="so-nowrap" (click)="$event.stopPropagation()">
+                <ng-container *ngTemplateOutlet="orderInvoice; context: { $implicit: order }"></ng-container>
               </td>
               <td class="so-nowrap">
                 @if (orderWhen(order.created_at); as when) {
@@ -99,9 +116,10 @@
             <span class="lp-card__meta">
               {{ order.payment_status || 'Sin pago' }} · {{ paymentMetaLabel(order) || fiscalLabel(order) }}
             </span>
-            @if (hasFiles(order)) {
+            @if (hasFiles(order) || order.downloads?.invoice) {
               <span class="lp-card__actions so-card-files" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
-                <ng-container *ngTemplateOutlet="orderFiles; context: { $implicit: order }"></ng-container>
+                @if (order.downloads?.invoice) { <ng-container *ngTemplateOutlet="orderInvoice; context: { $implicit: order }"></ng-container> }
+                @if (hasFiles(order)) { <ng-container *ngTemplateOutlet="orderFiles; context: { $implicit: order }"></ng-container> }
               </span>
             }
           </span>
@@ -122,20 +140,27 @@
   }
 </section>
 
-<!-- Archivos de la orden (factura, ticket, documento): se reutiliza en tabla y tarjetas. -->
+<!-- Factura de la orden: folio y estado; el clic abre el PDF. -->
+<ng-template #orderInvoice let-order>
+  @if (order.downloads?.invoice; as invoice) {
+    <button
+      type="button"
+      class="so-invoice"
+      [disabled]="downloadingKey() === 'invoice:' + order.id"
+      (mouseenter)="showInvoiceTip($event, invoice)"
+      (mouseleave)="hideInvoiceTip()"
+      (click)="downloadInvoice(order, invoice, $event)">
+      <span class="so-invoice__folio">{{ invoiceFolio(invoice) }}</span>
+      <span class="lp-status" [attr.data-tone]="invoiceStatus(invoice).tone">{{ invoiceStatus(invoice).text }}</span>
+    </button>
+  } @else {
+    <span class="order-files__empty">Sin factura</span>
+  }
+</ng-template>
+
+<!-- Archivos de la orden (ticket, documento): se reutiliza en tabla y tarjetas. -->
 <ng-template #orderFiles let-order>
   <div class="order-files">
-    @if (order.downloads?.invoice; as invoice) {
-      <button
-        type="button"
-        class="order-file order-file--invoice"
-        [disabled]="downloadingKey() === 'invoice:' + order.id"
-        (mouseenter)="showInvoiceTip($event, invoice)"
-        (mouseleave)="hideInvoiceTip()"
-        (click)="downloadInvoice(order, invoice, $event)">
-        Factura
-      </button>
-    }
     @if (order.downloads?.ticket) {
       <button
         type="button"

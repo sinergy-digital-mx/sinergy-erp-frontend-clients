@@ -1,0 +1,129 @@
+@use '../../styles/receivables' as rc;
+
+@include rc.base;
+
+.is-loading {
+  opacity: 0.6;
+}
+
+.nc-stats {
+  display: block;
+  margin-bottom: 0.6rem;
+}
+
+.nc-nowrap {
+  white-space: nowrap;
+}
+
+.nc-off {
+  color: rc.$muted !important;
+  text-decoration: line-through;
+}
+
+.nc-balance {
+  margin: 0;
+  color: rc.$muted;
+  font-size: 0.82rem;
+
+  strong {
+    margin-left: 0.35rem;
+    color: #047857;
+    font-weight: 600;
+  }
+}
+
+.nc-pending {
+  margin-bottom: 0.75rem;
+
+  h3 {
+    margin: 0 0 0.35rem;
+    color: rc.$ink;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    border: 1px solid rc.$line;
+    border-radius: 10px;
+    background: #fff;
+    list-style: none;
+    overflow: hidden;
+  }
+
+  li + li {
+    border-top: 1px solid rc.$soft;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 0;
+    background: transparent;
+    color: rc.$body;
+    font: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  strong {
+    color: rc.$ink;
+    font-weight: 600;
+  }
+
+  small {
+    color: rc.$muted;
+    font-size: 0.76rem;
+  }
+
+  &__main {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__side {
+    display: grid;
+    flex-shrink: 0;
+    justify-items: end;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.nc-card__text {
+  color: rc.$muted;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .nc-filters {
+    flex-wrap: wrap;
+
+    .rc-search:not(#x-none) {
+      width: 100% !important;
+    }
+
+    .list-filters__fields,
+    .lp-btn {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
+}
