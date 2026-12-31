@@ -103,7 +103,7 @@ export class AdjustmentListComponent implements OnInit {
   table_config = signal<IDatatableConfig>({
     rows: [],
     columns: [
-      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: true, width: 110 },
+      { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 155 },
       { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: true, width: 210 },
       { name: 'Productos', prop: 'products', sortable: false, canAutoResize: true, width: 230 },
       { name: 'Renglones', prop: 'lines', sortable: false, canAutoResize: true, width: 110 },

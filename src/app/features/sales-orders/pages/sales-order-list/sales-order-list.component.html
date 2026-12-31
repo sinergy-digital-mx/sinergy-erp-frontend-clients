@@ -194,8 +194,7 @@
                 <span class="lp-status" [attr.data-tone]="statusTone(getOrderStatus(order))" [style.background-color]="cellColor(order, 'status')">{{ getOrderStatus(order) }}</span>
               </span>
               <span class="lp-card__row">
-                <span class="lp-card__amount" [class.so-money--low]="belowMinimum(order) > 0">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small></span>
-                @if (belowMinimum(order) > 0) { <span class="so-low" [title]="minimumHint(order)">Bajo mínimo</span> }
+                <span class="lp-card__amount" [class.so-money--low]="belowMinimum(order) > 0">{{ formatCurrency(getOrderTotal(order)) }} <small class="lp-card__cur">{{ order.currency || 'MXN' }}</small>@if (belowMinimum(order) > 0) { <ng-container *ngTemplateOutlet="lowIcon; context: { $implicit: order }"></ng-container> }</span>
                 @if (order.document_folios?.length) { <span class="lp-card__side">{{ order.document_folios?.join(' · ') }}</span> }
                 <span class="lp-card__side">@if (rules().list_created_time) { {{ createdStamp(order) }} } @else { {{ order.created_at | date: 'MMM d yy' }} }</span>
               </span>
@@ -242,8 +241,9 @@
 <ng-template #tableTemplate let-item="$implicit">
   <td [style.background-color]="cellColor(item, 'folio')">
     <div class="lp-cell">
-      <span class="lp-cell__main lp-num">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button>@if (item.is_special_order) { <span class="special-order-tag" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }</span>
-      @if (item.document_folios?.length) { <span class="lp-cell__sub lp-num">{{ item.document_folios.join(' · ') }}</span> }
+      <span class="lp-cell__main lp-folio">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button></span>
+      @if (item.is_special_order) { <span class="special-order-tag so-special" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
+      @if (item.document_folios?.length) { <span class="lp-cell__sub lp-num so-docs">{{ item.document_folios.join(' · ') }}</span> }
       @if (rules().list_created_time) {
         <span class="lp-cell__sub">@if (rules().list_scope && !showColumn('sale_scope')) { {{ getSaleScopeLabel(item) }} · }{{ createdStamp(item) }}@if (rules().list_ai && item.created_with_ai) { <span class="so-ai" title="Creada con IA">IA</span> }</span>
       } @else if ((rules().list_scope && !showColumn('sale_scope')) || !showColumn('created_at')) {
@@ -306,10 +306,7 @@
   </td>
   <td [style.background-color]="cellColor(item, 'requested_total')">
     <div class="lp-cell">
-      <span class="lp-num so-money" [class.so-money--low]="belowMinimum(item) > 0">{{ formatCurrency(getOrderTotal(item)) }}</span>
-      @if (belowMinimum(item) > 0) {
-        <span class="so-low" [title]="minimumHint(item)">Bajo mínimo</span>
-      }
+      <span class="lp-num so-money" [class.so-money--low]="belowMinimum(item) > 0">{{ formatCurrency(getOrderTotal(item)) }}@if (belowMinimum(item) > 0) {<ng-container *ngTemplateOutlet="lowIcon; context: { $implicit: item }"></ng-container>}</span>
     </div>
   </td>
   <td [style.background-color]="cellColor(item, 'payment_status')">
@@ -333,6 +330,10 @@
   <td class="so-go" [style.background-color]="cardColor(item)">
     <lucide-icon class="lp-row-go" [img]="ChevronRight" [size]="16"></lucide-icon>
   </td>
+</ng-template>
+
+<ng-template #lowIcon let-order>
+  <span class="so-low" role="img" [attr.aria-label]="'Bajo mínimo. ' + minimumHint(order)" [title]="'Bajo mínimo. ' + minimumHint(order)">!</span>
 </ng-template>
 
 <ng-template #invoiceBadge let-order let-compact="compact">

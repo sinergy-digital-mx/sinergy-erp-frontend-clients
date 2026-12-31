@@ -63,9 +63,11 @@ export function salesOrderCollectionChannelShortLabel(
   return channel ? SALES_ORDER_COLLECTION_CHANNEL_SHORT_LABELS[channel] : '';
 }
 
+const NO_PAYMENT_LABEL = 'Sin cobro';
+
 /**
  * Línea secundaria del listado: método · origen · crédito.
- * El estado (Pagado/Pendiente) va solo en el chip.
+ * El estado (Pagado/Pendiente) va solo en el chip; sin cobro registrado no se repite aquí.
  */
 export function salesOrderListPaymentMetaLabel(
   order?: Pick<
@@ -78,7 +80,7 @@ export function salesOrderListPaymentMetaLabel(
 ): string {
   const parts: string[] = [];
   const method = salesOrderHeaderPaymentMethodLabel(order);
-  if (method) {
+  if (method && method !== NO_PAYMENT_LABEL) {
     parts.push(method);
   }
 
@@ -121,7 +123,7 @@ export function salesOrderHeaderPaymentMethodLabel(
     return fromApi;
   }
   if (!order?.payment_method) {
-    return 'Sin cobro';
+    return NO_PAYMENT_LABEL;
   }
   return salesOrderPaymentMethodLabel(order.payment_method);
 }

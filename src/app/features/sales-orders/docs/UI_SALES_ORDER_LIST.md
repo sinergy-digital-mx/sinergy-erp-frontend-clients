@@ -1,5 +1,10 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-30 — Folio completo y avisos más cortos
+- El folio nunca se corta: la columna toma el ancho del folio más largo de la página (`.lp-folio`). «Sobre pedido» y los documentos van abajo.
+- «Bajo mínimo» es un ícono «!» junto al total; al pasar el cursor dice cuánto falta.
+- Pago pendiente ya no repite «Sin cobro»: abajo solo va la forma de pago, el origen o «Crédito», si hay.
+
 ## 2026-12-29 — Columna Entrega
 - `list_delivery_date` agrega la fecha de entrega (`Aug 3 26`) en la tabla y en las tarjetas. «Sin fecha» si está pendiente. Apagada de inicio; se prende en la configuración de órdenes de venta.
 - Por qué: Verdulería organiza el trabajo por día de entrega.

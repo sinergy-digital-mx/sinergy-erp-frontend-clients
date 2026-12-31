@@ -101,7 +101,7 @@ export class TransferListComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly COLLAPSE_ORDER = ['created_by', 'created_at'];
   private static readonly RENDER_SLACK = 1.12;
   private static readonly ALL_COLUMNS = [
-    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 120 },
+    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 155 },
     { name: 'Productos', prop: 'product_name', sortable: false, canAutoResize: true, width: 230 },
     { name: 'Origen → destino', prop: 'route', sortable: false, canAutoResize: true, width: 300 },
     { name: 'Estado', prop: 'status', sortable: false, canAutoResize: false, width: 170 },

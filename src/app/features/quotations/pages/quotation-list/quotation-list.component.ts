@@ -107,7 +107,7 @@ export class QuotationListComponent implements OnInit, AfterViewInit, OnDestroy 
   private static readonly COLLAPSE_ORDER = ['quotation_type', 'expires_at', 'billing_branch', 'assigned_seller_user'];
 
   private static readonly ALL_COLUMNS: IColumn[] = [
-    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: true, width: 130 },
+    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: false, width: 155 },
     { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: true, width: 200 },
     { name: 'Vendedor', prop: 'assigned_seller_user', sortable: false, canAutoResize: true, width: 150 },
     { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: true, width: 160 },

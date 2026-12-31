@@ -76,7 +76,8 @@ describe('salesOrderListPaymentMetaLabel', () => {
         collection_channel: null,
         is_credit: true,
       })
-    ).toBe('Sin cobro · Crédito');
+    ).toBe('Crédito');
+    expect(salesOrderListPaymentMetaLabel({ payment_method: null, payment_method_label: 'Sin cobro' })).toBe('');
     expect(
       salesOrderListPaymentMetaLabel({
         payment_method: 'credit',

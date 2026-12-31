@@ -475,14 +475,30 @@
 }
 
 .so-low {
-  width: fit-content;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.7rem;
-  font-weight: 500;
-  white-space: nowrap;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+.so-special {
+  margin-left: 0;
+}
+
+// Una orden puede tener varios documentos: bajan de línea, no se cortan.
+.so-docs {
+  white-space: normal;
 }
 
 // ---------- Tarjetas de operación / ventas y marca de IA ------------------------

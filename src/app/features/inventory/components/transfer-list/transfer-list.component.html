@@ -154,7 +154,7 @@
 <ng-template #tableTemplate let-item="$implicit">
   <td>
     <div class="lp-cell">
-      <span class="lp-cell__main lp-num">{{ item.folio }}</span>
+      <span class="lp-cell__main lp-folio">{{ item.folio }}</span>
       @if (!showColumn('created_at')) {
         <span class="lp-cell__sub lp-num">{{ formatDate(item.created_at) }}</span>
       }

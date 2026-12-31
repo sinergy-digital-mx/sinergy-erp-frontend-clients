@@ -192,7 +192,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   private static readonly COLLAPSE_ORDER = ['sale_scope', 'created_at', 'billing_branch', 'invoice'];
 
   private static readonly ALL_COLUMNS: IColumn[] = [
-    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: true, width: 120 },
+    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: false, width: 120 },
     { name: 'Tipo', prop: 'sale_scope', sortable: false, canAutoResize: true, width: 100 },
     { name: 'Cliente', prop: 'customer', sortable: true, canAutoResize: true, width: 200 },
     { name: 'Sucursal', prop: 'billing_branch', sortable: false, canAutoResize: true, width: 160 },
@@ -623,7 +623,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
   /** Oculta columnas opcionales (COLLAPSE_ORDER) hasta que la tabla quepa: nunca scroll horizontal. */
   private fitColumns(): void {
     const available = this.bodyWidth;
-    const base = SalesOrderListComponent.ALL_COLUMNS.filter(
+    let base = SalesOrderListComponent.ALL_COLUMNS.filter(
       (column) =>
         (column.prop !== 'billing_branch' || this.showBranchColumn()) &&
         (column.prop !== 'sale_scope' || this.rules().list_scope) &&
@@ -631,6 +631,10 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
         (column.prop !== 'expected_delivery_date' || this.rules().list_delivery_date) &&
         (column.prop !== 'created_at' || !this.rules().list_created_time),
     );
+    // El folio siempre se lee completo: su columna mide lo que mide el folio más largo de la página.
+    const longest = Math.max(10, ...this.ordersData().map((order) => (order.folio ?? '').length));
+    const folioWidth = Math.round(longest * 8.8 + 56);
+    base = base.map((column) => (column.prop === 'folio' ? { ...column, width: folioWidth } : column));
     const hidden = new Set<string>();
     if (available) {
       const widthOf = () =>
@@ -646,7 +650,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
     const current = this.hiddenColumns();
     const sameHidden = hidden.size === current.size && [...hidden].every((prop) => current.has(prop));
     const shown = this.table_config().columns ?? [];
-    const sameColumns = columns.length === shown.length && columns.every((column, i) => column.prop === shown[i].prop);
+    const sameColumns = columns.length === shown.length && columns.every((column, i) => column.prop === shown[i].prop && column.width === shown[i].width);
     if (sameHidden && sameColumns) return;
     this.hiddenColumns.set(hidden);
     this.table_config.update((config) => ({ ...config, columns }));
@@ -689,6 +693,7 @@ export class SalesOrderListComponent implements OnInit, AfterViewInit, OnDestroy
           hasNext,
           loading: false,
         }));
+        this.fitColumns();
 
         if (response.stats) {
           this.statsState.set(normalizeSalesOrderListStats(response.stats, total));

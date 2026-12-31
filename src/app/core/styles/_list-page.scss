@@ -410,6 +410,14 @@ $lp-control-h: 28px;
   color: $lp-ink;
 }
 
+// El folio nunca se corta.
+.lp-folio {
+  flex: none;
+  max-width: none;
+  overflow: visible;
+  font-variant-numeric: tabular-nums;
+}
+
 .lp-cell__sub {
   max-width: 100%;
   overflow: hidden;

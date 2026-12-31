@@ -78,7 +78,7 @@ export class PurchaseOrderListComponent implements OnInit, AfterViewInit, OnDest
   private static readonly COLLAPSE_ORDER = ['warehouse', 'razon_social', 'payment_status', 'created_at'];
 
   private static readonly ALL_COLUMNS = [
-    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: true, width: 115 },
+    { name: 'Folio', prop: 'folio', sortable: true, canAutoResize: false, width: 155 },
     { name: 'Proveedor', prop: 'vendor', sortable: true, canAutoResize: true, width: 190 },
     { name: 'Razón social', prop: 'razon_social', sortable: false, canAutoResize: true, width: 160 },
     { name: 'Sucursal', prop: 'sucursal', sortable: false, canAutoResize: true, width: 120 },

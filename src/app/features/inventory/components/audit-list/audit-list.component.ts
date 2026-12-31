@@ -99,7 +99,7 @@ export class AuditListComponent implements OnInit, AfterViewInit, OnDestroy {
   private static readonly COLLAPSE_ORDER = ['authorized', 'scope', 'created'];
 
   private static readonly ALL_COLUMNS = [
-    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: true, width: 110 },
+    { name: 'Folio', prop: 'folio', sortable: false, canAutoResize: false, width: 155 },
     { name: 'Almacén', prop: 'warehouse', sortable: false, canAutoResize: true, width: 220 },
     { name: 'Alcance', prop: 'scope', sortable: false, canAutoResize: true, width: 170 },
     { name: 'Estado', prop: 'status', sortable: false, canAutoResize: true, width: 115 },
