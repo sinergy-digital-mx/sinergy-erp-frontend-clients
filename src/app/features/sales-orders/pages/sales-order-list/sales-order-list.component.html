@@ -241,7 +241,7 @@
 <ng-template #tableTemplate let-item="$implicit">
   <td [style.background-color]="cellColor(item, 'folio')">
     <div class="lp-cell">
-      <span class="lp-cell__main lp-folio">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio"></app-order-ticket-button></span>
+      <span class="lp-cell__main lp-folio">{{ item.folio || item.id.substring(0, 8) }} <app-order-ticket-button [orderId]="item.id" [folio]="item.folio" [invoice]="orderInvoice(item)"></app-order-ticket-button></span>
       @if (item.is_special_order) { <span class="special-order-tag so-special" title="Productos Sobre pedido: Compras los consigue">Sobre pedido</span> }
       @if (item.document_folios?.length) { <span class="lp-cell__sub lp-num so-docs">{{ item.document_folios.join(' · ') }}</span> }
       @if (rules().list_created_time) {
