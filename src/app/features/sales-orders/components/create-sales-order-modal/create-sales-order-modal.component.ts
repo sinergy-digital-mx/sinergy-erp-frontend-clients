@@ -1003,6 +1003,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.lineItems = lines as LineItem[];
     if (this.isEditingOrder || this.lockLocation) {
       // La ubicación no cambia y ya se cargó con el documento.
+      if (this.customerChanged) this.loadCustomerPriceLists(saved['customer_id'], false);
       this.hydrating = false;
       return true;
     }
@@ -1087,7 +1088,13 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   // ---------- Modificar una orden ----------
 
   private editingOrder: any = null;
+  /** Cliente con el que venía guardada la orden. */
+  private get sourceCustomerId(): string {
+    return String(this.editingOrder?.customer_id ?? this.editingOrder?.customer?.id ?? '');
+  }
+
   private readonly originalLines = new Map<string, EditableLineValues>();
+  private originalCustomer = { id: '', label: '', listId: '' };
   private originalHeader = { date: '', time: '', notes: '', document: '', payment: '' };
 
   private hydrateOrder(): Promise<void> {
@@ -1102,6 +1109,7 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
               if (item.line_id) this.originalLines.set(item.line_id, this.editableValues(item));
             }
             const fv = this.form.getRawValue();
+            this.originalCustomer = { ...this.originalCustomer, id: String(fv.customer_id || ''), label: this.displayCustomer(fv.customer_search) };
             this.originalHeader = {
               date: fv.expected_delivery_date || '',
               time: fv.expected_delivery_time || '',
@@ -1141,6 +1149,10 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     const fv = this.form.getRawValue();
     const changes: SalesOrderChanges = {};
     const summary: string[] = [];
+    if (this.customerChanged) {
+      changes.customer_id = Number(fv.customer_id);
+      summary.push(`Cliente: ${this.originalCustomer.label} → ${this.displayCustomer(fv.customer_search)}`);
+    }
     const added = this.lineItems.filter((item) => !item.line_id);
     const updated: SalesOrderChangedLine[] = [];
     for (const item of this.lineItems) {
@@ -1208,6 +1220,33 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
 
   private readonly removedNames = new Map<string, string>();
 
+  /** La orden se está pasando a otro cliente. */
+  get customerChanged(): boolean {
+    const id = String(this.form.getRawValue().customer_id || '');
+    return this.isEditingOrder && !!this.originalCustomer.id && !!id && id !== this.originalCustomer.id;
+  }
+
+  /** El cliente nuevo usa otra lista: los precios capturados se quedan hasta que se pida cambiarlos. */
+  get customerPricesDiffer(): boolean {
+    return this.customerChanged && !!this.customerDefaultPriceListId && this.customerDefaultPriceListId !== this.originalCustomer.listId;
+  }
+
+  useCustomerPrices(): void {
+    this.lineItems.forEach((_, index) => this.applyDefaultPriceListToLine(index));
+    this.toast.info('Se pusieron los precios del cliente. Revísalos en Productos antes de guardar.');
+    this.setTab('products');
+  }
+
+  /** Por qué no se puede cambiar el cliente; el servidor lo vuelve a revisar al guardar. */
+  get customerLock(): string {
+    const order = this.editingOrder;
+    if (!this.isEditingOrder || !order) return '';
+    if (order.sales_order_type === 'POS') return 'Venta de punto de venta: el cliente no se puede cambiar.';
+    if (!['Creada', 'Reservada', 'En Selección'].includes(order.general_status)) return 'La orden ya avanzó: el cliente no se puede cambiar.';
+    if (order.payment_status !== 'Pendiente') return 'La orden ya tiene pagos: el cliente no se puede cambiar.';
+    return '';
+  }
+
   private qtyText(value: number, uom?: string | null): string {
     return Number(value) > 0 ? `${this.formatQty(Number(value))} ${uom || ''}`.trim() : 'por pesar';
   }
@@ -1229,6 +1268,12 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
   }
 
   private saveOrderChanges(): void {
+    if (!this.form.getRawValue().customer_id) {
+      this.toast.error('Elige el cliente de la lista');
+      this.setTab('data');
+      this.focusCustomerSearch();
+      return;
+    }
     const result = this.orderChanges();
     if (!result) {
       this.toast.info('No hay cambios que guardar');
@@ -1408,8 +1453,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
     this.form.patchValue(patch, { emitEvent: false });
     if (mode === 'clone' && !this.asQuotation) this.syncLogisticsValidators();
     if (this.isEditingOrder) {
-      // Aquí se cambian productos, entrega y notas; lo demás define la orden y no se mueve.
-      for (const name of ['customer_search', 'fiscal_configuration_id', 'currency', 'requires_selection_assembly', 'for_shipping', 'route_id']) {
+      // Aquí se cambian cliente, productos, entrega y notas; lo demás define la orden y no se mueve.
+      for (const name of [...(this.customerLock ? ['customer_search'] : []), 'fiscal_configuration_id', 'currency', 'requires_selection_assembly', 'for_shipping', 'route_id']) {
         this.form.get(name)?.disable({ emitEvent: false });
       }
     }
@@ -1566,7 +1611,8 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
       customer_search: customer.display_name,
       ...(customer.default_route_id ? { route_id: customer.default_route_id } : {}),
     }, { emitEvent: false });
-    this.loadCustomerPriceLists(customer.id, true);
+    // Al modificar, los precios ya acordados no cambian solos (ver customerPricesDiffer).
+    this.loadCustomerPriceLists(customer.id, !this.isEditingOrder);
   }
 
   openCreateCustomerModal(): void {
@@ -2397,6 +2443,9 @@ export class CreateSalesOrderModalComponent implements OnInit, AfterViewInit, On
         if (requestId !== this.customerPriceListRequest) return;
         this.customerPriceListRows = rows;
         this.applyCustomerListsForFiscal();
+        if (this.isEditingOrder && String(customerId) === this.sourceCustomerId) {
+          this.originalCustomer.listId = this.customerDefaultPriceListId;
+        }
         if (applyToLines) {
           this.lineItems.forEach((_, index) => this.reconcileLinePriceList(index));
         }

@@ -1,5 +1,11 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-30 — Cambiar el cliente al modificar la orden
+
+- «Modificar orden» deja elegir otro cliente mientras la orden no tenga pagos, factura, remisión ni envío. Al guardar, el saldo pasa al cliente nuevo con el total actual. Por qué: para corregir un pedido renombraban la ficha del cliente y quedaban dos iguales.
+- Los precios no cambian solos. Si el cliente nuevo tiene otra lista, se avisa y «Usar sus precios» los pone.
+- API: `POST /tenant/sales-orders/:id/changes` acepta `customer_id`. Reglas en `utils/customer-change.util.ts` (backend).
+
 ## 2026-12-30 — Confirmación al cliente sin palabras de sistema
 
 - WhatsApp y correo: «ya recibimos tu pedido» y la entrega. Sin totales, porque cambian al pesar. Se quitó el folio del texto y del asunto, «Adjuntamos orden de venta», «MXN» y la fecha en inglés. La fecha se escribe «jueves 31 de diciembre, aproximadamente a las 10:00 AM» solo en estos mensajes.

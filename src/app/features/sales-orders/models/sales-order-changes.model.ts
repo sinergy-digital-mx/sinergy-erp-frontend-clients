@@ -11,6 +11,7 @@ export interface SalesOrderChangedLine {
 }
 
 export interface SalesOrderChanges {
+  customer_id?: number;
   expected_delivery_date?: string;
   expected_delivery_time?: string | null;
   notes?: string | null;

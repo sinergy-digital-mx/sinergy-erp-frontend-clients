@@ -139,6 +139,14 @@
                   {{ customer.display_name }}
                 </mat-option>
               </mat-autocomplete>
+              @if (customerLock) {
+                <p class="oc-hint">{{ customerLock }}</p>
+              } @else if (customerPricesDiffer) {
+                <p class="oc-hint" role="status">
+                  Este cliente tiene otra lista de precios. Los precios de la orden no han cambiado.
+                  <button type="button" class="oc-label-btn" (click)="useCustomerPrices()">Usar sus precios</button>
+                </p>
+              }
             </div>
 
             @if (showField('currency')) {
