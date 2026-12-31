@@ -22,7 +22,7 @@
       <header class="cd-head">
         <!-- Izquierda: regresar · iniciales · nombre con estado y grupo · datos de contacto -->
         <div class="cd-head__lead">
-          <a routerLink="/customers" class="cd-head__back" aria-label="Volver a clientes" title="Clientes">
+          <a routerLink="/customers" [queryParams]="listQuery" class="cd-head__back" aria-label="Volver a clientes" title="Clientes">
             <lucide-icon [img]="ArrowLeftIcon" [size]="16"></lucide-icon>
           </a>
           <div class="cd-head__mark" aria-hidden="true">{{ customerInitials(customer()!) }}</div>

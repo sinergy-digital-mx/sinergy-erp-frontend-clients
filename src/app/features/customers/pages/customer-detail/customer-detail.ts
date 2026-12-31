@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, OnDestroy, effect, signal, untracked, viewChild, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, effect, signal, untracked, viewChild, NO_ERRORS_SCHEMA, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiDatePipe } from '../../../../core/pipes/api-date.pipe';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -56,6 +56,7 @@ import { SlimSwitchComponent } from '../../../../core/components/slim-switch/sli
 import { CustomerFiscalCreditsComponent } from '../../components/customer-fiscal-credits/customer-fiscal-credits.component';
 import { CustomerProductsComponent } from '../../components/customer-products/customer-products.component';
 import { CustomerPriceListsComponent } from '../../components/customer-price-lists/customer-price-lists.component';
+import { CustomerListReturnService } from '../../services/customer-list-return.service';
 import { CustomerAssignmentHistoryComponent } from '../../components/customer-assignment-history/customer-assignment-history.component';
 import { unwrapCustomerPayload } from '../../utils/customer-credit.util';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
@@ -453,11 +454,14 @@ export class CustomerDetail implements OnInit, OnDestroy {
     });
   }
 
+  /** Búsqueda, filtros y página con que se dejó la lista. */
+  readonly listQuery = inject(CustomerListReturnService).read();
+
   /**
    * Go back to customers list
    */
   goBack() {
-    this.router.navigate(['/customers']);
+    this.router.navigate(['/customers'], { queryParams: this.listQuery });
   }
 
   /**

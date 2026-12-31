@@ -348,8 +348,11 @@
                         (ngModelChange)="setQuantity(i, $event)"
                         [class.is-missing]="!(line.quantity > 0) && !isToWeigh(line)"
                         aria-label="Cantidad" />
-                      <span class="sai-unit" [title]="line.unit || ''">{{ isToWeigh(line) ? 'por pesar' : unitShort(line.unit) }}</span>
+                      <span class="sai-unit" [title]="lineUnit(line) || ''">{{ isToWeigh(line) ? 'por pesar' : unitShort(lineUnit(line)) }}</span>
                     </div>
+                    @if (requestedUnit(line); as asked) {
+                      <span class="sai-asked" title="Se vende en la unidad de la lista del cliente. Revisa la cantidad.">Pidió en {{ asked.toLowerCase() }}</span>
+                    }
                   </td>
                   <td class="sai-note-cell">
                     <input

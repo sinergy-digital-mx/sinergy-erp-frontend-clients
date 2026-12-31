@@ -1128,6 +1128,15 @@ textarea.sai-box__input {
   text-align: left;
 }
 
+.sai-asked {
+  display: block;
+  margin-top: 2px;
+  color: #b45309;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 // Nota por renglón (se pasa al alta).
 .sai-note-cell {
   width: 180px;

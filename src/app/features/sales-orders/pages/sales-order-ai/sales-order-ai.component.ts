@@ -23,7 +23,7 @@ import {
   RotateCcw,
 } from 'lucide-angular';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
-import { AiOrderCustomer, AiOrderLine, AiOrderProduct, AiService } from '../../../../core/services/ai.service';
+import { AiOrderCustomer, AiOrderLine, AiOrderProduct, AiOrderUnit, AiService } from '../../../../core/services/ai.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -31,6 +31,7 @@ import { downscaleImage } from '../../../../core/utils/image-downscale.util';
 import { Branch } from '../../../settings/models/branch.model';
 import { BranchService } from '../../../settings/services/branch.service';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
+import { isOtherUnit, resolveOrderUnit } from '../../utils/order-line-unit.util';
 import { SalesTabsComponent } from '../../components/sales-tabs/sales-tabs.component';
 import { CreateSalesOrderModalComponent } from '../../components/create-sales-order-modal/create-sales-order-modal.component';
 import {
@@ -188,6 +189,15 @@ export class SalesOrderAiComponent implements OnDestroy {
   readonly showNotes = computed(() => !!this.fields().notes?.visible || !!this.order().notes.trim());
   readonly notesRequired = computed(() => !!this.fields().notes?.visible && !!this.fields().notes?.required);
 
+  /** Unidades de los productos del pedido según la lista del cliente. */
+  private readonly units = signal<ReadonlyMap<string, AiOrderUnit[]>>(new Map());
+  readonly unitsLoading = signal(false);
+  private readonly unitsKey = computed(() => {
+    const customer = this.customer()?.id;
+    const ids = [...new Set(this.lines().flatMap((line) => (line.product ? [line.product.id] : [])))].sort();
+    return customer && ids.length ? JSON.stringify([customer, ids]) : '';
+  });
+
   readonly counts = computed(() => {
     const rows = this.lines();
     return {
@@ -217,6 +227,7 @@ export class SalesOrderAiComponent implements OnDestroy {
     if (!this.lines().length) out.push('agrega productos');
     if (counts.ambiguous) out.push(`elige ${counts.ambiguous === 1 ? '1 producto' : counts.ambiguous + ' productos'}`);
     if (counts.missing) out.push(`busca ${counts.missing === 1 ? '1 producto' : counts.missing + ' productos'} no encontrados`);
+    if (this.unitsLoading()) out.push('espera las unidades de la lista del cliente');
     if (counts.noQty) out.push('pon las cantidades que faltan');
     return out;
   });
@@ -241,6 +252,31 @@ export class SalesOrderAiComponent implements OnDestroy {
       if (!this.keepDrafts()) return;
       const timer = setTimeout(() => this.session.persist(), 400);
       onCleanup(() => clearTimeout(timer));
+    });
+    // La unidad sale de la lista del cliente: se consulta al cambiar el cliente o los productos.
+    effect((onCleanup) => {
+      const key = this.unitsKey();
+      if (!key) {
+        this.units.set(new Map());
+        this.unitsLoading.set(false);
+        return;
+      }
+      const [customerId, ids] = JSON.parse(key) as [string, string[]];
+      this.unitsLoading.set(true);
+      const request = this.ai.orderUnits(customerId, ids).subscribe({
+        next: (rows) => {
+          const units = new Map<string, AiOrderUnit[]>();
+          for (const row of rows) units.set(row.product_id!, [...(units.get(row.product_id!) ?? []), row]);
+          this.units.set(units);
+          this.unitsLoading.set(false);
+        },
+        error: () => {
+          this.units.set(new Map());
+          this.unitsLoading.set(false);
+          this.toast.warning('No se pudo revisar la lista del cliente. Revisa las unidades antes de guardar.');
+        },
+      });
+      onCleanup(() => request.unsubscribe());
     });
     // Pedido que viene del Asistente IA (?prompt=…): queda escrito, el usuario lo envía.
     const prompt = this.route.snapshot.queryParamMap.get('prompt');
@@ -695,6 +731,16 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.lines.update((rows) => rows.map((line, i) => (i === index ? { ...line, note: note || null } : line)));
   }
 
+  /** Unidad de venta según la lista del cliente; `line.unit` guarda la que venía en el documento. */
+  lineUnit(line: AiOrderLine): string | null {
+    return resolveOrderUnit(line.unit, line.product ? this.units().get(line.product.id) : undefined);
+  }
+
+  /** «Pidió pieza» cuando el documento usa otra unidad: la cantidad no se convierte. */
+  requestedUnit(line: AiOrderLine): string | null {
+    return isOtherUnit(line.unit, this.lineUnit(line)) ? line.unit : null;
+  }
+
   /** Unidad abreviada a la derecha de la cantidad ("kilos" → "kg", "cajas" → "cja"). */
   unitShort(unit: string | null | undefined): string {
     const raw = String(unit ?? '').trim().toLowerCase();
@@ -822,7 +868,7 @@ export class SalesOrderAiComponent implements OnDestroy {
             sku: line.product!.sku,
             name: line.product!.name,
             quantity: Number(line.quantity),
-            unit: line.unit,
+            unit: this.lineUnit(line),
             note: (line.note || '').trim() || null,
           })),
         },
