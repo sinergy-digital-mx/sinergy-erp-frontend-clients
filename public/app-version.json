@@ -1,12 +1,12 @@
 {
-  "version": "0.0.563",
-  "buildId": "0.0.563-1798680679338",
-  "builtAt": "2026-12-31T01:31:19.338Z",
+  "version": "0.0.564",
+  "buildId": "0.0.564-1798706852749",
+  "builtAt": "2026-12-31T08:47:32.749Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Cuentas: botón para cerrar o abrir todas, filtro para ver una sola cuenta principal y búsqueda por código SAT.",
+      "message": "El paginador va pegado a la tabla en Contabilidad y en Cobranza y pagos.",
       "module": "general-ledger",
       "moduleLabel": "Contabilidad"
     }
