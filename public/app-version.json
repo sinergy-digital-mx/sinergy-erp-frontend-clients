@@ -1,14 +1,17 @@
 {
-  "version": "0.0.556",
-  "buildId": "0.0.556-1798675574078",
-  "builtAt": "2026-12-31T00:06:14.078Z",
+  "version": "0.0.557",
+  "buildId": "0.0.557-1798675753194",
+  "builtAt": "2026-12-31T00:09:13.194Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La lista de proveedores muestra el RFC y el banco con su CLABE o número de cuenta.",
-      "module": "vendors",
-      "moduleLabel": "Proveedores"
+      "message": "El folio siempre se ve completo en las listas. «Bajo mínimo» es un ícono junto al total y el pago pendiente ya no repite «Sin cobro»",
+      "module": "sales-orders",
+      "moduleLabel": "Órdenes de venta",
+      "requires": [
+        "sales-orders"
+      ]
     }
   ]
 }
