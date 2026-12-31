@@ -14,7 +14,7 @@
   <div class="trf-modal__body">
     <p class="recv__lead">
       Cuenta lo que llegó a {{ data.transfer.destination_warehouse?.name || 'destino' }}.
-      Si una cantidad no cuadra, la transferencia queda recibida con diferencia.
+      Si llega menos, lo que falte regresa solo al inventario del origen.
     </p>
 
     <section class="trf-section">
@@ -65,9 +65,21 @@
       </label>
     </section>
 
-    <p class="recv__summary" [class.is-ok]="allMatch()" [class.is-diff]="!allMatch()">
-      {{ allMatch() ? 'Todas las cantidades cuadran con el envío.' : 'Hay diferencias contra lo enviado.' }}
-    </p>
+    @if (exceeds()) {
+      <p class="recv__summary is-diff">No se puede recibir más de lo enviado.</p>
+    } @else if (allMatch()) {
+      <p class="recv__summary is-ok">Todas las cantidades cuadran con el envío.</p>
+    } @else {
+      <div class="recv__return" role="status">
+        <strong>Al confirmar, esto regresa a {{ originName() }}:</strong>
+        <ul>
+          @for (item of returning(); track item.id) {
+            <li><b class="lp-num">{{ item.quantity }} {{ item.uom }}</b> de {{ item.product }}, al lote {{ item.batch }}</li>
+          }
+        </ul>
+        <span>La transferencia queda «Recibida con diferencia».</span>
+      </div>
+    }
   </div>
 
   <footer class="trf-modal__foot">
@@ -76,7 +88,7 @@
       <button
         type="button"
         class="trf-btn trf-btn--primary"
-        [disabled]="saving()"
+        [disabled]="saving() || exceeds()"
         [attr.aria-busy]="saving()"
         (click)="save()">
         @if (saving()) {

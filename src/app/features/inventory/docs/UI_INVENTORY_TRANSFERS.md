@@ -1,5 +1,11 @@
 # Transferencias de inventario (UI)
 
+## 2026-12-31 — Lo que falta regresa al origen
+
+- Por qué: al recibir menos de lo enviado, la diferencia desaparecía del inventario.
+- **Recibir:** al contar menos, avisa cuánto regresa, a qué almacén y a qué lote antes de confirmar. Con más de lo enviado no deja confirmar.
+- **Detalle:** nota con lo que regresó (`quantity_returned` por línea). Las recepciones anteriores no la muestran porque no se devolvió nada.
+
 
 ## 2026-12-29 — Nuevo envío con unidad externa
 - Se quitó la casilla «Transportista externo». Ahora se elige una unidad marcada como externa en Unidades: el chofer pasa a «Chofer (opcional)» y se explica que la carta porte la emite el transportista y se sube en el viaje.

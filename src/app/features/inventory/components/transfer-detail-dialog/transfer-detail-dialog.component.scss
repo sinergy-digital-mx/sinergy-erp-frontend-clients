@@ -253,6 +253,23 @@
   }
 }
 
+// Faltante que regresó al origen.
+.return-note {
+  padding: 10px 12px;
+  border: 1px solid #fcd9a8;
+  border-radius: 10px;
+  background: #fff8ec;
+  color: #7c2d12;
+  font-size: 0.82rem;
+  line-height: 1.5;
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+
 // ---------- Envío ----------
 .position-note {
   margin-bottom: 0;

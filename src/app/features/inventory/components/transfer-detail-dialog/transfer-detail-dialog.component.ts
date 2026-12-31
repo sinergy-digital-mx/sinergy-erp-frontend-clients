@@ -154,6 +154,11 @@ export class TransferDetailDialogComponent implements OnInit {
     (this.transfer()?.lines ?? []).some((line) => line.quantity_received != null && line.quantity_received !== '')
   );
 
+  /** Faltantes que ya regresaron al origen (las recepciones viejas no los traen). */
+  returnedLines = computed(() =>
+    (this.transfer()?.lines ?? []).filter((line) => Number(line.quantity_returned ?? 0) > 0),
+  );
+
   /**
    * Pasos de la transferencia: Creada → Envío (si cambia de sucursal) → Recibida.
    * Si se canceló, el último paso es "Cancelada".

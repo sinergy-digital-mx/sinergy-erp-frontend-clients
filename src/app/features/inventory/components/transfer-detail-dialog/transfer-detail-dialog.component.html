@@ -77,6 +77,17 @@
         </ol>
       </section>
 
+      @if (returnedLines().length) {
+        <section class="trf-section return-note" role="note">
+          <strong>Llegó menos de lo enviado. Lo que faltó regresó a {{ t.source_warehouse.name }}:</strong>
+          <ul>
+            @for (line of returnedLines(); track line.id) {
+              <li><b class="lp-num">{{ line.quantity_returned | removeTrailingZeros }} {{ line.uom_name || t.uom_name }}</b> de {{ line.product_name || t.product_name }}, al lote {{ line.source_batch_number }}</li>
+            }
+          </ul>
+        </section>
+      }
+
       <!-- Datos generales -->
       <section class="trf-section">
         <dl class="facts">

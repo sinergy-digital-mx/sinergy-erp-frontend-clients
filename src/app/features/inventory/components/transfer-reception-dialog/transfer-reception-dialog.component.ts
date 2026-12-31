@@ -36,6 +36,24 @@ export class TransferReceptionDialogComponent {
     return rows.length > 0 && rows.every((row) => this.matches(row));
   });
 
+  /** Lo que no llegó y regresará al lote de origen al confirmar. */
+  readonly returning = computed(() =>
+    this.rows()
+      .map((row) => ({
+        id: row.line.id,
+        batch: row.line.source_batch_number,
+        product: row.line.product_name || this.data.transfer.product_name,
+        uom: row.line.uom_name || this.data.transfer.uom_name,
+        quantity: Number((this.shipped(row) - Number(row.quantityReceived || 0)).toFixed(3)),
+      }))
+      .filter((item) => item.quantity > 0),
+  );
+  readonly originName = computed(() => {
+    const origin = this.data.transfer.source_warehouse;
+    return [origin?.billing_branch_city, origin?.name].filter(Boolean).join(' · ') || 'el origen';
+  });
+  readonly exceeds = computed(() => this.rows().some((row) => Number(row.quantityReceived || 0) - this.shipped(row) > 0.0005));
+
   constructor(
     private transferService: InventoryTransferService,
     private toast: ToastService,
@@ -98,7 +116,7 @@ export class TransferReceptionDialogComponent {
           this.toast.success(
             matched
               ? `${transfer.folio} recibida. Las cantidades cuadran.`
-              : `${transfer.folio} recibida con diferencia.`,
+              : `${transfer.folio} recibida con diferencia. Lo que faltó regresó al origen.`,
           );
           this.dialogRef.close(true);
         },

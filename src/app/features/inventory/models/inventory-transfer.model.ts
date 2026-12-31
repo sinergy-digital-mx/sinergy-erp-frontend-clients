@@ -124,6 +124,8 @@ export interface TransferLine {
   destination_batch_number: string;
   quantity: string;
   quantity_received?: string | null;
+  /** Lo que faltó al recibir y regresó al lote de origen. */
+  quantity_returned?: string | null;
   measure_label?: string | null;
 }
 

@@ -120,6 +120,23 @@
   font-size: 13px;
 }
 
+.recv__return {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #fcd9a8;
+  border-radius: 10px;
+  background: #fff8ec;
+  color: #7c2d12;
+  font-size: 13px;
+  line-height: 1.5;
+
+  ul {
+    margin: 4px 0;
+    padding-left: 18px;
+    list-style: disc;
+  }
+}
+
 .recv__ghost {
   border-color: transparent;
   background: transparent;
