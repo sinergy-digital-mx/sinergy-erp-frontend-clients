@@ -1,20 +1,14 @@
 {
-  "version": "0.0.562",
-  "buildId": "0.0.562-1798680341715",
-  "builtAt": "2026-12-31T01:25:41.715Z",
+  "version": "0.0.563",
+  "buildId": "0.0.563-1798680679338",
+  "builtAt": "2026-12-31T01:31:19.338Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Bancos: se eligen hasta 200 movimientos a la vez y avisa al llegar al tope.",
+      "message": "Cuentas: botón para cerrar o abrir todas, filtro para ver una sola cuenta principal y búsqueda por código SAT.",
       "module": "general-ledger",
       "moduleLabel": "Contabilidad"
-    },
-    {
-      "scope": "frontend",
-      "message": "Al abrir la factura de una orden, el título muestra su folio completo.",
-      "module": "customers",
-      "moduleLabel": "Clientes"
     }
   ]
 }
