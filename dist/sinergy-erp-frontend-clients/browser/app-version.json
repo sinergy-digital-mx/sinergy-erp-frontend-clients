@@ -1,20 +1,32 @@
 {
-  "version": "0.0.560",
-  "buildId": "0.0.560-1798678630522",
-  "builtAt": "2026-12-31T00:57:10.522Z",
+  "version": "0.0.561",
+  "buildId": "0.0.561-1798679764617",
+  "builtAt": "2026-12-31T01:16:04.617Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "El ojito junto al folio abre la factura si la orden ya la tiene; si no, la remisión.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "message": "Cobranza y pagos se divide en Cobranza, Caja y Proveedores, cada una con sus pestañas. Abre en la última que usaste.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     },
     {
-      "scope": "backend",
-      "message": "La remisión con pagaré muestra el folio completo de la orden en el recuadro de arriba.",
-      "module": "sales-orders",
-      "moduleLabel": "Órdenes de venta"
+      "scope": "frontend",
+      "message": "Notas de crédito en Cobranza: eliges la factura, marcas productos y se calcula sola. Lo que Almacén confirma llega listo para timbrar; los reclamos grandes los autoriza otra persona.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
+    },
+    {
+      "scope": "frontend",
+      "message": "En el cliente, cada orden muestra su factura y hay una pestaña con sus notas de crédito y saldo a favor.",
+      "module": "customers",
+      "moduleLabel": "Clientes"
+    },
+    {
+      "scope": "frontend",
+      "message": "Contabilidad y Cobranza: todas las listas tienen páginas, con el total y cuántas ver por página.",
+      "module": "accounting",
+      "moduleLabel": "Cobranza y pagos"
     }
   ]
 }
