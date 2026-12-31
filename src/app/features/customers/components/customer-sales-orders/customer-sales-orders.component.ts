@@ -180,7 +180,7 @@ export class CustomerSalesOrdersComponent implements OnInit {
           });
           return;
         }
-        openInvoicePdfViewer(this.dialog, file.signedUrl, invoice.folio || order.folio || 'Factura');
+        openInvoicePdfViewer(this.dialog, file.signedUrl, `Factura ${this.invoiceFolio(invoice)}`);
       },
       error: () => {
         this.downloadingKey.set(null);

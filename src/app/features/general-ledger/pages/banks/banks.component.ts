@@ -21,6 +21,9 @@ type Filter = BankMovementState | 'not_in_bank';
 type Side = 'all' | 'in' | 'out';
 
 /** Estado de cuenta de cada banco, mes por mes, contra las pólizas. */
+/** Tope del API por envío. */
+const MAX_SELECTED = 200;
+
 @Component({
   selector: 'app-ledger-banks',
   imports: [ListPagerComponent, LucideAngularModule, NgTemplateOutlet, StatStripComponent, TermInfoComponent],
@@ -138,14 +141,28 @@ export class BanksComponent {
 
   toggle(id: string): void {
     const next = new Set(this.selected());
-    if (!next.delete(id)) next.add(id);
+    if (!next.delete(id)) {
+      if (next.size >= MAX_SELECTED) return this.limitReached();
+      next.add(id);
+    }
     this.selected.set(next);
+  }
+
+  private limitReached(): void {
+    this.toast.warning(`Se eligen hasta ${MAX_SELECTED} movimientos a la vez`);
   }
 
   toggleAll(): void {
     const next = new Set(this.selected());
-    const all = this.allSelected();
-    for (const row of this.selectable()) all ? next.delete(row.id) : next.add(row.id);
+    const visible = this.selectable().map((row) => row.id);
+    if (visible.every((id) => next.has(id)) || next.size >= MAX_SELECTED) {
+      visible.forEach((id) => next.delete(id));
+    } else {
+      const free = visible.filter((id) => !next.has(id));
+      const room = MAX_SELECTED - next.size;
+      free.slice(0, room).forEach((id) => next.add(id));
+      if (free.length > room) this.limitReached();
+    }
     this.selected.set(next);
   }
 

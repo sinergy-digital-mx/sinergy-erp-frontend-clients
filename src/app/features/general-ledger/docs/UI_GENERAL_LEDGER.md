@@ -5,7 +5,7 @@ Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez,
 ## 2026-12-30 — Paginador en todas las listas
 - Por qué: solo Pólizas tenía páginas, con botones sueltos y sin total.
 - Pólizas, Facturas recibidas, Bancos, Por pagar, Cuentas, Balanza y Devolución de IVA usan `app-list-pager`. Los totales suman todo, no solo la página.
-- En Facturas recibidas y Bancos, «Elegir todas» toma las de la página que se ve.
+- En Facturas recibidas y Bancos, «Elegir todas» toma las de la página que se ve. Bancos llega hasta 200 y Recibidas hasta 60 por envío; al llegar, avisa.
 
 ## 2026-12-30 — Bancos, por pagar, devolución de IVA y pestañas agrupadas
 
