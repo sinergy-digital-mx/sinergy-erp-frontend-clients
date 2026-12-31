@@ -1,14 +1,20 @@
 {
-  "version": "0.0.567",
-  "buildId": "0.0.567-1798711228017",
-  "builtAt": "2026-12-31T10:00:28.017Z",
+  "version": "0.0.568",
+  "buildId": "0.0.568-1798751486933",
+  "builtAt": "2026-12-31T21:11:26.933Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "La IA diseña el correo con lo que le pides y pantalla nueva para armarlo, verlo y elegir a quién va",
-      "module": "bulk-emails",
-      "moduleLabel": "Correos masivos"
+      "message": "Transferencias: si el destino recibe menos, lo que faltó regresa solo al lote de origen, con aviso antes de confirmar y nota en la transferencia",
+      "module": "inventory",
+      "moduleLabel": "Inventario"
+    },
+    {
+      "scope": "backend",
+      "message": "El IVA y el total recibidos ya cuadran con la factura del proveedor, sin diferencias de centavos",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
     }
   ]
 }
