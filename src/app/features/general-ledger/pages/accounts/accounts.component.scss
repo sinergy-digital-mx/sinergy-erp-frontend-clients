@@ -3,6 +3,10 @@
 @include ledger.tab;
 @include ledger.table;
 
+.lg-select.root {
+  max-width: 260px;
+}
+
 .account {
   display: flex;
   align-items: center;

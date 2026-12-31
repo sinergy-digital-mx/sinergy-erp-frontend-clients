@@ -2,6 +2,12 @@
 
 Menú Finanzas → Contabilidad (`/general-ledger`). Una razón social a la vez, elegida en el encabezado. Estándar de vistas: `src/app/core/docs/UI_LIST_PAGE_STANDARD.md`. API: `src/api/general-ledger/docs/API_GENERAL_LEDGER.md` del backend.
 
+## 2026-12-30 — Filtros en Cuentas
+- Por qué: con más de mil cuentas había que cerrar los grupos uno por uno.
+- «Cerrar todas» deja solo las cuentas principales; el mismo botón cambia a «Abrir todas». Después se puede abrir o cerrar cada una. No sale al buscar, porque ahí todo va abierto.
+- Selector de cuenta principal: muestra solo esa y sus subcuentas. Respeta el tipo elegido.
+- El buscador también encuentra por código SAT.
+
 ## 2026-12-30 — Paginador en todas las listas
 - Por qué: solo Pólizas tenía páginas, con botones sueltos y sin total.
 - Pólizas, Facturas recibidas, Bancos, Por pagar, Cuentas, Balanza y Devolución de IVA usan `app-list-pager`. Los totales suman todo, no solo la página.

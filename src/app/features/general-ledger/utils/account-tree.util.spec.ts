@@ -39,6 +39,17 @@ describe('accountRows', () => {
     expect(ids({ search: 'alvaro pena' })).toEqual(['105', '105-001', '105-001-0001']);
   });
 
+  it('cierra y abre todas, y respeta lo que se abre a mano después', () => {
+    expect(ids({ fold: 'closed' })).toEqual(['105', '401']);
+    expect(ids({ fold: 'closed', toggled: new Set(['105']) })).toEqual(['105', '105-001', '401']);
+    expect(ids({ fold: 'open' })).toHaveLength(4);
+  });
+
+  it('deja una sola cuenta principal', () => {
+    expect(ids({ root: '105' })).toEqual(['105', '105-001']);
+    expect(ids({ root: '105', search: 'ventas' })).toEqual([]);
+  });
+
   it('filtra por tipo', () => {
     expect(ids({ type: 'income' })).toEqual(['401']);
   });

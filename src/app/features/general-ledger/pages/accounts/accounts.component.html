@@ -1,15 +1,29 @@
 <div class="list-body">
   <div class="list-filters">
     <div class="list-filters__fields">
-      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Código o nombre" (searchChange)="search.set($event ?? '')" />
+      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Código, nombre o código SAT" (searchChange)="search.set($event ?? '')" />
       <div class="lp-field lg-select">
-        <select aria-label="Tipo de cuenta" (change)="type.set($any($event.target).value)">
+        <select aria-label="Tipo de cuenta" (change)="setType($any($event.target).value)">
           <option value="" [selected]="!type()">Todos los tipos</option>
           @for (option of typeOptions; track option[0]) {
             <option [value]="option[0]" [selected]="type() === option[0]">{{ option[1] }}</option>
           }
         </select>
       </div>
+      <div class="lp-field lg-select root">
+        <select aria-label="Cuenta principal" (change)="root.set($any($event.target).value)">
+          <option value="" [selected]="!root()">Todas las cuentas</option>
+          @for (account of roots(); track account.id) {
+            <option [value]="account.id" [selected]="root() === account.id">{{ account.code }} {{ account.name }}</option>
+          }
+        </select>
+      </div>
+      @if (canFold()) {
+        <button type="button" class="lp-btn" (click)="foldAll()">
+          <lucide-icon [img]="anyOpen() ? icons.ChevronsDownUp : icons.ChevronsUpDown" [size]="14" />
+          {{ anyOpen() ? 'Cerrar todas' : 'Abrir todas' }}
+        </button>
+      }
     </div>
     @if (context.canConfigure) {
       <div class="lg-side"><button type="button" class="lp-btn lp-btn--primary" (click)="edit()">Nueva cuenta</button></div>
