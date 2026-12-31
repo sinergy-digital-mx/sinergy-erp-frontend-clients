@@ -1,5 +1,9 @@
 # UI — Listado de proveedores
 
+## 2026-12-30 — RFC y banco en la lista
+
+- Columnas nuevas «RFC» y «Banco» (banco y CLABE o cuenta). Si no caben, pasan a la línea gris del nombre; en tarjetas se agrega el banco. Por qué: el banco solo se veía dentro de la ficha y parecía que faltaba.
+
 ## 2026-12-30 — Listas de selección con miles de proveedores
 
 - `getAllActiveVendors()` pide `basic=true` de 500 en 500.

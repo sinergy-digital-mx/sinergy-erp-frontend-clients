@@ -67,10 +67,19 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
   readonly vendorCompanyName = vendorCompanyName;
 
   /** Columnas opcionales: se ocultan en este orden cuando la tabla no cabe; su dato pasa a otra celda. */
-  private static readonly COLLAPSE_ORDER = ['location', 'looks_similar', 'profile_completeness', 'vendor_type'];
+  private static readonly COLLAPSE_ORDER = [
+    'location',
+    'looks_similar',
+    'profile_completeness',
+    'vendor_type',
+    'bank',
+    'fiscal_id',
+  ];
 
   private static readonly ALL_COLUMNS: IColumn[] = [
     { name: 'Proveedor', prop: 'company_name', sortable: true, canAutoResize: true, width: 240 },
+    { name: 'RFC', prop: 'fiscal_id', sortable: false, canAutoResize: true, width: 130 },
+    { name: 'Banco', prop: 'bank', sortable: false, canAutoResize: true, width: 165 },
     { name: 'Tipo', prop: 'vendor_type', sortable: true, canAutoResize: true, width: 105 },
     { name: 'Ubicación', prop: 'location', sortable: false, canAutoResize: true, width: 160 },
     { name: 'Ficha', prop: 'profile_completeness', sortable: false, canAutoResize: true, width: 115 },
@@ -360,8 +369,13 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
     if (!this.showColumn('vendor_type')) {
       parts.push(this.getVendorTypeLabel(vendor.vendor_type));
     }
-    const fiscal = this.getFiscalId(vendor);
-    parts.push(fiscal === '—' ? 'Sin ID fiscal' : fiscal);
+    if (!this.showColumn('fiscal_id')) {
+      const fiscal = this.getFiscalId(vendor);
+      parts.push(fiscal === '—' ? 'Sin ID fiscal' : fiscal);
+    }
+    if (!this.showColumn('bank')) {
+      parts.push(vendor.bank_name || 'Sin banco');
+    }
     if (!this.showColumn('location')) {
       const location = this.getLocation(vendor);
       if (location) parts.push(location);
@@ -374,6 +388,7 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
     const parts = [this.getVendorTypeLabel(vendor.vendor_type)];
     const location = this.getLocation(vendor);
     if (location) parts.push(location);
+    parts.push(vendor.bank_name || 'Sin banco');
     if (vendor.looks_similar) parts.push('Parecido a otro');
     return parts.join(' · ');
   }
@@ -415,6 +430,11 @@ export class VendorListComponent implements AfterViewInit, OnDestroy {
           this.toast.success('Reporte descargado');
         }
       });
+  }
+
+  /** CLABE o, si no hay, el número de cuenta. */
+  getBankAccount(vendor: Vendor): string {
+    return vendor.bank_clabe || vendor.bank_account_number || vendor.bank_iban || '';
   }
 
   getFiscalId(vendor: Vendor): string {
