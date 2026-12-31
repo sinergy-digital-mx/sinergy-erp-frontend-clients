@@ -10,6 +10,8 @@ import type {
   CampaignInput,
   CampaignRecipient,
   CampaignsPage,
+  DesignAnswer,
+  DesignTurn,
   EmailSettings,
   EmailSettingsInput,
   ListQuery,
@@ -74,6 +76,11 @@ export class BulkEmailService {
 
   preview(input: Pick<CampaignInput, 'subject' | 'preheader' | 'content'>): Observable<RenderedEmail> {
     return this.http.post<RenderedEmail>(`${this.api}/preview`, input);
+  }
+
+  /** Le pide a la IA el diseño o un cambio. No guarda nada. */
+  design(turn: DesignTurn): Observable<DesignAnswer> {
+    return this.http.post<DesignAnswer>(`${this.api}/design/turn`, turn);
   }
 
   uploadImage(file: File): Observable<UploadedImage> {

@@ -1,0 +1,101 @@
+@if (available() === false) {
+  <div class="off">
+    <span class="spark"><lucide-icon [img]="icons.Sparkles" [size]="20" /></span>
+    <strong>Falta conectar la IA</strong>
+    <p>Agrega la llave de IA de tu empresa para pedir el correo con tus palabras. Mientras tanto puedes armarlo a mano.</p>
+    <a class="lp-btn lp-btn--primary" [routerLink]="settingsRoute">Conectar la IA</a>
+  </div>
+} @else {
+  <div #scroller class="talk" aria-live="polite">
+    @if (!messages().length) {
+      <div class="hello">
+        @if (draft().design) {
+          <h3>¿Qué le cambiamos?</h3>
+          <p>Dilo con tus palabras. También puedes tocar una parte del correo y pedir el cambio solo ahí.</p>
+          <div class="tweaks">
+            @for (tweak of tweaks; track tweak) {
+              <button type="button" (click)="ask(tweak)">{{ tweak }}</button>
+            }
+          </div>
+        } @else {
+          <h3>¿Qué correo quieres mandar?</h3>
+          <p>Cuéntame de qué trata y cómo te lo imaginas: colores, tono, fotos. Puedes adjuntar un correo que te guste como ejemplo.</p>
+          <div class="starters">
+            @for (starter of starters; track starter.title) {
+              <button type="button" (click)="start(starter.text)">
+                <strong>{{ starter.title }}</strong>
+                <span>{{ starter.text.trim() }}…</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @for (message of messages(); track $index) {
+      <div class="msg" [class.is-mine]="message.role === 'user'" [class.is-failed]="message.failed">
+        @if (message.images.length) {
+          <div class="shots">
+            @for (url of message.images; track url) {
+              <img [src]="url" alt="Imagen adjunta" />
+            }
+          </div>
+        }
+        @if (message.text) {
+          <p>{{ message.text }}</p>
+        }
+        @if (message.changed && $last) {
+          <button type="button" class="lp-btn see" (click)="show.emit()">Ver cómo quedó</button>
+        }
+      </div>
+    }
+    @if (sending()) {
+      <div class="msg is-working" role="status"><p>Diseñando tu correo…</p></div>
+    }
+  </div>
+
+  <div class="composer" [class.is-drop]="uploading()">
+    @if (target(); as part) {
+      <span class="part">
+        Cambiar: {{ part.label }}
+        <button type="button" aria-label="Quitar" (click)="targetCleared.emit()"><lucide-icon [img]="icons.X" [size]="13" /></button>
+      </span>
+    }
+    @if (images().length) {
+      <div class="shots">
+        @for (image of images(); track image.id) {
+          <span class="shot">
+            <img [src]="image.url" alt="" />
+            <button type="button" aria-label="Quitar imagen" (click)="removeImage(image.id)"><lucide-icon [img]="icons.X" [size]="12" /></button>
+          </span>
+        }
+      </div>
+    }
+    <textarea
+      #box
+      rows="2"
+      maxlength="3800"
+      aria-label="Cómo quieres el correo"
+      [placeholder]="recording() ? 'Te escucho…' : draft().design ? 'Pide un cambio' : 'Describe el correo que quieres'"
+      [value]="text()"
+      (input)="text.set($any($event.target).value)"
+      (keydown)="onKeydown($event)"
+      (paste)="paste($event)"></textarea>
+    <div class="bar">
+      <button type="button" class="tool" [disabled]="uploading()" (click)="file.click()">
+        <lucide-icon [img]="icons.ImagePlus" [size]="17" />{{ uploading() ? 'Subiendo…' : 'Foto o ejemplo' }}
+      </button>
+      <input #file type="file" accept="image/*" multiple hidden (change)="pick($event)" />
+      @if (canDictate) {
+        <button type="button" class="tool" [class.is-on]="recording()" [attr.aria-pressed]="recording()" (click)="toggleDictation()">
+          <lucide-icon [img]="icons.Mic" [size]="17" />{{ recording() ? 'Detener' : 'Dictar' }}
+        </button>
+      }
+      @if (sending()) {
+        <button type="button" class="send" aria-label="Detener" (click)="stop()"><lucide-icon [img]="icons.Square" [size]="14" /></button>
+      } @else {
+        <button type="button" class="send" aria-label="Enviar mensaje" [disabled]="!canSend()" (click)="send()"><lucide-icon [img]="icons.ArrowUp" [size]="18" /></button>
+      }
+    </div>
+  </div>
+}

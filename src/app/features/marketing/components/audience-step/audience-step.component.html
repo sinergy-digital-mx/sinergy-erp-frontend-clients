@@ -1,0 +1,80 @@
+<div class="who">
+  <h3>¿A quién se lo mandas?</h3>
+  @for (source of sources; track source.key) {
+    @if (options()?.[source.key]; as option) {
+      <section class="source" [class.is-on]="audience()[source.key] !== 'none'">
+        <div class="source__top">
+          <div>
+            <strong>{{ source.label }}</strong>
+            <span>{{ option.with_email ? count(option.with_email) + ' con correo' : source.empty }}</span>
+          </div>
+          <div class="pick" role="group" [attr.aria-label]="source.label">
+            @for (scope of scopes(source.key); track scope.value) {
+              <button
+                type="button"
+                [disabled]="scope.disabled"
+                [class.is-on]="audience()[source.key] === scope.value"
+                [attr.aria-pressed]="audience()[source.key] === scope.value"
+                (click)="setScope(source.key, scope.value)">
+                {{ scope.label }}
+              </button>
+            }
+          </div>
+        </div>
+        @if (audience()[source.key] === 'groups') {
+          <div class="groups" role="group" [attr.aria-label]="'Grupos de ' + source.label">
+            @for (group of option.groups; track group.id) {
+              <button
+                type="button"
+                [class.is-on]="audience()[source.groups].includes(group.id)"
+                [attr.aria-pressed]="audience()[source.groups].includes(group.id)"
+                [disabled]="!group.with_email && !audience()[source.groups].includes(group.id)"
+                (click)="toggleGroup(source.groups, group.id)">
+                {{ group.name }} <small>{{ count(group.with_email) }}</small>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+  <section class="source" [class.is-on]="extra().list.length">
+    <div class="source__top">
+      <div>
+        <strong id="extra-label">Otros correos</strong>
+        <span>Uno por renglón. Puedes pegar dos columnas de Excel: nombre y correo.</span>
+      </div>
+    </div>
+    <textarea rows="4" aria-labelledby="extra-label" placeholder="Ana López, ana@correo.com" [value]="text()" (input)="setExtra($any($event.target).value)"></textarea>
+    @if (extra().list.length > maxExtra) {
+      <small class="is-bad">Son {{ count(extra().list.length) }} y caben {{ count(maxExtra) }} por campaña. No se guardaron los cambios de esta lista.</small>
+    } @else if (extra().ignored) {
+      <small class="is-bad">{{ extra().ignored }} {{ extra().ignored === 1 ? 'renglón no tiene' : 'renglones no tienen' }} correo.</small>
+    }
+  </section>
+</div>
+
+<aside class="sum" role="status" [class.is-busy]="counting()">
+  @if (summary(); as total) {
+    <strong class="big">{{ count(total.total) }}</strong>
+    <span class="big-label">{{ total.total === 1 ? 'persona lo recibirá' : 'personas lo recibirán' }}</span>
+    @if (parts().length > 1) {
+      <dl>
+        @for (part of parts(); track part.label) {
+          <div><dt>{{ part.label }}</dt><dd>{{ count(part.value) }}</dd></div>
+        }
+      </dl>
+    }
+    @if (out()) {
+      <p>Quedan fuera: {{ out() }}.</p>
+    }
+  } @else {
+    <span class="big-label">Contando…</span>
+  }
+  @for (item of imported(); track item.origin) {
+    <div class="warn">
+      <lucide-icon [img]="icons.TriangleAlert" [size]="18" />
+      <p>{{ count(item.count) }} vienen de «{{ item.origin }}». Resend prohíbe escribir a contactos sacados de internet y puede suspender tu cuenta, y con ella los recibos y facturas que mandas por correo.</p>
+    </div>
+  }
+</aside>

@@ -1,3 +1,55 @@
 @use '../../styles/bulk';
 
 @include bulk.list;
+
+// Pedir el correo desde la lista.
+.ask {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+  padding: 0.4rem 0.45rem 0.4rem 0.9rem;
+  border: 1px solid #bfd3f8;
+  border-radius: 12px;
+  background: #fff;
+  color: #2563eb;
+
+  &:focus-within {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+  }
+
+  lucide-icon {
+    flex-shrink: 0;
+  }
+
+  input:not(#x-none) {
+    flex: 1;
+    min-width: 0;
+    height: 36px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0;
+    background: transparent;
+    box-shadow: none !important;
+    color: #0f172a;
+    font: inherit;
+    font-size: 0.9rem !important;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: #66728a;
+    }
+
+    @media (max-width: 1023px) {
+      font-size: 16px !important;
+    }
+  }
+
+  .lp-btn {
+    height: 34px;
+    padding: 0 1rem;
+    font-size: 0.82rem;
+  }
+}

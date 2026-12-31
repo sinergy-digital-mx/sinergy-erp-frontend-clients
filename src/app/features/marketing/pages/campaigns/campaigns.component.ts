@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { LucideAngularModule, Sparkles } from 'lucide-angular';
 import { Subscription } from 'rxjs';
 import { ListPagerComponent, PageChange, StatStripComponent, StatStripItem } from '../../../../core/components/list-page';
 import { SearchComponent } from '../../../../core/components/search/search.component';
@@ -13,7 +14,7 @@ import { CAMPAIGN_STATUSES, count, percent, stamp } from '../../utils/bulk-email
 
 @Component({
   selector: 'app-email-campaigns',
-  imports: [ListPagerComponent, RouterLink, SearchComponent, StatStripComponent],
+  imports: [ListPagerComponent, LucideAngularModule, RouterLink, SearchComponent, StatStripComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaigns.component.html',
   styleUrl: './campaigns.component.scss',
@@ -24,6 +25,7 @@ export class CampaignsComponent {
   private readonly toast = inject(ToastService);
   readonly canCreate = inject(AuthService).hasPermission(MARKETING_PERMISSIONS.create);
 
+  readonly Sparkles = Sparkles;
   readonly statuses = CAMPAIGN_STATUSES;
   readonly count = count;
   readonly percent = percent;
@@ -109,6 +111,12 @@ export class CampaignsComponent {
     this.limit.set(change.limit);
     this.page.set(change.page);
     this.load();
+  }
+
+  /** Abre el editor y la IA empieza con lo que se escribió aquí. */
+  design(event: Event, idea: string): void {
+    event.preventDefault();
+    void this.router.navigate(['/marketing/nueva'], { state: { prompt: idea.trim() } });
   }
 
   open(row: CampaignRow): void {

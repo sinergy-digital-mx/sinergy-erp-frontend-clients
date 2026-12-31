@@ -17,7 +17,7 @@ import { EmailPreviewComponent } from '../email-preview/email-preview.component'
         <div class="acc-modal__heading"><h2 class="acc-modal__title">El correo, con datos de ejemplo</h2></div>
         <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="ref.close()"><lucide-icon [img]="X" [size]="18" /></button>
       </div>
-      <div class="acc-modal__body"><app-email-preview style="height: 66vh" [email]="email()" [sender]="sender()" /></div>
+      <div class="acc-modal__body"><app-email-preview [email]="email()" [mode]="data.content.mode" /></div>
     </div>
   `,
   styleUrl: '../launch-dialog/launch-dialog.component.scss',
@@ -26,16 +26,15 @@ export class PreviewDialogComponent {
   readonly ref = inject<MatDialogRef<PreviewDialogComponent>>(MatDialogRef);
   readonly X = X;
   readonly email = signal<RenderedEmail | null>(null);
-  readonly sender = signal('');
+  readonly data = inject<Pick<CampaignInput, 'subject' | 'preheader' | 'content'>>(MAT_DIALOG_DATA);
 
   constructor() {
     this.ref.addPanelClass('acc-modal-panel');
     const api = inject(BulkEmailService);
     const toast = inject(ToastService);
-    api.preview(inject<Pick<CampaignInput, 'subject' | 'preheader' | 'content'>>(MAT_DIALOG_DATA)).subscribe({
+    api.preview(this.data).subscribe({
       next: (email) => this.email.set(email),
       error: (error) => toast.error(resolveHttpErrorMessage(error, 'No se pudo cargar el correo')),
     });
-    api.settings().subscribe({ next: ({ sender }) => this.sender.set(sender?.email ?? ''), error: () => undefined });
   }
 }

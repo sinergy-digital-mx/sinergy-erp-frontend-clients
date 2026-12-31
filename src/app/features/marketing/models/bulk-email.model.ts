@@ -15,13 +15,89 @@ export interface CampaignAudience {
 }
 
 export interface CampaignContent {
-  mode: 'simple' | 'html';
+  /** `simple` son los borradores viejos: el editor los pasa a `design` al abrirlos. */
+  mode: 'design' | 'simple' | 'html';
+  design?: CampaignDesign | null;
   title?: string;
   body?: string;
   image_id?: string | null;
   button_text?: string;
   button_url?: string;
   html?: string;
+}
+
+export type DesignAlign = 'left' | 'center';
+
+export interface DesignTheme {
+  background: string;
+  surface: string;
+  text: string;
+  accent: string;
+  font: 'sans' | 'modern' | 'serif' | 'editorial';
+  corners: 'square' | 'soft' | 'round';
+  header: 'logo' | 'none';
+  header_background: string;
+}
+
+export interface DesignCard {
+  image_id: string | null;
+  title: string;
+  text: string;
+  price: string;
+  button_text: string;
+  button_url: string;
+}
+
+/** Bloques del correo; los mismos de `campaign-design.types.ts` en la API. */
+export type DesignBlock =
+  | {
+      type: 'banner';
+      eyebrow: string;
+      title: string;
+      text: string;
+      button_text: string;
+      button_url: string;
+      image_id: string | null;
+      background: string;
+      align: DesignAlign;
+    }
+  | { type: 'heading'; text: string; size: 'large' | 'medium'; align: DesignAlign }
+  | { type: 'text'; text: string; align: DesignAlign }
+  | { type: 'image'; image_id: string | null; alt: string; url: string; width: 'full' | 'inset' }
+  | { type: 'button'; text: string; url: string; style: 'solid' | 'outline'; align: DesignAlign }
+  | { type: 'cards'; columns: 1 | 2 | 3; items: DesignCard[] }
+  | { type: 'list'; marker: 'check' | 'number' | 'dot'; items: Array<{ title: string; text: string }> }
+  | { type: 'highlight'; title: string; text: string; background: string; align: DesignAlign }
+  | { type: 'details'; items: Array<{ label: string; value: string }> }
+  | { type: 'divider'; style: 'line' | 'space' };
+
+export type DesignBlockType = DesignBlock['type'];
+
+export interface CampaignDesign {
+  theme: DesignTheme;
+  blocks: DesignBlock[];
+}
+
+export interface DesignTurn {
+  message: string;
+  history: Array<{ role: 'user' | 'assistant'; text: string }>;
+  name: string;
+  subject: string;
+  preheader: string;
+  design: CampaignDesign | null;
+  /** Fotos ya subidas en la campaña. */
+  images: string[];
+  /** Las de este mensaje. */
+  attached: string[];
+}
+
+export interface DesignAnswer {
+  reply: string;
+  name: string;
+  subject: string;
+  preheader: string;
+  /** null = solo contestó, no cambió nada. */
+  design: CampaignDesign | null;
 }
 
 export interface CampaignInput {
@@ -69,7 +145,7 @@ export interface CampaignDetail extends CampaignInput, CampaignDates {
   status: CampaignStatus;
   notice: string | null;
   resume_at: string | null;
-  content: CampaignContent & { image_url?: string | null };
+  content: CampaignContent & { image_url?: string | null; image_urls?: Record<string, string> };
   counts: CampaignCounts;
   /** La organización ya activó el aviso de entregas. */
   tracking: boolean;
@@ -145,6 +221,8 @@ export interface EmailSettingsInput {
 
 export interface EmailSettings extends EmailSettingsInput {
   logo_url: string | null;
+  /** La organización tiene llave de IA. */
+  ai: boolean;
   tracking: boolean;
   tracking_url: string;
   /** Cuenta de Resend activa; null = falta configurarla. */
@@ -162,6 +240,8 @@ export interface Suppression {
 export interface RenderedEmail {
   subject: string;
   html: string;
+  /** Lo primero que falta en el diseño para poder enviarlo. */
+  gap?: string;
 }
 
 export interface UploadedImage {

@@ -2,45 +2,50 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
-import { Bold, ImagePlus, LucideAngularModule, Trash2, TriangleAlert, X } from 'lucide-angular';
+import { ArrowLeft, LucideAngularModule, Monitor, PenLine, Smartphone, Sparkles, Trash2, Undo2 } from 'lucide-angular';
 import { Observable, Subscription, firstValueFrom, timer } from 'rxjs';
 import { AlertDialogComponent } from '../../../../core/components/alert-dialog/alert-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
+import { AudienceStepComponent } from '../../components/audience-step/audience-step.component';
+import { DesignChatComponent, DesignDraft } from '../../components/design-chat/design-chat.component';
+import { DesignChange, DesignEditorComponent } from '../../components/design-editor/design-editor.component';
 import { EmailPreviewComponent } from '../../components/email-preview/email-preview.component';
 import { LaunchDialogComponent, LaunchDialogData } from '../../components/launch-dialog/launch-dialog.component';
 import { TestEmailDialogComponent } from '../../components/test-email-dialog/test-email-dialog.component';
-import { IMAGE_TYPES, MAX_EXTRA, MAX_IMAGE_BYTES } from '../../config/bulk-email.config';
 import { MARKETING_PERMISSIONS } from '../../config/permissions.config';
 import type {
   AudienceOptions,
-  AudienceScope,
   AudienceSummary,
   CampaignAudience,
   CampaignContent,
+  CampaignDesign,
   CampaignDetail,
   CampaignInput,
+  DesignAnswer,
   EmailSettings,
   RenderedEmail,
+  UploadedImage,
 } from '../../models/bulk-email.model';
 import { BulkEmailService } from '../../services/bulk-email.service';
-import { count, formatExtra, leftOut, parseExtra, people } from '../../utils/bulk-email-format.util';
+import { BLOCK_LABELS, DEFAULT_THEME, blockSummary, designFromSimple, designImages, starterDesign } from '../../utils/design.util';
 
 const EMPTY: CampaignInput = {
   name: '',
   subject: '',
   preheader: '',
-  content: { mode: 'simple', title: '', body: '', image_id: null, button_text: '', button_url: '', html: '' },
+  content: { mode: 'design', design: null, html: '' },
   audience: { customers: 'none', customer_groups: [], leads: 'none', lead_groups: [], extra: [] },
 };
 const SAVE_DELAY = 1200;
-type SourceKey = 'customers' | 'leads';
+const MAX_UNDO = 30;
+type Snapshot = Pick<CampaignInput, 'name' | 'subject' | 'preheader'> & { design: CampaignDesign | null };
 
-/** Escribir la campaña y elegir a quién va. Se guarda sola. */
+/** Diseñar el correo (con la IA o a mano) y elegir a quién va. Se guarda sola. */
 @Component({
   selector: 'app-campaign-editor',
-  imports: [EmailPreviewComponent, LucideAngularModule, RouterLink],
+  imports: [AudienceStepComponent, DesignChatComponent, DesignEditorComponent, EmailPreviewComponent, LucideAngularModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-editor.component.html',
   styleUrl: './campaign-editor.component.scss',
@@ -57,25 +62,13 @@ export class CampaignEditorComponent {
   readonly campaign = input<CampaignDetail | null>(null);
   readonly launched = output<CampaignDetail>();
 
-  readonly icons = { Bold, ImagePlus, Trash2, TriangleAlert, X };
-  /** Datos de cada persona que se pueden meter en el texto. */
-  readonly tokens = [
-    { value: '{{nombre}}', label: 'Nombre' },
-    { value: '{{nombre_completo}}', label: 'Nombre completo' },
-    { value: '{{empresa}}', label: 'Empresa' },
-  ];
-  readonly imageTypes = IMAGE_TYPES;
-  readonly maxExtra = MAX_EXTRA;
-  readonly count = count;
-  readonly people = people;
+  readonly icons = { ArrowLeft, Monitor, PenLine, Smartphone, Sparkles, Trash2, Undo2 };
   readonly canEdit = this.auth.hasPermission(MARKETING_PERMISSIONS.create);
   readonly canSend = this.auth.hasPermission(MARKETING_PERMISSIONS.send);
 
   readonly form = signal<CampaignInput>(EMPTY);
   readonly id = signal<string | null>(null);
   readonly saveState = signal<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
-  readonly imageUrl = signal<string | null>(null);
-  readonly extraText = signal('');
   readonly options = signal<AudienceOptions | null>(null);
   readonly settings = signal<EmailSettings | null>(null);
   readonly summary = signal<AudienceSummary | null>(null);
@@ -83,30 +76,49 @@ export class CampaignEditorComponent {
   readonly preview = signal<RenderedEmail | null>(null);
   readonly busy = signal(false);
 
-  readonly sources: Array<{ key: SourceKey; groups: 'customer_groups' | 'lead_groups'; label: string }> = [
-    { key: 'customers', groups: 'customer_groups', label: 'Clientes' },
-    { key: 'leads', groups: 'lead_groups', label: 'Prospectos' },
-  ];
+  readonly step = signal<'design' | 'audience'>('design');
+  /** Panel de la izquierda; en celular `email` muestra el correo. */
+  readonly panel = signal<'ai' | 'manual' | 'email'>('ai');
+  readonly phone = signal(false);
+  /** Bloque tocado en el correo o abierto en el panel. */
+  readonly selected = signal<number | null>(null);
+  readonly working = signal(false);
+  readonly imageUrls = signal<Record<string, string>>({});
+  readonly past = signal<Snapshot[]>([]);
+  /** Lo que se escribió en la lista de campañas. */
+  readonly prompt = signal(String(this.location.getState() ? ((this.location.getState() as { prompt?: string }).prompt ?? '') : ''));
+
   readonly sender = computed(() => {
     const sender = this.settings()?.sender;
     return sender ? [sender.name, sender.email].filter(Boolean).join(' · ') : '';
   });
-  readonly extra = computed(() => parseExtra(this.extraText()));
-  readonly out = computed(() => {
-    const summary = this.summary();
-    return summary ? leftOut(summary) : '';
+  readonly design = computed(() => this.form().content.design ?? null);
+  readonly isHtml = computed(() => this.form().content.mode === 'html');
+  readonly hasContent = computed(() => (this.isHtml() ? !!this.form().content.html?.trim() : !!this.design()?.blocks.length));
+  readonly accent = computed(() => this.settings()?.color ?? DEFAULT_THEME.accent);
+  readonly initial = computed(() => (this.settings()?.sender?.name || this.settings()?.company_name || 'E').trim().charAt(0).toUpperCase());
+  readonly aiReady = computed(() => this.settings()?.ai ?? null);
+  readonly chatDraft = computed<DesignDraft>(() => {
+    const { name, subject, preheader } = this.form();
+    const design = this.isHtml() ? null : this.design();
+    return { name, subject, preheader, design, images: [...new Set([...designImages(design), ...Object.keys(this.imageUrls())])] };
   });
-  readonly importedLeads = computed(() => this.summary()?.lead_origins.filter((item) => /import/i.test(item.origin)) ?? []);
+  readonly target = computed(() => {
+    const index = this.selected();
+    const block = index === null ? undefined : this.design()?.blocks[index];
+    if (!block) return null;
+    const summary = blockSummary(block).slice(0, 40);
+    return { index: index!, label: BLOCK_LABELS[block.type].toLowerCase() + (summary ? ` «${summary}»` : '') };
+  });
   readonly saveLabel = computed(
     () => ({ idle: '', pending: 'Guardando…', saving: 'Guardando…', saved: 'Guardado', error: 'Sin guardar' })[this.saveState()],
   );
   /** Lo primero que falta para poder enviar. */
   readonly missing = computed(() => {
     const { subject, content } = this.form();
+    if (!this.hasContent()) return 'Falta el correo';
     if (!subject.trim()) return 'Falta el asunto';
-    if (content.mode === 'html' ? !content.html?.trim() : !content.body?.trim()) return 'Falta el mensaje';
-    if (content.mode === 'simple' && !!content.button_text?.trim() !== !!content.button_url?.trim()) return 'El botón necesita texto y liga';
-    return '';
+    return content.mode === 'design' ? (this.preview()?.gap ?? '') : '';
   });
   readonly missingAudience = computed(() => (this.summary()?.total ? '' : 'Elige a quién va'));
 
@@ -118,7 +130,13 @@ export class CampaignEditorComponent {
 
   constructor() {
     this.api.audience().subscribe({ next: (options) => this.options.set(options), error: (error) => this.showError(error, 'No se pudieron cargar los grupos') });
-    this.api.settings().subscribe({ next: (settings) => this.settings.set(settings), error: () => undefined });
+    this.api.settings().subscribe({
+      next: (settings) => {
+        this.settings.set(settings);
+        if (!settings.ai && this.panel() === 'ai' && this.hasContent()) this.panel.set('manual');
+      },
+      error: () => undefined,
+    });
     effect(() => {
       const campaign = this.campaign();
       if (campaign) untracked(() => this.fill(campaign));
@@ -152,64 +170,78 @@ export class CampaignEditorComponent {
     this.queueSave();
   }
 
-  setScope(key: SourceKey, scope: string): void {
-    this.setAudience({ [key]: scope as AudienceScope });
+  setAudience(change: Partial<CampaignAudience>): void {
+    this.form.update((form) => ({ ...form, audience: { ...form.audience, ...change } }));
+    this.queueSave();
   }
 
-  toggleGroup(key: 'customer_groups' | 'lead_groups', id: string): void {
-    const current = this.form().audience[key];
-    this.setAudience({ [key]: current.includes(id) ? current.filter((item) => item !== id) : [...current, id] });
+  /** Lo que regresó la IA entra directo al correo; «Deshacer» lo quita. */
+  applyAnswer(answer: DesignAnswer): void {
+    if (!answer.design) return;
+    this.remember();
+    this.selected.set(null);
+    this.form.update((form) => ({
+      ...form,
+      name: answer.name,
+      subject: answer.subject,
+      preheader: answer.preheader,
+      content: { ...form.content, mode: 'design', design: answer.design },
+    }));
+    this.queueSave();
   }
 
-  setExtra(text: string): void {
-    this.extraText.set(text);
-    const { list } = parseExtra(text);
-    if (list.length <= MAX_EXTRA) this.setAudience({ extra: list });
+  applyChange(change: DesignChange): void {
+    if (change.structural) this.remember();
+    this.setContent({ design: change.design });
   }
 
-  /** Mete texto donde está el cursor. Con `wrap` rodea lo seleccionado. */
-  insert(area: HTMLTextAreaElement, text: string, wrap = false): void {
-    const [start, end] = [area.selectionStart, area.selectionEnd];
-    const selected = area.value.slice(start, end);
-    const piece = wrap ? `${text}${selected || 'texto'}${text}` : text;
-    const value = area.value.slice(0, start) + piece + area.value.slice(end);
-    this.setContent({ body: value });
-    area.value = value;
-    area.focus();
-    area.setSelectionRange(start + piece.length, start + piece.length);
+  startByHand(): void {
+    this.remember();
+    this.setContent({ mode: 'design', design: starterDesign(this.accent()) });
+    this.panel.set('manual');
   }
 
-  uploadImage(event: Event): void {
-    const field = event.target as HTMLInputElement;
-    const file = field.files?.[0];
-    field.value = '';
-    if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      this.toast.warning('La imagen debe pesar menos de 2 MB');
-      return;
-    }
-    this.run(this.api.uploadImage(file), 'No se pudo subir la imagen', (image) => {
-      this.imageUrl.set(image.url);
-      this.setContent({ image_id: image.id });
-    });
+  useHtml(): void {
+    this.setContent({ mode: 'html' });
+    this.selected.set(null);
   }
 
-  removeImage(): void {
-    this.imageUrl.set(null);
-    this.setContent({ image_id: null });
+  undo(): void {
+    const last = this.past().at(-1);
+    if (!last) return;
+    const { design, ...texts } = last;
+    this.past.update((list) => list.slice(0, -1));
+    this.selected.set(null);
+    this.form.update((form) => ({ ...form, ...texts, content: { ...form.content, design } }));
+    this.queueSave();
+  }
+
+  addImage(image: UploadedImage): void {
+    this.imageUrls.update((urls) => ({ ...urls, [image.id]: image.url }));
+  }
+
+  /** Tocar el correo elige esa parte: para pedirle un cambio a la IA o para editarla. */
+  pick(index: number): void {
+    this.selected.set(index);
+    if (this.panel() === 'email') this.panel.set(this.aiReady() ? 'ai' : 'manual');
+  }
+
+  private remember(): void {
+    const { name, subject, preheader, content } = this.form();
+    this.past.update((list) => [...list, { name, subject, preheader, design: content.design ?? null }].slice(-MAX_UNDO));
   }
 
   // ── Acciones ───────────────────────────────────────────────────────────
 
   async sendTest(): Promise<void> {
-    if (this.missing()) return this.warn(this.missing());
+    if (this.missing()) return this.warn(this.missing(), 'design');
     if (!(await this.saveNow())) return;
     this.dialog.open(TestEmailDialogComponent, { width: '440px', maxWidth: '95vw', data: { id: this.id() } });
   }
 
   async launch(): Promise<void> {
     if (this.busy()) return;
-    if (this.missing()) return this.warn(this.missing());
+    if (this.missing()) return this.warn(this.missing(), 'design');
     this.busy.set(true);
     try {
       if (!(await this.saveNow())) return;
@@ -217,7 +249,7 @@ export class CampaignEditorComponent {
       const [summary, settings] = await Promise.all([firstValueFrom(this.api.countAudience(this.form().audience)), firstValueFrom(this.api.settings())]);
       this.summary.set(summary);
       this.settings.set(settings);
-      if (!summary.total) return this.warn(this.missingAudience());
+      if (!summary.total) return this.warn(this.missingAudience(), 'audience');
       const data: LaunchDialogData = { id: this.id()!, subject: this.preview()?.subject || this.form().subject, summary, settings };
       this.dialog
         .open<LaunchDialogComponent, LaunchDialogData, CampaignDetail>(LaunchDialogComponent, { width: '500px', maxWidth: '95vw', autoFocus: false, data })
@@ -300,10 +332,12 @@ export class CampaignEditorComponent {
 
   private fill(campaign: CampaignDetail): void {
     if (this.id() === campaign.id) return;
-    const { image_url, ...content } = campaign.content;
+    const { image_url, image_urls, ...saved } = campaign.content;
+    const content: CampaignContent =
+      saved.mode === 'simple' ? { mode: 'design', design: designFromSimple(saved, this.accent()), html: '' } : saved;
     this.id.set(campaign.id);
-    this.imageUrl.set(image_url ?? null);
-    this.extraText.set(formatExtra(campaign.audience.extra));
+    this.imageUrls.set({ ...image_urls, ...(saved.image_id && image_url ? { [saved.image_id]: image_url } : {}) });
+    if (content.design && this.aiReady() === false) this.panel.set('manual');
     this.form.set({
       name: campaign.name,
       subject: campaign.subject,
@@ -312,11 +346,6 @@ export class CampaignEditorComponent {
       audience: { ...EMPTY.audience, ...campaign.audience },
     });
     this.saveState.set('idle');
-  }
-
-  private setAudience(change: Partial<CampaignAudience>): void {
-    this.form.update((form) => ({ ...form, audience: { ...form.audience, ...change } }));
-    this.queueSave();
   }
 
   private lastPreview = '';
@@ -365,7 +394,9 @@ export class CampaignEditorComponent {
     });
   }
 
-  private warn(message: string): void {
+  /** Dice qué falta y lleva a donde se arregla. */
+  private warn(message: string, step: 'design' | 'audience'): void {
+    this.step.set(step);
     this.toast.warning(message);
   }
 

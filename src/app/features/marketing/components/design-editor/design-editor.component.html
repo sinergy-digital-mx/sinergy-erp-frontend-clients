@@ -1,0 +1,237 @@
+<section class="look">
+  <button type="button" class="look__head" [attr.aria-expanded]="styling()" (click)="styling.set(!styling())">
+    <span class="dots" aria-hidden="true">
+      <i [style.background]="theme().accent"></i><i [style.background]="theme().surface"></i><i [style.background]="theme().background"></i>
+    </span>
+    <strong>Colores y letra</strong>
+    <lucide-icon class="turn" [class.is-open]="styling()" [img]="icons.ChevronDown" [size]="16" />
+  </button>
+  @if (styling()) {
+    <div class="look__body">
+      <div class="palettes" role="group" aria-label="Combinaciones">
+        @for (palette of palettes; track palette.name) {
+          <button type="button" [class.is-on]="isPalette(palette)" [attr.aria-pressed]="isPalette(palette)" (click)="setTheme(palette.theme)">
+            <span aria-hidden="true"><i [style.background]="palette.theme.accent"></i><i [style.background]="palette.theme.surface"></i><i [style.background]="palette.theme.background"></i></span>
+            {{ palette.name }}
+          </button>
+        }
+      </div>
+      <div class="colors">
+        @for (item of colors; track item.key) {
+          <label><input type="color" [value]="theme()[item.key]" (input)="setColor(item.key, $any($event.target).value)" />{{ item.label }}</label>
+        }
+      </div>
+      <div class="pair">
+        <label class="field">
+          <span>Letra</span>
+          <select (change)="setTheme({ font: $any($event.target).value })">
+            <option value="sans" [selected]="theme().font === 'sans'">Sencilla</option>
+            <option value="modern" [selected]="theme().font === 'modern'">Moderna</option>
+            <option value="serif" [selected]="theme().font === 'serif'">Clásica</option>
+            <option value="editorial" [selected]="theme().font === 'editorial'">Títulos clásicos</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Esquinas</span>
+          <select (change)="setTheme({ corners: $any($event.target).value })">
+            <option value="square" [selected]="theme().corners === 'square'">Rectas</option>
+            <option value="soft" [selected]="theme().corners === 'soft'">Suaves</option>
+            <option value="round" [selected]="theme().corners === 'round'">Redondas</option>
+          </select>
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" [checked]="theme().header === 'logo'" (change)="setTheme({ header: $any($event.target).checked ? 'logo' : 'none' })" />
+        Mostrar el logo arriba
+      </label>
+    </div>
+  }
+</section>
+
+<ol class="blocks">
+  @for (block of design().blocks; track $index; let index = $index) {
+    <li [attr.data-row]="index" [class.is-open]="selected() === index">
+      <button type="button" class="row" [attr.aria-expanded]="selected() === index" (click)="toggle(index)">
+        <lucide-icon [img]="blockIcons[block.type]" [size]="17" />
+        <strong>{{ labels[block.type] }}</strong>
+        <span>{{ summary(block) }}</span>
+        <lucide-icon class="turn" [class.is-open]="selected() === index" [img]="icons.ChevronDown" [size]="16" />
+      </button>
+
+      @if (selected() === index) {
+        <div class="edit">
+          @switch (block.type) {
+            @case ('banner') {
+              <app-image-field [url]="imageUrls()[block.image_id ?? '']" (uploaded)="uploaded.emit($event); patch(index, { image_id: $event.id })" (removed)="patch(index, { image_id: null })" />
+              <label class="field"><span>Línea de arriba</span><input type="text" maxlength="80" [value]="block.eyebrow" (input)="patch(index, { eyebrow: $any($event.target).value })" /></label>
+              <label class="field"><span>Título</span><textarea rows="2" maxlength="200" [value]="block.title" (input)="patch(index, { title: $any($event.target).value })"></textarea></label>
+              <label class="field"><span>Texto</span><textarea rows="3" maxlength="1000" [value]="block.text" (input)="patch(index, { text: $any($event.target).value })"></textarea></label>
+              <div class="pair">
+                <label class="field"><span>Botón</span><input type="text" maxlength="60" [value]="block.button_text" (input)="patch(index, { button_text: $any($event.target).value })" /></label>
+                <label class="field"><span>Liga del botón</span><input type="url" maxlength="1000" placeholder="https://" [value]="block.button_url" (input)="patch(index, { button_url: $any($event.target).value })" /></label>
+              </div>
+            }
+            @case ('heading') {
+              <label class="field"><span>Título</span><textarea rows="2" maxlength="200" [value]="block.text" (input)="patch(index, { text: $any($event.target).value })"></textarea></label>
+              <label class="field">
+                <span>Tamaño</span>
+                <select (change)="patch(index, { size: $any($event.target).value })">
+                  <option value="large" [selected]="block.size === 'large'">Grande</option>
+                  <option value="medium" [selected]="block.size === 'medium'">Mediano</option>
+                </select>
+              </label>
+            }
+            @case ('text') {
+              <div class="field">
+                <span [id]="'text-' + index">Texto</span>
+                <textarea #area rows="8" maxlength="10000" [attr.aria-labelledby]="'text-' + index" [value]="block.text" (input)="patch(index, { text: $any($event.target).value })"></textarea>
+                <small>Pon **dos asteriscos** para negritas y un guion al inicio para hacer una lista.</small>
+                <button type="button" class="lp-btn" (click)="insertName(index, area)">Poner el nombre de la persona</button>
+              </div>
+            }
+            @case ('image') {
+              <app-image-field [url]="imageUrls()[block.image_id ?? '']" (uploaded)="uploaded.emit($event); patch(index, { image_id: $event.id })" (removed)="patch(index, { image_id: null })" />
+              <label class="field"><span>Qué se ve en la foto</span><input type="text" maxlength="200" [value]="block.alt" (input)="patch(index, { alt: $any($event.target).value })" /><small>Se lee cuando el correo no carga las fotos.</small></label>
+              <div class="pair">
+                <label class="field"><span>Liga al tocarla</span><input type="url" maxlength="1000" placeholder="https://" [value]="block.url" (input)="patch(index, { url: $any($event.target).value })" /></label>
+                <label class="field">
+                  <span>Ancho</span>
+                  <select (change)="patch(index, { width: $any($event.target).value })">
+                    <option value="inset" [selected]="block.width === 'inset'">Con margen</option>
+                    <option value="full" [selected]="block.width === 'full'">De orilla a orilla</option>
+                  </select>
+                </label>
+              </div>
+            }
+            @case ('button') {
+              <div class="pair">
+                <label class="field"><span>Texto</span><input type="text" maxlength="60" [value]="block.text" (input)="patch(index, { text: $any($event.target).value })" /></label>
+                <label class="field"><span>Liga</span><input type="url" maxlength="1000" placeholder="https://" [value]="block.url" (input)="patch(index, { url: $any($event.target).value })" /></label>
+              </div>
+              <label class="field">
+                <span>Aspecto</span>
+                <select (change)="patch(index, { style: $any($event.target).value })">
+                  <option value="solid" [selected]="block.style === 'solid'">Relleno</option>
+                  <option value="outline" [selected]="block.style === 'outline'">Solo contorno</option>
+                </select>
+              </label>
+            }
+            @case ('cards') {
+              <label class="field">
+                <span>Columnas</span>
+                <select (change)="patch(index, { columns: +$any($event.target).value })">
+                  @for (columns of [1, 2, 3]; track columns) {
+                    <option [value]="columns" [selected]="block.columns === columns">{{ columns }}</option>
+                  }
+                </select>
+              </label>
+              @for (item of block.items; track $index; let at = $index) {
+                <fieldset class="item">
+                  <legend>Tarjeta {{ at + 1 }}</legend>
+                  <button type="button" class="drop" [attr.aria-label]="'Quitar tarjeta ' + (at + 1)" (click)="removeItem(index, at)"><lucide-icon [img]="icons.Trash2" [size]="15" /></button>
+                  <app-image-field [url]="imageUrls()[item.image_id ?? '']" (uploaded)="uploaded.emit($event); patchItem(index, at, { image_id: $event.id })" (removed)="patchItem(index, at, { image_id: null })" />
+                  <div class="pair">
+                    <label class="field"><span>Título</span><input type="text" maxlength="120" [value]="item.title" (input)="patchItem(index, at, { title: $any($event.target).value })" /></label>
+                    <label class="field"><span>Precio</span><input type="text" maxlength="60" [value]="item.price" (input)="patchItem(index, at, { price: $any($event.target).value })" /></label>
+                  </div>
+                  <label class="field"><span>Texto</span><textarea rows="2" maxlength="600" [value]="item.text" (input)="patchItem(index, at, { text: $any($event.target).value })"></textarea></label>
+                  <div class="pair">
+                    <label class="field"><span>Botón</span><input type="text" maxlength="60" [value]="item.button_text" (input)="patchItem(index, at, { button_text: $any($event.target).value })" /></label>
+                    <label class="field"><span>Liga del botón</span><input type="url" maxlength="1000" placeholder="https://" [value]="item.button_url" (input)="patchItem(index, at, { button_url: $any($event.target).value })" /></label>
+                  </div>
+                </fieldset>
+              }
+              @if (block.items.length < 12) {
+                <button type="button" class="lp-btn" (click)="addItem(index)"><lucide-icon [img]="icons.Plus" [size]="14" />Agregar tarjeta</button>
+              }
+            }
+            @case ('list') {
+              <label class="field">
+                <span>Señal</span>
+                <select (change)="patch(index, { marker: $any($event.target).value })">
+                  <option value="check" [selected]="block.marker === 'check'">Palomita</option>
+                  <option value="number" [selected]="block.marker === 'number'">Número</option>
+                  <option value="dot" [selected]="block.marker === 'dot'">Punto</option>
+                </select>
+              </label>
+              @for (item of block.items; track $index; let at = $index) {
+                <fieldset class="item">
+                  <legend>Punto {{ at + 1 }}</legend>
+                  <button type="button" class="drop" [attr.aria-label]="'Quitar punto ' + (at + 1)" (click)="removeItem(index, at)"><lucide-icon [img]="icons.Trash2" [size]="15" /></button>
+                  <label class="field"><span>Título</span><input type="text" maxlength="160" [value]="item.title" (input)="patchItem(index, at, { title: $any($event.target).value })" /></label>
+                  <label class="field"><span>Texto</span><textarea rows="2" maxlength="600" [value]="item.text" (input)="patchItem(index, at, { text: $any($event.target).value })"></textarea></label>
+                </fieldset>
+              }
+              @if (block.items.length < 12) {
+                <button type="button" class="lp-btn" (click)="addItem(index)"><lucide-icon [img]="icons.Plus" [size]="14" />Agregar punto</button>
+              }
+            }
+            @case ('highlight') {
+              <label class="field"><span>Título</span><input type="text" maxlength="200" [value]="block.title" (input)="patch(index, { title: $any($event.target).value })" /></label>
+              <label class="field"><span>Texto</span><textarea rows="4" maxlength="2000" [value]="block.text" (input)="patch(index, { text: $any($event.target).value })"></textarea></label>
+            }
+            @case ('details') {
+              @for (item of block.items; track $index; let at = $index) {
+                <div class="line">
+                  <label class="field"><span>Dato</span><input type="text" maxlength="80" [value]="item.label" (input)="patchItem(index, at, { label: $any($event.target).value })" /></label>
+                  <label class="field"><span>Valor</span><input type="text" maxlength="300" [value]="item.value" (input)="patchItem(index, at, { value: $any($event.target).value })" /></label>
+                  <button type="button" class="drop" [attr.aria-label]="'Quitar dato ' + (at + 1)" (click)="removeItem(index, at)"><lucide-icon [img]="icons.Trash2" [size]="15" /></button>
+                </div>
+              }
+              @if (block.items.length < 12) {
+                <button type="button" class="lp-btn" (click)="addItem(index)"><lucide-icon [img]="icons.Plus" [size]="14" />Agregar dato</button>
+              }
+            }
+            @case ('divider') {
+              <label class="field">
+                <span>Aspecto</span>
+                <select (change)="patch(index, { style: $any($event.target).value })">
+                  <option value="line" [selected]="block.style === 'line'">Línea</option>
+                  <option value="space" [selected]="block.style === 'space'">Solo espacio</option>
+                </select>
+              </label>
+            }
+          }
+
+          @if (block.type === 'banner' || block.type === 'highlight') {
+            <div class="colors">
+              <label>
+                <input type="color" [value]="block.background || theme().surface" (input)="patch(index, { background: $any($event.target).value })" />Color de fondo
+              </label>
+              @if (block.background) {
+                <button type="button" class="link" (click)="patch(index, { background: '' })">Quitar color</button>
+              }
+            </div>
+          }
+          @if (block.type === 'banner' || block.type === 'heading' || block.type === 'text' || block.type === 'button' || block.type === 'highlight') {
+            <label class="field">
+              <span>Alineación</span>
+              <select (change)="patch(index, { align: $any($event.target).value })">
+                <option value="left" [selected]="block.align === 'left'">Izquierda</option>
+                <option value="center" [selected]="block.align === 'center'">Centro</option>
+              </select>
+            </label>
+          }
+
+          <div class="acts">
+            <button type="button" [disabled]="!index" (click)="move(index, index - 1)"><lucide-icon [img]="icons.ArrowUp" [size]="15" />Subir</button>
+            <button type="button" [disabled]="$last" (click)="move(index, index + 1)"><lucide-icon [img]="icons.ArrowDown" [size]="15" />Bajar</button>
+            <button type="button" (click)="duplicate(index)"><lucide-icon [img]="icons.Copy" [size]="14" />Duplicar</button>
+            <button type="button" class="is-bad" (click)="remove(index)"><lucide-icon [img]="icons.Trash2" [size]="15" />Quitar</button>
+          </div>
+        </div>
+      }
+    </li>
+  }
+</ol>
+
+@if (design().blocks.length < 40) {
+  <button type="button" class="add" [attr.aria-expanded]="adding()" (click)="adding.set(!adding())"><lucide-icon [img]="icons.Plus" [size]="16" />Agregar al correo</button>
+  @if (adding()) {
+    <div class="menu">
+      @for (type of types; track type) {
+        <button type="button" (click)="add(type)"><lucide-icon [img]="blockIcons[type]" [size]="18" />{{ labels[type] }}</button>
+      }
+    </div>
+  }
+}

@@ -1,6 +1,13 @@
 <app-stat-strip [items]="stats()" [activeKey]="status()" [loading]="!result()" (select)="filterStatus($event)" />
 
 <div class="list-body">
+  @if (canCreate) {
+    <form class="ask" (submit)="design($event, idea.value)">
+      <lucide-icon [img]="Sparkles" [size]="18" />
+      <input #idea type="text" maxlength="1000" aria-label="Qué correo quieres mandar" placeholder="¿Qué correo quieres mandar? Ej. invitación a la preventa de lotes, en tonos verdes" />
+      <button type="submit" class="lp-btn lp-btn--primary">Diseñar</button>
+    </form>
+  }
   <div class="list-filters">
     <div class="list-filters__fields">
       <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Nombre o asunto" (searchChange)="filterSearch($event)" />
@@ -18,9 +25,9 @@
           <button type="button" class="lp-btn" (click)="clear()">Limpiar filtros</button>
         } @else {
           <strong>Todavía no hay campañas</strong>
-          <span>Escribe un correo una vez y mándalo a tus clientes, a un grupo o a una lista.</span>
+          <span>Describe arriba el correo que quieres y la IA lo diseña. También puedes armarlo a mano.</span>
           @if (canCreate) {
-            <a class="lp-btn lp-btn--primary" routerLink="/marketing/nueva">Crear la primera</a>
+            <a class="lp-btn" routerLink="/marketing/nueva">Armarlo a mano</a>
           }
         }
       </div>
