@@ -1,5 +1,10 @@
 # UI — Listado de órdenes de venta
 
+## 2026-12-30 — El ojito abre la factura o la remisión
+- Con «Remisiones» activas, el ojito junto al folio abre la factura si ya está timbrada y, si no, la remisión. Sin esa regla sigue abriendo el ticket.
+- Por qué: las órdenes de Verdulería no tienen ticket y salía «No hay ticket guardado para esta venta».
+- Componente: `core/components/order-ticket-button/`. También aplica en las órdenes del cliente.
+
 ## 2026-12-30 — Folio completo y avisos más cortos
 - El folio nunca se corta: la columna toma el ancho del folio más largo de la página (`.lp-folio`). «Sobre pedido» y los documentos van abajo.
 - «Bajo mínimo» es un ícono «!» junto al total; al pasar el cursor dice cuánto falta.
