@@ -1,12 +1,12 @@
 {
-  "version": "0.0.566",
-  "buildId": "0.0.566-1798708269833",
-  "builtAt": "2026-12-31T09:11:09.833Z",
+  "version": "0.0.567",
+  "buildId": "0.0.567-1798711228017",
+  "builtAt": "2026-12-31T10:00:28.017Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Módulo nuevo: manda un correo a tus clientes, a un grupo o a una lista con tu cuenta de Resend. Con vista previa, prueba, envío programado, resultados y bajas automáticas.",
+      "message": "La IA diseña el correo con lo que le pides y pantalla nueva para armarlo, verlo y elegir a quién va",
       "module": "bulk-emails",
       "moduleLabel": "Correos masivos"
     }
