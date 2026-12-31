@@ -1,5 +1,11 @@
 # Estructura base de vistas (Pólux)
 
+## 2026-12-30 — Paginador pegado a la tabla
+
+- En escritorio (≥1280px) `app-list-pager` es el pie de la tabla: misma caja, sin espacio en medio, igual que en Clientes. En tarjetas sigue aparte.
+- Por qué: en Contabilidad y en Cobranza y pagos se veía como una caja suelta debajo.
+- Una tabla nueva con otra clase se agrega a la regla «Tabla con paginador» de `_list-page.scss`.
+
 ## 2026-12-30 — Paginador único `app-list-pager`
 
 - «1–50 de 324», cuántas por página y flechas; mismo aspecto en tabla y en tarjetas. Al cambiar de página la lista vuelve arriba.

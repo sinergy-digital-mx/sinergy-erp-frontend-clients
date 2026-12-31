@@ -1039,3 +1039,13 @@ button.lp-card__title {
 .lp-cards--single {
   grid-template-columns: minmax(0, 1fr) !important;
 }
+
+// Tabla con paginador: una sola caja. El paginador pone el borde y las esquinas de abajo.
+@media (min-width: 1280px) {
+  :is(.lg-table-wrap, .rc-table-wrap, .gi-table-wrap):is(.lp-desktop-only):has(~ app-list-pager:not(.is-empty)),
+  .ps-table.lp-desktop-only:has(~ app-list-pager:not(.is-empty)) .datatable-wrapper .datatable-container {
+    border-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
