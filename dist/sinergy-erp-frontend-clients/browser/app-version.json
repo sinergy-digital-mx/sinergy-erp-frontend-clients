@@ -1,14 +1,14 @@
 {
-  "version": "0.0.565",
-  "buildId": "0.0.565-1798707623720",
-  "builtAt": "2026-12-31T09:00:23.720Z",
+  "version": "0.0.566",
+  "buildId": "0.0.566-1798708269833",
+  "builtAt": "2026-12-31T09:11:09.833Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "IVA: el mes ya sale bien cuando la póliza de impuestos también mueve IVA pendiente.",
-      "module": "general-ledger",
-      "moduleLabel": "Contabilidad"
+      "scope": "frontend",
+      "message": "Módulo nuevo: manda un correo a tus clientes, a un grupo o a una lista con tu cuenta de Resend. Con vista previa, prueba, envío programado, resultados y bajas automáticas.",
+      "module": "bulk-emails",
+      "moduleLabel": "Correos masivos"
     }
   ]
 }
