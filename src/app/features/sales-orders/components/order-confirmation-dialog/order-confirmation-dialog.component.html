@@ -2,7 +2,7 @@
   <div class="so-modal__header">
     <div class="so-modal__heading">
       <h2 class="so-modal__title">{{ data.justCreated ? '¿Enviar confirmación al cliente?' : 'Enviar ' + data.folio }}</h2>
-      <p class="so-modal__subtitle">{{ data.justCreated ? data.folio + ' ya se creó' : 'Foto con el folio y su documento' }}@if (compose(); as info) { · {{ info.customer_name }} }</p>
+      <p class="so-modal__subtitle">{{ data.justCreated ? data.folio + ' ya se creó' : 'Resumen del pedido y su PDF' }}@if (compose(); as info) { · {{ info.customer_name }} }</p>
     </div>
     <button type="button" class="so-modal__close" aria-label="Cerrar" [disabled]="sending()" (click)="close()">
       <i class="fi fi-rr-cross-small"></i>
@@ -67,7 +67,7 @@
           </select>
         </div>
       } @else {
-        <p class="so-modal__hint">Se adjunta la orden en PDF.</p>
+        <p class="so-modal__hint">Se envía también el pedido en PDF.</p>
       }
 
       <label class="ocd-remember">

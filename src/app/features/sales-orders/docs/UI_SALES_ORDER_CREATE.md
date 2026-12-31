@@ -1,5 +1,10 @@
 # UI — Alta de orden de venta y cotización
 
+## 2026-12-30 — Confirmación al cliente sin palabras de sistema
+
+- WhatsApp y correo: «ya recibimos tu pedido» y la entrega. Sin totales, porque cambian al pesar. Se quitó el folio del texto y del asunto, «Adjuntamos orden de venta», «MXN» y la fecha en inglés. La fecha se escribe «jueves 31 de diciembre, aproximadamente a las 10:00 AM» solo en estos mensajes.
+- La foto lleva el folio chico al pie, como referencia. El PDF se llama «Pedido-…» y para el cliente va sin importes ni total, y sin quién capturó, estado ni pago; conserva el precio unitario. El PDF interno no cambia. La factura sí lleva su total. Por qué: el cliente lo lee como mensaje de una persona, no de un sistema.
+
 ## 2026-12-30 — Ventana angosta en computadora
 - Con mouse y menos de 1024px de ancho (la ventana aparte hecha chica) se usa una tabla apretada de dos líneas por producto (`dense`), no las tarjetas de celular, que dejaban ver un solo producto.
 - Segunda línea: código, existencia, nota y lista. Descuento e impuestos se abren al tocar la lista. Pie en una sola línea.
