@@ -1,0 +1,43 @@
+@use '../../styles/bulk';
+
+@include bulk.list;
+@include bulk.page;
+@include bulk.notice;
+@include bulk.crumbs;
+
+.bar {
+  flex-shrink: 0;
+  height: 4px;
+  background: #dbeafe;
+
+  span {
+    display: block;
+    height: 100%;
+    background: bulk.$accent;
+    transition: width 0.15s ease;
+  }
+}
+
+.notice {
+  margin-bottom: 0.6rem;
+}
+
+@media (max-width: 640px) {
+  .list-head__actions .lp-btn[aria-label] span {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .list-head__actions .lp-btn {
+    min-width: 36px;
+    height: 36px;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
+  }
+}

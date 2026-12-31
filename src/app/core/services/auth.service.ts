@@ -631,7 +631,7 @@
         { path: '/customer-sales-reports', permissions: ['customer_sales_report:Read', 'customer_sales_report:ViewMenu'] },
         { path: '/reporte-requerimiento', permissions: ['stock_reports:Read', 'stock_reports:ViewMenu'] },
 
-        { path: '/marketing', permissions: ['marketing:ViewDashboard', 'marketing:ViewMenu'] },
+        { path: '/marketing', permissions: ['bulk_emails:Read'] },
         { path: '/pos/ventas', permissions: ['pos:Create', 'pos:ViewMenu'] },
         { path: '/pos/cobranza', permissions: ['pos:Update', 'pos:Read', 'pos:ViewMenu'] },
         // Al final: solo cae aquí quien no tiene otro módulo (empleado con rol de portal)

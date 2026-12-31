@@ -1,41 +1,11 @@
-/**
- * Marketing Module Permissions Catalog
- * 
- * Defines all permissions required for marketing-related actions.
- * Use these constants throughout the module instead of hardcoded strings.
- */
 export const MARKETING_PERMISSIONS = {
-  // Module access
-  viewMenu: 'marketing:ViewMenu',
-  
-  // Views
-  viewDashboard: 'marketing:Read',
-  viewCampaigns: 'marketing:Read',
-  viewAnalytics: 'marketing:Read',
-  
-  // Campaign management
-  createCampaign: 'marketing:CreateCampaign',
-  updateCampaign: 'marketing:UpdateCampaign',
-  deleteCampaign: 'marketing:DeleteCampaign',
-  launchCampaign: 'marketing:LaunchCampaign',
-  pauseCampaign: 'marketing:PauseCampaign',
-  
-  // Email marketing
-  sendEmail: 'marketing:SendEmail',
-  viewEmailTemplates: 'marketing:Read',
-  manageEmailTemplates: 'marketing:ManageEmailTemplates',
-  
-  // Analytics
-  viewReports: 'marketing:ViewReports',
-  exportReports: 'marketing:ExportReports',
-  
-  // Audience management
-  viewAudience: 'marketing:Read',
-  createSegment: 'marketing:CreateSegment',
-  manageSegments: 'marketing:ManageSegments'
+  viewMenu: 'bulk_emails:ViewMenu',
+  read: 'bulk_emails:Read',
+  /** Crear y editar borradores. */
+  create: 'bulk_emails:Create',
+  /** Enviar, programar, detener y cancelar. */
+  send: 'bulk_emails:Send',
+  configure: 'bulk_emails:Configure',
 } as const;
 
-/**
- * Helper type for permission values
- */
-export type MarketingPermission = typeof MARKETING_PERMISSIONS[keyof typeof MARKETING_PERMISSIONS];
+export type MarketingPermission = (typeof MARKETING_PERMISSIONS)[keyof typeof MARKETING_PERMISSIONS];

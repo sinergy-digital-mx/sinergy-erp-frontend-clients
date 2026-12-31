@@ -146,6 +146,7 @@ const MENU_SECTIONS: MenuSection[] = [
       'menu-leads',
       'menu-customers',
       'menu-crm',
+      'menu-marketing',
       'menu-properties',
       'menu-contracts',
       'menu-service-subscriptions',
@@ -193,7 +194,6 @@ const MENU_SECTIONS: MenuSection[] = [
         icon: ChartColumn,
         itemIds: [
           'menu-reporte-requerimiento',
-          'menu-marketing',
           'menu-zona-norte',
           'menu-customer-sales-report',
           'menu-divino-dashboard',
@@ -572,11 +572,12 @@ export class Sidebar implements OnInit, OnDestroy {
       permission: PERMISSIONS.generalLedger.configure,
     },
     {
-      label: 'Marketing',
+      label: 'Correos masivos',
       route: '/marketing',
       icon: Megaphone,
       id: 'menu-marketing',
-      permission: PERMISSIONS.marketing.viewMenu
+      permission: PERMISSIONS.marketing.viewMenu,
+      exact: false
     },
     {
       label: 'Reporte de Ventas',

@@ -1,0 +1,66 @@
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Buscar correo" (searchChange)="filter($event)" />
+    </div>
+    @if (canEdit) {
+      <div class="lg-side"><button type="button" class="lp-btn" (click)="add()">Agregar correos</button></div>
+    }
+  </div>
+
+  @if (result(); as page) {
+    @if (!page.data.length) {
+      <div class="lg-empty">
+        <strong>{{ search() ? 'Ese correo no está en la lista' : 'Nadie se ha dado de baja' }}</strong>
+        @if (!search()) {
+          <span>Aquí aparecen solos quienes pidan no recibir correos y los correos que no existen.</span>
+        }
+      </div>
+    } @else {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr><th>Correo</th><th>Motivo</th><th>Campaña</th><th>Fecha</th><th aria-label="Acciones"></th></tr>
+          </thead>
+          <tbody>
+            @for (row of page.data; track row.id) {
+              <tr>
+                <td class="main"><div class="lp-cell"><span class="lp-cell__main" [title]="row.email">{{ row.email }}</span></div></td>
+                <td><span class="lp-status" [attr.data-tone]="reasons[row.reason].tone">{{ reasons[row.reason].label }}</span></td>
+                <td>{{ row.campaign_name || '—' }}</td>
+                <td class="lp-num">{{ stamp(row.created_at) }}</td>
+                <td class="is-num">
+                  @if (removable(row)) {
+                    <button type="button" class="lp-btn" (click)="remove(row)">Quitar</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="lp-cards lp-mobile-only">
+        @for (row of page.data; track row.id) {
+          <div class="lp-card lp-card--static">
+            <span class="lp-card__row"><span class="lp-card__title">{{ row.email }}</span></span>
+            <span class="lp-card__row">
+              <span class="lp-status" [attr.data-tone]="reasons[row.reason].tone">{{ reasons[row.reason].label }}</span>
+              <span class="lp-card__side">{{ stamp(row.created_at) }}</span>
+            </span>
+            @if (removable(row)) {
+              <span class="lp-card__actions"><button type="button" class="lp-btn" (click)="remove(row)">Quitar</button></span>
+            }
+          </div>
+        }
+      </div>
+      <app-list-pager [page]="page.page" [limit]="page.limit" [total]="page.total" [busy]="loading()" (pageChange)="goTo($event)" />
+    }
+  } @else if (failed()) {
+    <div class="lg-empty">
+      <strong>No se pudo cargar la lista</strong>
+      <button type="button" class="lp-btn" (click)="load()">Reintentar</button>
+    </div>
+  } @else {
+    <div class="lp-cards lp-cards--single" aria-busy="true"><div class="lp-card lp-card--skeleton"></div><div class="lp-card lp-card--skeleton"></div></div>
+  }
+</div>

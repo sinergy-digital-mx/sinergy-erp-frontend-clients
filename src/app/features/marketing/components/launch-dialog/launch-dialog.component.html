@@ -1,0 +1,54 @@
+<div class="acc-modal">
+  <div class="acc-modal__head">
+    <div class="acc-modal__heading"><h2 class="acc-modal__title">Enviar campaña</h2></div>
+    <button type="button" class="acc-modal__close" aria-label="Cerrar" (click)="ref.close()"><lucide-icon [img]="icons.X" [size]="18" /></button>
+  </div>
+  <div class="acc-modal__body stack">
+    <p class="total">
+      {{ people(summary().total) }}
+      <small>
+        «{{ data.subject }}»
+        @if (data.settings.sender; as sender) { <br />Sale de {{ sender.email }} }
+        @if (out()) { <br />Quedan fuera: {{ out() }} }
+      </small>
+    </p>
+
+    @if (missing() === 'sender') {
+      <div class="notice is-warn"><p>Falta la cuenta de Resend con el correo de salida. <a [routerLink]="mailerRoute" (click)="ref.close()">Abrir Configuración</a></p></div>
+    } @else if (missing() === 'address') {
+      <div class="notice is-warn"><p>Falta la dirección de la empresa, que va al pie de todos los correos. <a routerLink="/marketing/configuracion" (click)="ref.close()">Agregarla</a></p></div>
+    }
+
+    @for (item of importedLeads(); track item.origin) {
+      <div class="notice is-warn">
+        <lucide-icon [img]="icons.TriangleAlert" [size]="18" />
+        <p>{{ count(item.count) }} vienen de «{{ item.origin }}». Resend prohíbe escribir a contactos sacados de internet y puede suspender tu cuenta, y con ella los recibos y facturas que mandas por correo.</p>
+      </div>
+    }
+
+    <div class="choice" role="group" aria-label="Cuándo se envía">
+      <button type="button" [class.is-on]="!later()" [attr.aria-pressed]="!later()" (click)="later.set(false)">Ahora</button>
+      <button type="button" [class.is-on]="later()" [attr.aria-pressed]="later()" (click)="later.set(true)">Programar</button>
+    </div>
+    @if (later()) {
+      <label class="field">
+        <span>Día y hora</span>
+        <input type="datetime-local" [min]="min" [value]="when()" (input)="when.set($any($event.target).value)" />
+      </label>
+    }
+    @if (days() > 1) {
+      <div class="notice"><p>Con tu tope de {{ count(data.settings.daily_limit) }} correos por día, terminará en unos {{ days() }} días.</p></div>
+    }
+
+    <label class="consent">
+      <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
+      <span>Confirmo que estas personas nos dieron su correo y aceptaron recibir información.</span>
+    </label>
+  </div>
+  <div class="acc-modal__foot">
+    <button type="button" class="acc-btn acc-btn--ghost" (click)="ref.close()">Volver</button>
+    <button type="button" class="acc-btn acc-btn--primary" [disabled]="saving() || !ready()" (click)="send()">
+      {{ saving() ? 'Un momento…' : later() ? 'Programar' : 'Enviar a ' + count(summary().total) }}
+    </button>
+  </div>
+</div>

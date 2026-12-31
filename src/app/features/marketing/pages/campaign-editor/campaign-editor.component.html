@@ -1,0 +1,159 @@
+<div class="list-page">
+  <header class="list-head head">
+    <div class="list-head__lead">
+      <a class="back" routerLink="/marketing">Correos masivos</a>
+      <span aria-hidden="true">/</span>
+      <h2>{{ form().name || 'Nueva campaña' }}</h2>
+      @if (saveLabel()) {
+        <span class="saved" [class.is-bad]="saveState() === 'error'" role="status">{{ saveLabel() }}</span>
+      }
+    </div>
+    <div class="list-head__actions">
+      @if (canEdit && id()) {
+        <button type="button" class="lp-btn" aria-label="Eliminar borrador" [disabled]="busy()" (click)="remove()"><lucide-icon [img]="icons.Trash2" [size]="15" /></button>
+      }
+      @if (canSend) {
+        <button type="button" class="lp-btn" [disabled]="busy()" (click)="sendTest()">Enviar prueba</button>
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy()" (click)="launch()">Enviar</button>
+      }
+    </div>
+  </header>
+
+  <div class="editor">
+    <fieldset class="form" [disabled]="!canEdit">
+      <section class="card">
+        <label class="field">
+          <span>Nombre de la campaña</span>
+          <input type="text" maxlength="150" placeholder="Avance de obra, enero" [value]="form().name" (input)="set('name', $any($event.target).value)" />
+          <small>Solo lo ven ustedes.</small>
+        </label>
+      </section>
+
+      <section class="card">
+        <h3>A quién va</h3>
+        @for (source of sources; track source.key) {
+          @if (options()?.[source.key]; as option) {
+            <div class="source">
+              <label class="field">
+                <span>{{ source.label }}</span>
+                <select (change)="setScope(source.key, $any($event.target).value)">
+                  <option value="none" [selected]="form().audience[source.key] === 'none'">No enviar</option>
+                  <option value="all" [selected]="form().audience[source.key] === 'all'" [disabled]="!option.with_email">Todos ({{ count(option.with_email) }} con correo)</option>
+                  @if (option.groups.length) {
+                    <option value="groups" [selected]="form().audience[source.key] === 'groups'">Elegir grupos</option>
+                  }
+                </select>
+              </label>
+              @if (form().audience[source.key] === 'groups') {
+                <div class="groups" role="group" [attr.aria-label]="'Grupos de ' + source.label">
+                  @for (group of option.groups; track group.id) {
+                    <button
+                      type="button"
+                      [class.is-on]="form().audience[source.groups].includes(group.id)"
+                      [attr.aria-pressed]="form().audience[source.groups].includes(group.id)"
+                      [disabled]="!group.with_email && !form().audience[source.groups].includes(group.id)"
+                      (click)="toggleGroup(source.groups, group.id)">
+                      {{ group.name }} <small>{{ count(group.with_email) }}</small>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+        <label class="field">
+          <span>Otros correos</span>
+          <textarea rows="3" placeholder="Ana López, ana@correo.com" [value]="extraText()" (input)="setExtra($any($event.target).value)"></textarea>
+          @if (extra().list.length > maxExtra) {
+            <small class="is-bad">Son {{ count(extra().list.length) }} y caben {{ count(maxExtra) }} por campaña. No se guardaron los cambios de esta lista.</small>
+          } @else if (extra().ignored) {
+            <small class="is-bad">{{ extra().ignored }} {{ extra().ignored === 1 ? 'renglón no tiene' : 'renglones no tienen' }} correo.</small>
+          } @else {
+            <small>Uno por renglón. Puedes pegar dos columnas de Excel: nombre y correo.</small>
+          }
+        </label>
+
+        @if (summary(); as total) {
+          <p class="total" [class.is-busy]="counting()" role="status">
+            <strong>{{ total.total ? people(total.total) + (total.total === 1 ? ' lo recibirá' : ' lo recibirán') : 'Todavía nadie lo recibirá' }}</strong>
+            @if (out()) {
+              <span>Quedan fuera: {{ out() }}</span>
+            }
+          </p>
+        }
+        @for (item of importedLeads(); track item.origin) {
+          <div class="notice is-warn">
+            <lucide-icon [img]="icons.TriangleAlert" [size]="18" />
+            <p>{{ count(item.count) }} vienen de «{{ item.origin }}». Resend prohíbe escribir a contactos sacados de internet y puede suspender tu cuenta, y con ella los recibos y facturas que mandas por correo.</p>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <h3>El correo</h3>
+        <label class="field">
+          <span>Asunto</span>
+          <input type="text" maxlength="200" [value]="form().subject" (input)="set('subject', $any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span>Texto junto al asunto (opcional)</span>
+          <input type="text" maxlength="200" [value]="form().preheader" (input)="set('preheader', $any($event.target).value)" />
+          <small>Lo que se alcanza a leer en la bandeja antes de abrir.</small>
+        </label>
+
+        <div class="modes" role="group" aria-label="Cómo se arma el correo">
+          <button type="button" [class.is-on]="form().content.mode === 'simple'" [attr.aria-pressed]="form().content.mode === 'simple'" (click)="setContent({ mode: 'simple' })">Escribirlo aquí</button>
+          <button type="button" [class.is-on]="form().content.mode === 'html'" [attr.aria-pressed]="form().content.mode === 'html'" (click)="setContent({ mode: 'html' })">Pegar mi HTML</button>
+        </div>
+
+        @if (form().content.mode === 'simple') {
+          <div class="field">
+            <span>Imagen (opcional)</span>
+            <div class="image">
+              @if (imageUrl(); as url) {
+                <img [src]="url" alt="Imagen del correo" />
+                <button type="button" class="lp-btn" (click)="removeImage()"><lucide-icon [img]="icons.X" [size]="14" />Quitar</button>
+              } @else {
+                <button type="button" class="lp-btn" [disabled]="busy()" (click)="file.click()"><lucide-icon [img]="icons.ImagePlus" [size]="15" />Subir imagen</button>
+              }
+              <input #file type="file" [accept]="imageTypes" hidden (change)="uploadImage($event)" />
+            </div>
+          </div>
+          <label class="field">
+            <span>Título (opcional)</span>
+            <input type="text" maxlength="200" [value]="form().content.title" (input)="setContent({ title: $any($event.target).value })" />
+          </label>
+          <div class="field">
+            <span id="body-label">Mensaje</span>
+            <div class="tools" role="group" aria-label="Agregar al mensaje">
+              @for (token of tokens; track token.value) {
+                <button type="button" (click)="insert(body, token.value)">{{ token.label }}</button>
+              }
+              <button type="button" aria-label="Negritas" (click)="insert(body, '**', true)"><lucide-icon [img]="icons.Bold" [size]="15" /></button>
+            </div>
+            <textarea #body rows="10" maxlength="20000" aria-labelledby="body-label" [value]="form().content.body" (input)="setContent({ body: $any($event.target).value })"></textarea>
+            <small>Cada persona ve sus propios datos. Un renglón que empieza con guion se vuelve lista.</small>
+          </div>
+          <div class="pair">
+            <label class="field">
+              <span>Texto del botón (opcional)</span>
+              <input type="text" maxlength="60" placeholder="Ver fotos" [value]="form().content.button_text" (input)="setContent({ button_text: $any($event.target).value })" />
+            </label>
+            <label class="field">
+              <span>Liga del botón</span>
+              <input type="url" maxlength="1000" placeholder="https://" [value]="form().content.button_url" (input)="setContent({ button_url: $any($event.target).value })" />
+            </label>
+          </div>
+        } @else {
+          <label class="field">
+            <span>Código HTML</span>
+            <textarea class="code" rows="16" maxlength="60000" spellcheck="false" [value]="form().content.html" (input)="setContent({ html: $any($event.target).value })"></textarea>
+            <small>El pie con la dirección y la baja se agrega solo.</small>
+          </label>
+        }
+      </section>
+    </fieldset>
+
+    <app-email-preview class="preview" [email]="preview()" [sender]="sender()" />
+  </div>
+</div>

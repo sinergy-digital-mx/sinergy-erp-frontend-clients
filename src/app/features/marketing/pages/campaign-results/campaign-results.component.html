@@ -1,0 +1,110 @@
+@if (campaign(); as campaign) {
+  <div class="list-page">
+    <header class="list-head head">
+      <div class="list-head__lead">
+        <a class="back" routerLink="/marketing">Correos masivos</a>
+        <span aria-hidden="true">/</span>
+        <h2 [title]="campaign.name">{{ campaign.name }}</h2>
+        <span class="lp-status" [attr.data-tone]="statuses[campaign.status].tone">{{ statuses[campaign.status].label }}</span>
+      </div>
+      <div class="list-head__actions">
+        <button type="button" class="lp-btn" aria-label="Ver el correo" (click)="seeEmail()"><lucide-icon [img]="icons.Eye" [size]="15" /><span>Ver correo</span></button>
+        @if (canCreate) {
+          <button type="button" class="lp-btn" aria-label="Duplicar" [disabled]="busy()" (click)="duplicate()"><lucide-icon [img]="icons.Copy" [size]="14" /><span>Duplicar</span></button>
+        }
+        @if (canSend) {
+          @if (campaign.status === 'scheduled') {
+            <button type="button" class="lp-btn" [disabled]="busy()" (click)="cancel()">Quitar programación</button>
+          }
+          @if (campaign.status === 'sending' || campaign.status === 'paused') {
+            <button type="button" class="lp-btn" [disabled]="busy()" (click)="cancel()">Cancelar</button>
+          }
+          @if (campaign.status === 'sending') {
+            <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy()" (click)="act('pause')"><lucide-icon [img]="icons.Pause" [size]="14" />Detener</button>
+          }
+          @if (campaign.status === 'paused') {
+            <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy()" (click)="act('resume')"><lucide-icon [img]="icons.Play" [size]="14" />Reanudar</button>
+          }
+        }
+      </div>
+    </header>
+
+    @if (campaign.status === 'sending') {
+      <div class="bar" role="progressbar" aria-label="Avance del envío" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progress()"><span [style.width.%]="progress()"></span></div>
+    }
+
+    <app-stat-strip [items]="stats()" [activeKey]="filter()" (select)="select($event)" />
+
+    <div class="list-body">
+      @if (notice()) {
+        <div class="notice" [class.is-warn]="campaign.status === 'paused'">
+          @if (campaign.status === 'paused') {
+            <lucide-icon [img]="icons.TriangleAlert" [size]="18" />
+          }
+          <p>{{ notice() }}</p>
+        </div>
+      }
+      @if (!campaign.tracking && campaign.status !== 'scheduled') {
+        <div class="notice"><p>Para saber quién lo recibió y quién lo abrió, <a routerLink="/marketing/configuracion">activa el seguimiento de entregas</a>.</p></div>
+      }
+
+      <div class="list-filters">
+        <div class="list-filters__fields">
+          <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Nombre o correo" (searchChange)="filterSearch($event)" />
+          @if (filter() || search()) {
+            <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clear()">Limpiar</button>
+          }
+        </div>
+      </div>
+
+      @if (result(); as page) {
+        @if (!page.data.length) {
+          <div class="lg-empty"><strong>Nadie en esta lista</strong><button type="button" class="lp-btn" (click)="clear()">Ver todos</button></div>
+        } @else {
+          <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+            <table class="lg-table">
+              <thead><tr><th>Persona</th><th>De dónde</th><th>Qué pasó</th><th>Cuándo</th></tr></thead>
+              <tbody>
+                @for (row of page.data; track row.id) {
+                  @let last = state(row);
+                  <tr>
+                    <td class="main">
+                      <div class="lp-cell">
+                        <span class="lp-cell__main">{{ row.full_name || row.email }}</span>
+                        @if (row.full_name) { <span class="lp-cell__sub">{{ row.email }}</span> }
+                      </div>
+                    </td>
+                    <td>{{ sources[row.source] }}</td>
+                    <td>
+                      <div class="lp-cell">
+                        <span class="lp-status" [attr.data-tone]="last.tone">{{ last.label }}</span>
+                        @if (row.error) { <span class="lp-cell__sub" [title]="row.error">{{ row.error }}</span> }
+                      </div>
+                    </td>
+                    <td class="lp-num">{{ stamp(last.at) || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="lp-cards lp-mobile-only">
+            @for (row of page.data; track row.id) {
+              @let last = state(row);
+              <div class="lp-card lp-card--static">
+                <span class="lp-card__row"><span class="lp-card__title">{{ row.full_name || row.email }}</span></span>
+                <span class="lp-card__row">
+                  <span class="lp-status" [attr.data-tone]="last.tone">{{ last.label }}</span>
+                  <span class="lp-card__side">{{ stamp(last.at) }}</span>
+                </span>
+                <span class="lp-card__meta">{{ row.error || (row.full_name ? row.email : sources[row.source]) }}</span>
+              </div>
+            }
+          </div>
+          <app-list-pager [page]="page.page" [limit]="page.limit" [total]="page.total" [busy]="loading()" (pageChange)="goTo($event)" />
+        }
+      } @else {
+        <div class="lp-cards lp-cards--single" aria-busy="true"><div class="lp-card lp-card--skeleton"></div><div class="lp-card lp-card--skeleton"></div></div>
+      }
+    </div>
+  </div>
+}

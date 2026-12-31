@@ -1,0 +1,112 @@
+@if (settings(); as saved) {
+  <div class="settings">
+    <section class="card">
+      <h3>De quién sale</h3>
+      @if (saved.sender; as sender) {
+        <dl>
+          <div><dt>Remitente</dt><dd>{{ sender.name || sender.email }}</dd></div>
+          <div><dt>Correo</dt><dd>{{ sender.email }}</dd></div>
+          @if (sender.reply_to !== sender.email) {
+            <div><dt>Respuestas a</dt><dd>{{ sender.reply_to }}</dd></div>
+          }
+        </dl>
+        <a class="link" [routerLink]="mailerRoute">Cambiar la cuenta de Resend</a>
+      } @else {
+        <div class="notice is-warn">
+          <lucide-icon [img]="TriangleAlert" [size]="18" />
+          <p>Falta la cuenta de Resend con su correo de salida. <a [routerLink]="mailerRoute">Agregarla</a></p>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <h3>Tu empresa en el correo</h3>
+      <div class="grid">
+        <label class="field">
+          <span>Nombre</span>
+          <input type="text" maxlength="160" [disabled]="!canEdit" [value]="form().company_name" (input)="set('company_name', $any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span>Color</span>
+          <input type="color" [disabled]="!canEdit" [value]="form().color" (input)="set('color', $any($event.target).value)" />
+        </label>
+        <label class="field is-wide">
+          <span>Dirección</span>
+          <input type="text" maxlength="300" placeholder="Calle, número, ciudad y estado" [disabled]="!canEdit" [value]="form().address" (input)="set('address', $any($event.target).value)" />
+          <small>Obligatoria. Va al pie de todos los correos, junto con la liga para darse de baja.</small>
+        </label>
+        <div class="field is-wide">
+          <span>Logo</span>
+          <div class="logo">
+            @if (logoUrl(); as url) {
+              <img [src]="url" alt="Logo actual" />
+            } @else {
+              <em>Sin logo sale el nombre de la empresa</em>
+            }
+            @if (canEdit) {
+              <input #logo type="file" accept="image/jpeg,image/png,image/gif" hidden (change)="uploadLogo($event)" />
+              <button type="button" class="lp-btn" [disabled]="busy()" (click)="logo.click()">{{ logoUrl() ? 'Cambiar' : 'Subir logo' }}</button>
+              @if (logoUrl()) {
+                <button type="button" class="lp-btn" (click)="removeLogo()">Quitar</button>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Ritmo de envío</h3>
+      <label class="field is-short">
+        <span>Correos por día, como máximo</span>
+        <input type="number" min="1" max="50000" step="1" inputmode="numeric" [disabled]="!canEdit" [value]="form().daily_limit" (input)="set('daily_limit', +$any($event.target).value)" />
+      </label>
+      <p class="hint">Lo que pase del tope sigue solo al día siguiente. Si nunca has mandado correos masivos, empieza con pocos: mandar miles de golpe hace que lleguen a no deseados.</p>
+    </section>
+
+    @if (canEdit) {
+      <div class="save">
+        <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy() || !changed() || !valid()" (click)="save()">Guardar cambios</button>
+      </div>
+    }
+
+    <section class="card">
+      <h3>
+        Seguimiento de entregas
+        <span class="lp-status" [attr.data-tone]="saved.tracking ? 'good' : 'neutral'">{{ saved.tracking ? 'Activado' : 'Apagado' }}</span>
+      </h3>
+      <p class="hint">Resend avisa quién recibió el correo y cuáles no existen, y esos se quitan solos de los siguientes envíos. Para ver también quién lo abrió o dio clic, prende «Open tracking» y «Click tracking» en tu dominio dentro de Resend.</p>
+      @if (canEdit) {
+        @if (saved.tracking) {
+          <button type="button" class="lp-btn" [disabled]="busy()" (click)="disableTracking()">Desactivar</button>
+        } @else {
+          @if (manual()) {
+            <ol class="steps">
+              <li>En Resend abre «Webhooks» y elige «Add Webhook».</li>
+              <li>
+                Pega esta liga: <code>{{ saved.tracking_url }}</code>
+                <button type="button" class="lp-btn" (click)="copyUrl(saved.tracking_url)">Copiar</button>
+              </li>
+              <li>Marca los eventos de «email»: delivered, opened, clicked, bounced, complained, failed y suppressed.</li>
+              <li>Copia el «Signing Secret» que te da y pégalo aquí.</li>
+            </ol>
+            <label class="field">
+              <span>Signing Secret</span>
+              <input type="password" autocomplete="off" placeholder="whsec_…" [value]="secret()" (input)="secret.set($any($event.target).value)" />
+            </label>
+          }
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="busy() || !saved.sender || (manual() && !secret().trim())" (click)="enableTracking()">
+            {{ busy() ? 'Un momento…' : 'Activar seguimiento' }}
+          </button>
+        }
+      }
+    </section>
+  </div>
+} @else if (failed()) {
+  <div class="settings state">
+    <p>No se pudo cargar la configuración.</p>
+    <button type="button" class="lp-btn" (click)="load()">Reintentar</button>
+  </div>
+} @else {
+  <div class="settings" aria-busy="true"><div class="card is-empty"></div><div class="card is-empty"></div></div>
+}

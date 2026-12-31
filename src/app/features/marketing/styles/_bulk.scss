@@ -1,0 +1,197 @@
+// Piezas comunes de Correos masivos. La tabla y las pestañas salen de Contabilidad para verse igual.
+@use '../../general-ledger/styles/ledger' as ledger;
+
+$border: #e5e7eb;
+$ink: #0f172a;
+$body: #334155;
+$muted: #64748b;
+$accent: #2563eb;
+
+@mixin list {
+  @include ledger.tab;
+  @include ledger.table;
+
+  .is-loading {
+    opacity: 0.6;
+  }
+
+  .lp-card__actions {
+    margin-top: 6px;
+  }
+
+  .main {
+    max-width: 0;
+    width: 40%;
+  }
+}
+
+// Página que llena el alto con su propio encabezado.
+@mixin page {
+  :host {
+    display: block;
+    min-width: 0;
+  }
+
+  @media (min-width: 1280px) {
+    .list-page {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+    }
+  }
+}
+
+@mixin fields {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+
+    > span {
+      color: $body;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+
+    small {
+      color: $muted;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    :is(input:not([type='color']), select, textarea):not(#x-none) {
+      width: 100%;
+      min-height: 38px !important;
+      padding: 0 11px !important;
+      border: 1px solid #d1d5db !important;
+      border-radius: 8px !important;
+      background-color: #fff;
+      color: $ink;
+      font: inherit;
+      font-size: 0.9rem !important;
+
+      &:focus {
+        border-color: #6366f1 !important;
+        outline: 2px solid rgba(99, 102, 241, 0.18);
+      }
+    }
+
+    input:not(#x-none),
+    select:not(#x-none) {
+      height: 38px !important;
+    }
+
+    textarea:not(#x-none):not([type='color']) {
+      padding: 9px 11px !important;
+      line-height: 1.55;
+      resize: vertical;
+    }
+  }
+
+  // iOS acerca la pantalla si la letra del campo mide menos de 16px.
+  @media (max-width: 1023px) {
+    .field :is(input:not([type='color']), select, textarea):not(#x-none) {
+      font-size: 16px !important;
+    }
+
+    .field :is(input:not([type='color']), select):not(#x-none) {
+      height: 42px !important;
+    }
+  }
+}
+
+// Encabezado de una campaña: volver, nombre y estado en un renglón.
+@mixin crumbs {
+  .head {
+    .list-head__lead {
+      flex: 1 1 0;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+      color: #94a3b8;
+    }
+
+    h2 {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lp-status {
+      flex-shrink: 0;
+    }
+  }
+
+  .back {
+    flex-shrink: 0;
+    color: $muted;
+    font-size: 0.84rem;
+
+    &:hover {
+      color: $ink;
+    }
+  }
+
+  // Celular: el nombre en su renglón y los botones abajo.
+  @media (max-width: 640px) {
+    .head {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      height: auto;
+      padding-block: 0.65rem;
+
+      .list-head__lead {
+        flex-basis: 100%;
+      }
+
+      .list-head__actions {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+    }
+
+    .back,
+    .back + span {
+      display: none;
+    }
+  }
+}
+
+@mixin notice {
+  .notice {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-size: 0.84rem;
+    line-height: 1.5;
+
+    lucide-icon {
+      flex-shrink: 0;
+    }
+
+    p {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    &.is-warn {
+      background: #fff7ed;
+      color: #7c2d12;
+    }
+  }
+}

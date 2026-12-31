@@ -1,0 +1,168 @@
+@use '../../styles/bulk';
+
+@include bulk.fields;
+@include bulk.notice;
+
+:host {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0.9rem 0.75rem 2.5rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid bulk.$border;
+  border-radius: 10px;
+  background: #fff;
+
+  > .field,
+  > .grid,
+  > .notice {
+    width: 100%;
+  }
+
+  &.is-empty {
+    min-height: 150px;
+    background: #f8fafc;
+  }
+}
+
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0;
+  color: bulk.$ink;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 0.8rem 1.5rem;
+  width: 100%;
+  margin: 0;
+
+  dt {
+    color: bulk.$muted;
+    font-size: 0.78rem;
+  }
+
+  dd {
+    margin: 0;
+    color: bulk.$ink;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.link {
+  color: bulk.$accent;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 0.9rem 1rem;
+
+  .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.field input[type='color'] {
+  width: 100%;
+  height: 38px;
+  padding: 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.card > .is-short {
+  max-width: 260px;
+}
+
+.logo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+
+  img {
+    max-width: 200px;
+    height: 48px;
+    object-fit: contain;
+  }
+
+  em {
+    color: bulk.$muted;
+    font-size: 0.84rem;
+    font-style: normal;
+  }
+}
+
+.hint {
+  max-width: 68ch;
+  margin: 0;
+  color: bulk.$muted;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.save {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: decimal;
+  color: bulk.$body;
+  font-size: 0.86rem;
+  line-height: 1.55;
+
+  li {
+    display: list-item;
+  }
+
+  code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: #f1f5f9;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+.state {
+  align-items: center;
+  padding-top: 4rem;
+  color: bulk.$muted;
+}
+
+.lp-btn {
+  height: 34px;
+}

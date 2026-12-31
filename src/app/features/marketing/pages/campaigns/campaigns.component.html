@@ -1,0 +1,94 @@
+<app-stat-strip [items]="stats()" [activeKey]="status()" [loading]="!result()" (select)="filterStatus($event)" />
+
+<div class="list-body">
+  <div class="list-filters">
+    <div class="list-filters__fields">
+      <app-search class="lp-search" [showSearchIcon]="true" [default_value]="search()" placeholder="Nombre o asunto" (searchChange)="filterSearch($event)" />
+      @if (hasFilters()) {
+        <button type="button" class="list-filters__clear" aria-label="Limpiar filtros" data-tip="Limpiar filtros" (click)="clear()">Limpiar</button>
+      }
+    </div>
+  </div>
+
+  @if (result(); as page) {
+    @if (!page.data.length) {
+      <div class="lg-empty">
+        @if (hasFilters()) {
+          <strong>Ninguna campaña coincide</strong>
+          <button type="button" class="lp-btn" (click)="clear()">Limpiar filtros</button>
+        } @else {
+          <strong>Todavía no hay campañas</strong>
+          <span>Escribe un correo una vez y mándalo a tus clientes, a un grupo o a una lista.</span>
+          @if (canCreate) {
+            <a class="lp-btn lp-btn--primary" routerLink="/marketing/nueva">Crear la primera</a>
+          }
+        }
+      </div>
+    } @else {
+      <div class="lg-table-wrap lp-desktop-only" [class.is-loading]="loading()">
+        <table class="lg-table">
+          <thead>
+            <tr>
+              <th>Campaña</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th class="is-num">Enviados</th>
+              <th class="is-num">Abiertos</th>
+              <th class="is-num">Clics</th>
+              <th class="is-num">Bajas</th>
+              <th aria-hidden="true"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of page.data; track row.id) {
+              <tr class="is-link" tabindex="0" (click)="open(row)" (keydown.enter)="open(row)">
+                <td class="main">
+                  <div class="lp-cell">
+                    <span class="lp-cell__main" [title]="row.name">{{ row.name }}</span>
+                    <span class="lp-cell__sub" [title]="row.notice || row.subject">{{ row.notice || row.subject || 'Sin asunto' }}</span>
+                  </div>
+                </td>
+                <td><span class="lp-status" [attr.data-tone]="statuses[row.status].tone">{{ statuses[row.status].label }}</span></td>
+                <td class="lp-num">{{ when(row) }}</td>
+                <td class="is-num">{{ progress(row) }}</td>
+                <td class="is-num">{{ row.counts.delivered ? percent(row.counts.opened, row.counts.sent) : '—' }}</td>
+                <td class="is-num">{{ row.counts.delivered ? percent(row.counts.clicked, row.counts.sent) : '—' }}</td>
+                <td class="is-num">{{ row.counts.total ? count(row.counts.unsubscribed) : '—' }}</td>
+                <td class="lp-row-go" aria-hidden="true">›</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="lp-cards lp-mobile-only">
+        @for (row of page.data; track row.id) {
+          <button type="button" class="lp-card" [class.lp-card--alert]="row.status === 'paused'" (click)="open(row)">
+            <span class="lp-card__row">
+              <span class="lp-card__title">{{ row.name }}</span>
+              <span class="lp-status" [attr.data-tone]="statuses[row.status].tone">{{ statuses[row.status].label }}</span>
+            </span>
+            <span class="lp-card__row">
+              <span class="lp-card__amount">{{ row.counts.total ? progress(row) + ' enviados' : 'Sin enviar' }}</span>
+              <span class="lp-card__side">{{ when(row) }}</span>
+            </span>
+            <span class="lp-card__meta">{{ row.notice || row.subject || 'Sin asunto' }}</span>
+          </button>
+        }
+      </div>
+
+      <app-list-pager [page]="page.page" [limit]="page.limit" [total]="page.total" [busy]="loading()" (pageChange)="goTo($event)" />
+    }
+  } @else if (failed()) {
+    <div class="lg-empty">
+      <strong>No se pudieron cargar las campañas</strong>
+      <button type="button" class="lp-btn" (click)="load()">Reintentar</button>
+    </div>
+  } @else {
+    <div class="lp-cards lp-cards--single" aria-busy="true">
+      @for (slot of [1, 2, 3]; track slot) {
+        <div class="lp-card lp-card--skeleton"></div>
+      }
+    </div>
+  }
+</div>
