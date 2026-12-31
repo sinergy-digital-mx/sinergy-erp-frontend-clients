@@ -122,6 +122,21 @@ export interface PageChange {
       cursor: default;
     }
 
+    /* Con tabla: es el pie de la misma caja. La tabla pierde su borde de abajo en _list-page.scss. */
+    @media (min-width: 1280px) {
+      :host {
+        margin-top: 0;
+        border-top-color: #eef0f3;
+        border-radius: 0 0 10px 10px;
+        color: #94a3b8;
+        font-size: 12px;
+      }
+
+      .range strong {
+        color: #475569;
+      }
+    }
+
     @media (max-width: 1023px) {
       :host {
         min-height: 52px;
