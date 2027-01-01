@@ -1,0 +1,54 @@
+<figure class="ac">
+  <figcaption class="ac__head">
+    <div>
+      <strong>{{ chart().title }}</strong>
+      <small>{{ chart().subtitle }}</small>
+    </div>
+    <button type="button" class="ac__toggle" [attr.aria-pressed]="showTable()" (click)="showTable.set(!showTable())">
+      {{ showTable() ? 'Ver gráfica' : 'Ver tabla' }}
+    </button>
+  </figcaption>
+
+  @if (showTable()) {
+    <div class="ac__scroll">
+      <table class="ac__table">
+        <tbody>
+          @for (bar of bars(); track $index) {
+            <tr><th scope="row">{{ bar.detail }}</th><td>{{ bar.text }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (chart().kind === 'columns') {
+    @if (detail(); as item) {
+      <p class="ac__detail">{{ item.prefix }}{{ item.detail }} <strong>{{ item.text }}</strong></p>
+    }
+    <div class="ac__plot" aria-hidden="true" (mouseleave)="hovered.set(null)">
+      <span class="ac__max">{{ maxLabel() }}</span>
+      @for (bar of bars(); track $index; let i = $index) {
+        <div class="ac__slot" [class.is-dim]="hovered() !== null && hovered() !== i" (mouseenter)="hovered.set(i)" (click)="hovered.set(i)">
+          <span class="ac__col" [style.height.%]="bar.size"></span>
+        </div>
+      }
+    </div>
+    <div class="ac__axis" aria-hidden="true">
+      @for (bar of bars(); track $index) {
+        <span>@if (bar.showLabel) { <em>{{ bar.label }}</em> }</span>
+      }
+    </div>
+  } @else {
+    <ul class="ac__bars">
+      @for (bar of bars(); track $index) {
+        <li [title]="bar.label + ': ' + bar.text">
+          <span class="ac__name">{{ bar.label }}</span>
+          <span class="ac__value">{{ bar.text }}</span>
+          <span class="ac__track"><span class="ac__bar" [style.width.%]="bar.size"></span></span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (chart().note) {
+    <p class="ac__note">{{ chart().note }}</p>
+  }
+</figure>

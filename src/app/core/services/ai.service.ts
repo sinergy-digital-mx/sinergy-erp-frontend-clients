@@ -179,6 +179,16 @@ export interface AiPurchaseReview {
 /** Acción que propone el Asistente IA; se confirma en la pantalla. */
 export type AiAssistantAction =
   | {
+      type: 'chart';
+      kind: 'columns' | 'bars';
+      title: string;
+      subtitle: string;
+      format: 'number' | 'money';
+      currency: string | null;
+      points: Array<{ label: string; value: number; detail?: string }>;
+      note: string | null;
+    }
+  | {
       type: 'create_driver';
       data: { first_name: string; last_name: string; email: string; phone: string; driver_license_number: string; driver_rfc: string };
     }

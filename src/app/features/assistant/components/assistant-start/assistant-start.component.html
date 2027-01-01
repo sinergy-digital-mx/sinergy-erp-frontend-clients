@@ -1,0 +1,117 @@
+@if (active(); as topic) {
+  <section class="st-panel" [attr.aria-label]="topic.title">
+    <header class="st-panel__head">
+      <button type="button" class="st-back" (click)="back()" aria-label="Volver a los temas"><i class="fi fi-rr-arrow-left"></i></button>
+      <span class="st-icon" [attr.data-tone]="topic.tone"><i class="fi" [class]="topic.icon"></i></span>
+      <div>
+        <h3>{{ topic.title }}</h3>
+        <p>{{ topic.hint }}</p>
+      </div>
+    </header>
+
+    @if (topic.chart) {
+      <div class="st-group" role="group" aria-label="Qué medir">
+        <span class="st-label">Quiero ver</span>
+        <div class="st-chips">
+          @for (item of measures; track item.id) {
+            <button type="button" class="st-chip" [attr.aria-pressed]="measure() === item.id" (click)="measure.set(item.id)">{{ item.label }}</button>
+          }
+        </div>
+      </div>
+      <div class="st-group" role="group" aria-label="Agrupar por">
+        <span class="st-label">Por</span>
+        <div class="st-chips">
+          @for (item of groups; track item.id) {
+            <button type="button" class="st-chip" [attr.aria-pressed]="group() === item.id" (click)="group.set(item.id)">{{ item.label }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (topic.periods) {
+      <div class="st-group" role="group" aria-label="Periodo">
+        <span class="st-label">Periodo</span>
+        <div class="st-chips">
+          @for (item of periods; track item.id) {
+            <button type="button" class="st-chip" [attr.aria-pressed]="period() === item.id" (click)="period.set(item.id)">{{ item.label }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (topic.chart) {
+      <button type="button" class="lp-btn lp-btn--primary st-submit" [disabled]="busy()" (click)="sendChart()">
+        <i class="fi fi-rr-chart-histogram"></i> Ver gráfica
+      </button>
+    }
+
+    @if (topic.asks?.length) {
+      <div class="st-asks">
+        @for (item of topic.asks; track item.label) {
+          <button type="button" class="st-ask" [disabled]="busy()" (click)="sendAsk(item)">
+            <span>{{ item.label }}</span><i class="fi fi-rr-angle-small-right"></i>
+          </button>
+        }
+      </div>
+    }
+
+    @if (topic.form; as form) {
+      <form class="st-form" [class.st-form--inline]="!form.file && form.fields.length === 1" (submit)="sendForm($event)">
+        @if (form.file; as slot) {
+          <div class="st-field">
+            <span class="st-label">{{ slot.label }}</span>
+            @if (file(); as picked) {
+              <div class="st-file">
+                @if (picked.preview) { <img [src]="picked.preview" alt="" /> } @else { <i class="fi fi-rr-file-pdf"></i> }
+                <span>{{ picked.file.name }}</span>
+                <button type="button" (click)="clearFile()">Quitar</button>
+              </div>
+            } @else {
+              <label class="st-drop" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+                <i class="fi fi-rr-cloud-upload"></i>
+                <span>Elige o arrastra el archivo</span>
+                <input type="file" [accept]="slot.accept" (change)="pick($event)" />
+              </label>
+            }
+            @if (fileError(); as error) { <p class="st-error" role="alert">{{ error }}</p> }
+          </div>
+        }
+        @for (field of form.fields; track field.key) {
+          <label class="st-field">
+            <span class="st-label">{{ field.label }}</span>
+            @if (field.multiline) {
+              <textarea
+                class="form-input st-textarea"
+                rows="2"
+                [placeholder]="field.placeholder"
+                [value]="values()[field.key] || ''"
+                (input)="setValue(field.key, $any($event.target).value)"></textarea>
+            } @else {
+              <input
+                type="text"
+                class="form-input st-input"
+                [placeholder]="field.placeholder"
+                [value]="values()[field.key] || ''"
+                (input)="setValue(field.key, $any($event.target).value)" />
+            }
+          </label>
+        }
+        <button type="submit" class="lp-btn lp-btn--primary st-submit" [disabled]="!ready()">{{ form.submit }}</button>
+      </form>
+    }
+  </section>
+} @else {
+  <section class="st-home">
+    <h3>¿En qué te ayudo?</h3>
+    <p>Elige un tema o escribe tu pregunta abajo.</p>
+    <div class="st-grid">
+      @for (topic of topics; track topic.id) {
+        <button type="button" class="st-card" [attr.data-topic]="topic.id" (click)="open(topic)">
+          <span class="st-icon" [attr.data-tone]="topic.tone"><i class="fi" [class]="topic.icon"></i></span>
+          <strong>{{ topic.title }}</strong>
+          <small>{{ topic.hint }}</small>
+        </button>
+      }
+    </div>
+  </section>
+}

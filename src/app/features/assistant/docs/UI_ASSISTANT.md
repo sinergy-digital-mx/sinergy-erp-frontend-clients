@@ -1,5 +1,12 @@
 # UI — Asistente IA
 
+## 2026-12-31 — Inicio con cuadritos y gráficas en el chat
+
+- El inicio ya no tiene frases sueltas: son cuadritos por tema (`components/assistant-start`, temas en `utils/assistant-topics.util.ts`). Cada uno sale solo con su permiso.
+- Órdenes, Clientes y Productos abren preguntas de un toque; donde aplica se elige el periodo. Gráficas se arma con botones: qué medir, por qué y de cuándo.
+- Crear una orden, Foto a un producto, Promoción por WhatsApp y Nuevo chofer abren un formulario corto con su archivo. Al enviar se manda el mensaje al asistente; nada se guarda sin la tarjeta de confirmación.
+- Acción `chart` en el chat (`components/assistant-chart`): columnas para tiempo, barras para comparar, con «Ver tabla». Los números vienen del servidor, no de la IA.
+
 ## 2026-12-17 — Micrófono y envío por WhatsApp
 
 - Botón de micrófono junto al clip: dicta en español (Chrome/Edge) y el texto queda en la caja para corregirlo antes de enviar.

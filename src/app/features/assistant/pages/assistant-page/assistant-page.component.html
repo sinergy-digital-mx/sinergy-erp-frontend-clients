@@ -14,16 +14,7 @@
     <div class="as-chat">
       <div class="as-scroll" #scroller>
         @if (!messages().length) {
-          <div class="as-welcome">
-            <div class="as-welcome__icon"><i class="fi fi-rr-sparkles"></i></div>
-            <h3>¿En qué te ayudo?</h3>
-            <p>Consulto órdenes, ventas, clientes, productos y choferes según tus permisos. Las altas te las dejo listas para confirmar.</p>
-            <div class="as-suggestions">
-              @for (item of suggestions; track item) {
-                <button type="button" class="as-suggestion" (click)="useSuggestion(item)">{{ item }}</button>
-              }
-            </div>
-          </div>
+          <app-assistant-start [busy]="sending()" (ask)="startFrom($event)" />
         }
 
         @for (message of messages(); track message.id) {
@@ -262,6 +253,8 @@
                     }
                   </div>
                 }
+              } @else if (asChart(card); as chart) {
+                <app-assistant-chart class="as-chart" [chart]="chart" />
               } @else if (asNavigate(card); as nav) {
                 <div class="as-card">
                   <button type="button" class="lp-btn lp-btn--primary" (click)="openLink(card)">

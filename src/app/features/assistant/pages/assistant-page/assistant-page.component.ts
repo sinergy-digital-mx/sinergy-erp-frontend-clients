@@ -7,6 +7,8 @@ import { ToastService } from '../../../../core/services/toast.service';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { ShippingService } from '../../../logistics/services/shipping.service';
 import { ProductService } from '../../../settings/services/product.service';
+import { AssistantChartComponent } from '../../components/assistant-chart/assistant-chart.component';
+import { AssistantStartComponent, AssistantStartRequest } from '../../components/assistant-start/assistant-start.component';
 import { firstValueFrom } from 'rxjs';
 import { downscaleImage } from '../../../../core/utils/image-downscale.util';
 import { chatMarkdownToHtml } from '../../../../core/utils/chat-markdown.util';
@@ -84,15 +86,6 @@ interface PendingFile {
   preview: string | null;
 }
 
-const SUGGESTIONS = [
-  '¿Cuántas órdenes tuve hoy?',
-  '¿Cuánto vendí esta semana?',
-  'Dame el estatus de la orden OSV-',
-  'Crea un chofer (adjunta la licencia)',
-  'Sube esta foto al producto… (adjunta la foto)',
-  'Manda esta promoción por WhatsApp a… (adjunta la imagen o PDF)',
-];
-
 /**
  * Asistente IA central (submódulo «Asistente IA»). El chat vive en la pantalla; cada mensaje va al
  * backend con el historial en texto. Las altas llegan como tarjetas y se guardan con los endpoints de siempre.
@@ -100,7 +93,7 @@ const SUGGESTIONS = [
 @Component({
   selector: 'app-assistant-page',
   standalone: true,
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, AssistantStartComponent, AssistantChartComponent],
   templateUrl: './assistant-page.component.html',
   styleUrls: ['./assistant-page.component.scss'],
 })
@@ -117,7 +110,6 @@ export class AssistantPageComponent implements OnDestroy {
 
   /** Submódulo prendido y usuario administrador (el backend lo vuelve a revisar). */
   readonly enabled = this.auth.hasFeature(SUBMODULES.aiAssistant) && this.auth.hasAnyAdminRole();
-  readonly suggestions = SUGGESTIONS;
   readonly messages = signal<ChatMessage[]>([]);
   readonly draft = signal('');
   readonly files = signal<PendingFile[]>([]);
@@ -187,9 +179,12 @@ export class AssistantPageComponent implements OnDestroy {
     this.recording.set(false);
   }
 
-  useSuggestion(text: string): void {
-    this.draft.set(text);
-    this.input()?.nativeElement.focus();
+  /** Pregunta armada en el inicio (con su archivo): se manda de una vez. */
+  startFrom(request: AssistantStartRequest): void {
+    if (this.sending()) return;
+    if (request.file) this.addFiles([request.file]);
+    this.draft.set(request.text);
+    void this.send();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -203,6 +198,10 @@ export class AssistantPageComponent implements OnDestroy {
     const target = event.target as HTMLInputElement;
     const picked = Array.from(target.files ?? []);
     target.value = '';
+    this.addFiles(picked);
+  }
+
+  private addFiles(picked: File[]): void {
     const next = [...this.files()];
     for (const file of picked) {
       const isImage = file.type.startsWith('image/');
@@ -320,6 +319,10 @@ export class AssistantPageComponent implements OnDestroy {
 
   asDriver(card: ActionCard): DriverAction['data'] | null {
     return card.action.type === 'create_driver' ? card.action.data : null;
+  }
+
+  asChart(card: ActionCard): Extract<AiAssistantAction, { type: 'chart' }> | null {
+    return card.action.type === 'chart' ? card.action : null;
   }
 
   asNavigate(card: ActionCard): Extract<AiAssistantAction, { type: 'navigate' }> | null {
