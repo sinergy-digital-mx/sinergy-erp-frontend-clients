@@ -1,14 +1,17 @@
 {
-  "version": "0.0.572",
-  "buildId": "0.0.572-1798771463808",
-  "builtAt": "2027-01-01T02:44:23.808Z",
+  "version": "0.0.573",
+  "buildId": "0.0.573-1798774709558",
+  "builtAt": "2027-01-01T03:38:29.558Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "backend",
-      "message": "Órdenes de compra con IA: se corrigió el error que rechazaba las imágenes y documentos",
-      "module": "purchase-orders",
-      "moduleLabel": "Órdenes de compra"
+      "scope": "frontend",
+      "message": "Importación de inventario: ahora pregunta si la existencia del almacén se suma o se reemplaza",
+      "module": "inventory",
+      "moduleLabel": "Inventario",
+      "requires": [
+        "madereria_inventory_import"
+      ]
     }
   ]
 }
