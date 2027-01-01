@@ -1,17 +1,14 @@
 {
-  "version": "0.0.573",
-  "buildId": "0.0.573-1798774709558",
-  "builtAt": "2027-01-01T03:38:29.558Z",
+  "version": "0.0.574",
+  "buildId": "0.0.574-1798777206026",
+  "builtAt": "2027-01-01T04:20:06.026Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Importación de inventario: ahora pregunta si la existencia del almacén se suma o se reemplaza",
-      "module": "inventory",
-      "moduleLabel": "Inventario",
-      "requires": [
-        "madereria_inventory_import"
-      ]
+      "message": "Asistente IA: inicio con cuadritos por tema, gráficas de ventas en el chat y métricas de clientes por periodo y sucursal",
+      "module": "settings",
+      "moduleLabel": "Configuración"
     }
   ]
 }
