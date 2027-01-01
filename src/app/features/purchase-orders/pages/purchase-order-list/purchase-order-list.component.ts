@@ -19,6 +19,7 @@ import {
   getPurchaseOrderListFiscalLabel,
   getPurchaseOrderListWarehouseLabel,
 } from '../../utils/purchase-order-display.util';
+import { PurchaseTabsComponent } from '../../components/purchase-tabs/purchase-tabs.component';
 import { FilterBarComponent } from '../../components/filter-bar/filter-bar.component';
 import { DatatableWrapperComponent } from '../../../../core/components/datatable-wrapper/datatable-wrapper.component';
 import { EmptyStageComponent } from '../../../../core/components/empty-stage/empty-stage.component';
@@ -56,6 +57,7 @@ type PurchaseStatKey = 'created' | 'received' | 'paid' | 'debt';
     EmptyStageComponent,
     LucideAngularModule,
     PageHeaderComponent,
+    PurchaseTabsComponent,
     StatStripComponent,
     FilterChipsComponent,
   ],

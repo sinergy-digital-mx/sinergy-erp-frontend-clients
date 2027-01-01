@@ -109,6 +109,73 @@ export interface AiOrderTurnResult {
   notes?: string | null;
 }
 
+type PurchaseCurrency = 'MXN' | 'USD';
+
+export interface AiPurchaseExpense {
+  concept: string;
+  /** Sin IVA. */
+  amount: number | null;
+  currency: PurchaseCurrency;
+  /** Lo cobra el proveedor en su factura: suma a lo que se le paga. */
+  include_in_invoice: boolean;
+}
+
+/** Renglón de la factura del proveedor y el producto del catálogo (si ya se sabe). */
+export interface AiPurchaseLine extends AiOrderLine {
+  code: string | null;
+  unit_cost: number | null;
+  /** Importe impreso en el documento. */
+  amount: number | null;
+  iva_percentage: number | null;
+}
+
+export interface AiPurchaseVendor {
+  id: string;
+  name: string;
+  detail: string | null;
+  vendor_type: string | null;
+}
+
+/** Datos de la orden que se leen del documento. */
+export interface AiPurchaseHeader {
+  currency: PurchaseCurrency | null;
+  invoice_numbers: string[];
+  pedimento_number: string | null;
+  customs_date: string | null;
+  customs_exchange_rate: number | null;
+  delivery_date: string | null;
+  notes: string | null;
+  document_total: number | null;
+}
+
+export interface AiPurchaseTurnResult extends AiPurchaseHeader {
+  reply: string;
+  vendor: {
+    status: 'found' | 'ambiguous' | 'not_found' | 'missing';
+    hint: string | null;
+    selected: AiPurchaseVendor | null;
+    options: AiPurchaseVendor[];
+  };
+  lines: AiPurchaseLine[];
+  expenses: AiPurchaseExpense[];
+}
+
+/** Unidad de un producto y lo que cobró el proveedor la última vez (null si nunca). */
+export interface AiPurchaseUnit {
+  product_id: string;
+  uom_id: string;
+  name: string;
+  cost: number | null;
+  currency: PurchaseCurrency | null;
+  iva_percentage: number | null;
+}
+
+export interface AiPurchaseReview {
+  units: AiPurchaseUnit[];
+  /** Órdenes del mismo proveedor que ya tienen alguna de estas facturas. */
+  duplicates: { id: string; folio: string; invoice: string }[];
+}
+
 /** Acción que propone el Asistente IA; se confirma en la pantalla. */
 export type AiAssistantAction =
   | {
@@ -201,6 +268,49 @@ export class AiService {
 
   learnOrderAliases(customerId: string | null, items: { ref: string; product_id: string }[]): Observable<{ saved: number }> {
     return this.http.post<{ saved: number }>(`${this.url}/sales-order/learn`, { customer_id: customerId ?? undefined, items });
+  }
+
+  /** Crear orden de compra con IA: un mensaje del chat (texto, fotos, PDF o Excel). */
+  purchaseOrderTurn(input: {
+    message: string;
+    files: { blob: Blob; name: string }[];
+    history: { role: 'user' | 'assistant'; text: string }[];
+    draft: AiPurchaseHeader & {
+      lines: (Pick<AiPurchaseLine, 'ref' | 'code' | 'quantity' | 'unit' | 'unit_cost' | 'amount' | 'iva_percentage' | 'note'> & {
+        product_id: string | null;
+      })[];
+      expenses: AiPurchaseExpense[];
+    };
+    vendorId: string | null;
+    branchId: string | null;
+  }): Observable<AiPurchaseTurnResult> {
+    const form = new FormData();
+    form.append('message', input.message);
+    form.append('history', JSON.stringify(input.history));
+    form.append('draft', JSON.stringify(input.draft));
+    if (input.vendorId) form.append('vendor_id', input.vendorId);
+    if (input.branchId) form.append('billing_branch_id', input.branchId);
+    input.files.forEach((file) => form.append('files', file.blob, file.name));
+    return this.http.post<AiPurchaseTurnResult>(`${this.url}/purchase-order/turn`, form);
+  }
+
+  searchPurchaseProducts(search: string, branchId: string | null = null): Observable<AiOrderProduct[]> {
+    const params: Record<string, string> = { search };
+    if (branchId) params['billing_branch_id'] = branchId;
+    return this.http.get<AiOrderProduct[]>(`${this.url}/purchase-order/products`, { params });
+  }
+
+  /** Unidades y último costo de los productos, y facturas que ya están en otra orden. */
+  purchaseOrderReview(vendorId: string | null, productIds: string[], invoiceNumbers: string[]): Observable<AiPurchaseReview> {
+    return this.http.post<AiPurchaseReview>(`${this.url}/purchase-order/review`, {
+      vendor_id: vendorId ?? undefined,
+      product_ids: productIds,
+      invoice_numbers: invoiceNumbers,
+    });
+  }
+
+  learnPurchaseAliases(vendorId: string, items: { ref: string; code?: string; product_id: string }[]): Observable<{ saved: number }> {
+    return this.http.post<{ saved: number }>(`${this.url}/purchase-order/learn`, { vendor_id: vendorId, items });
   }
 
   /** Asistente IA: un mensaje del chat con fotos o PDF. El historial es solo texto. */

@@ -30,6 +30,8 @@ export const PURCHASE_ORDER_PERMISSIONS = {
    * no lo herede. Ver y editar el costo real.
    */
   viewRealCost: 'purchase_order_real_cost:Read',
+  /** También entidad aparte: crear órdenes con IA solo para quien se decida. */
+  createWithAi: 'purchase_order_ai:Create',
   
   // Document management
   uploadDocument: 'purchase_orders:UploadDocument',

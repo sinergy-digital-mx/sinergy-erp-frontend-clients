@@ -1,0 +1,331 @@
+// Lo propio de compras; lo común con ventas está en core/components/ai-order/ai-order-page.scss.
+.sai-draft {
+  transition: opacity 0.15s ease;
+
+  // La IA devuelve el borrador completo: mientras contesta no se edita.
+  &.is-busy {
+    opacity: 0.6;
+  }
+}
+
+.pai-new:not(#sai-none) {
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+.pai-field--invoice,
+.pai-field--pedimento {
+  min-width: 170px;
+}
+
+.pai-field--notes {
+  flex-grow: 2;
+  min-width: 180px;
+}
+
+.sai-field--full.sai-note {
+  margin: 0;
+}
+
+// Avisos largos: el icono va al principio del texto, no en su propia línea.
+.sai-field--full.sai-note,
+.pai-line-note.sai-note {
+  display: block;
+  line-height: 1.4;
+
+  lucide-icon {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: -2px;
+  }
+}
+
+.pai-table {
+  .sai-match {
+    min-width: 220px;
+  }
+
+  .pai-cost-cell input[type='number'] {
+    width: 88px;
+    max-width: 88px;
+  }
+
+  .pai-iva-cell input[type='number'] {
+    width: 52px;
+    max-width: 52px;
+  }
+
+  .pai-amount-cell {
+    font-variant-numeric: tabular-nums;
+    color: #111827;
+  }
+}
+
+.pai-warn {
+  color: #b45309;
+}
+
+.pai-line-note {
+  margin: 4px 0 0;
+}
+
+select.pai-unit:not(#sai-none) {
+  display: block;
+  width: 104px;
+  height: 26px;
+  min-height: 26px;
+  margin: 4px 0 0 auto;
+  padding: 0 22px 0 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #374151;
+  font-size: 0.74rem;
+}
+
+.pai-block {
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.pai-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h4 {
+    margin: 0;
+    color: #111827;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}
+
+.pai-customs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+
+  .sai-field {
+    flex: 0 1 190px;
+  }
+}
+
+.pai-help {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+// Selector fuerte: los estilos globales de inputs los hacían más altos.
+.pai-block .pai-input:not(#sai-none) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background-color: #fff;
+  box-shadow: none;
+  color: #111827;
+  font: inherit;
+  font-size: 0.8rem;
+
+  &:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+
+  &.is-missing {
+    border-color: #fca5a5;
+    background-color: #fef2f2;
+  }
+}
+
+.pai-expenses {
+  display: grid;
+  gap: 6px;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) 120px 84px auto 28px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pai-amount {
+    text-align: right;
+  }
+}
+
+.pai-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  color: #374151;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+
+  input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: #4f46e5;
+  }
+}
+
+.pai-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem 2rem;
+  padding: 0.75rem 0.9rem 1rem;
+  border-top: 1px solid #e5e7eb;
+  background: #fafafa;
+
+  dl {
+    flex: 0 1 300px;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    margin: 0;
+  }
+
+  dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  dt {
+    color: #6b7280;
+    font-size: 0.78rem;
+  }
+
+  dd {
+    margin: 0;
+    color: #111827;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .is-main {
+    padding-top: 4px;
+    border-top: 1px solid #e5e7eb;
+
+    dt,
+    dd {
+      color: #111827;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    small {
+      color: #6b7280;
+      font-weight: 500;
+    }
+  }
+
+  .pai-match {
+    dt,
+    dd {
+      color: #047857;
+      font-weight: 600;
+    }
+
+    &.is-bad dt,
+    &.is-bad dd {
+      color: #b45309;
+    }
+  }
+}
+
+// Renglones como tarjetas (mismo corte que ai-order-page.scss).
+@container sai-draft (max-width: 799.98px) {
+  .pai-table .sai-qty-cell,
+  .pai-table .pai-cost-cell,
+  .pai-table .pai-iva-cell,
+  .pai-table .pai-amount-cell {
+    order: 3;
+    align-self: flex-start;
+    text-align: left;
+
+    &::before {
+      display: block;
+      margin-bottom: 2px;
+      color: #6b7280;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+  }
+
+  .pai-table .sai-qty-cell::before { content: 'Cantidad'; }
+  .pai-table .pai-cost-cell::before { content: 'Costo sin IVA'; }
+  .pai-table .pai-iva-cell::before { content: 'IVA %'; }
+  .pai-table .pai-amount-cell::before { content: 'Importe'; }
+
+  select.pai-unit:not(#sai-none) {
+    margin-left: 0;
+  }
+
+  .pai-table .pai-amount-cell {
+    margin-left: auto;
+    text-align: right;
+  }
+}
+
+@container sai-draft (max-width: 619.98px) {
+  .pai-field--notes {
+    grid-column: 1 / -1;
+  }
+
+  .pai-field--invoice,
+  .pai-field--pedimento,
+  .pai-field--notes {
+    min-width: 0;
+  }
+
+  .pai-expenses li {
+    grid-template-columns: minmax(0, 1fr) 84px 28px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f3f4f6;
+
+    .pai-concept { grid-column: 1 / 3; }
+    .pai-amount { grid-row: 2; grid-column: 1; }
+    .pai-currency { grid-row: 2; grid-column: 2; }
+    .pai-check { grid-row: 3; grid-column: 1 / 3; }
+    .sai-icon-btn { grid-row: 1; grid-column: 3; }
+  }
+
+  .pai-totals dl {
+    flex: 1 1 100%;
+  }
+}
+
+// Celular: 16px para que iOS no haga zoom y controles para el dedo.
+@media (max-width: 639.98px) {
+  .pai-block .pai-input:not(#sai-none),
+  select.pai-unit:not(#sai-none) {
+    height: 40px;
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .pai-check {
+    min-height: 36px;
+  }
+}

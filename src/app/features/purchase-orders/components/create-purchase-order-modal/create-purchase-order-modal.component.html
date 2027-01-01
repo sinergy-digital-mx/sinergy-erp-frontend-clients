@@ -55,6 +55,9 @@
         [folio]="cloneFolio"
         [changes]="cloneChanges" />
     }
+    @if (aiRealCostSummary) {
+      <p class="oc-hint oc-ai-note">Al crear la orden también se guardan en Costo real: {{ aiRealCostSummary }}.</p>
+    }
     <form class="oc-form" [formGroup]="form">
       <div class="oc-top" [class.oc-tab-off]="activeTab() !== 'data'">
         <!-- Proveedor -->

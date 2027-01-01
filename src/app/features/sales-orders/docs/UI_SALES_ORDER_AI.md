@@ -2,6 +2,10 @@
 
 Pestaña en Órdenes de venta (`/sales-orders/ai`, permiso `sales_orders:Create`). Necesita la IA de la organización configurada en Configuración › Inteligencia artificial.
 
+## 2026-12-31 — Chat compartido con compras
+
+- El chat, los adjuntos y los estilos viven en `core/components/ai-order/` y los usa también Órdenes de compra. La pantalla de ventas funciona igual.
+
 ## 2026-12-30 — La unidad sale de la lista del cliente
 
 - Manda la unidad con precio en la lista asignada al cliente, no la del documento (`utils/order-line-unit.util.ts`). Si la lista tiene el producto en varias unidades, se respeta la pedida.

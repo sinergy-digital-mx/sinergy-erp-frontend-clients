@@ -5,6 +5,7 @@ import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dial
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { canViewInventoryMargin } from '../../../inventory/utils/inventory-margin-access.util';
+import { resolveHttpErrorMessage } from '../../../../core/utils/http-error-message.util';
 import { MatAutocompleteModule, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { LucideAngularModule, ExternalLink, Pencil, Plus, ChevronDown } from 'lucide-angular';
 import { Subject } from 'rxjs';
@@ -52,7 +53,7 @@ import {
   orderCloneTitle,
   readOrderCloneSource,
 } from '../../../../core/utils/order-clone.util';
-import { PurchaseOrder } from '../../models/purchase-order.model';
+import { PurchaseOrder, UpdatePurchaseOrderRealCostPayload } from '../../models/purchase-order.model';
 
 interface LineItem {
   product_id: string;
@@ -69,6 +70,31 @@ interface LineItem {
   ieps_unit: number;
   currency: VendorCostCurrency;
   notes?: string;
+}
+
+/** Orden que llega llena desde «Crear orden con IA» (`data.aiOrder`). Todo se puede editar antes de guardar. */
+export interface PurchaseOrderAiPrefill {
+  vendor: { id: string; name: string; rfc: string | null; vendor_type: string | null };
+  fiscal_configuration_id: string;
+  billing_branch_id: string;
+  expected_delivery_date: string;
+  pedimento_number: string | null;
+  vendor_invoice_numbers: string[];
+  notes: string;
+  lines: {
+    product_id: string;
+    product_name: string;
+    product_sku: string;
+    uom_id: string;
+    uom_name: string;
+    quantity: number;
+    unit_total: number;
+    iva_percentage: number;
+    currency: VendorCostCurrency;
+    notes: string;
+  }[];
+  /** Gastos y datos de aduana: se guardan en Costo real al crear la orden. */
+  real_cost: UpdatePurchaseOrderRealCostPayload | null;
 }
 
 @Component({
@@ -127,6 +153,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
   /** COM-01: OC origen cuando el modal abre como clon. */
   readonly cloneSource: OrderCloneSource | null;
   cloneFolio: string | null = null;
+  readonly aiOrder: PurchaseOrderAiPrefill | null;
   private readonly cloneTracker = new OrderCloneChangeTracker({
     vendor_id: 'Proveedor',
     fiscal_configuration_id: 'Razón social',
@@ -192,6 +219,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
     });
     this.cloneSource = readOrderCloneSource(data, 'purchase-order');
     this.cloneFolio = this.cloneSource?.folio ?? null;
+    this.aiOrder = data?.aiOrder ?? null;
   }
 
   ngOnInit(): void {
@@ -215,6 +243,8 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         this.loading = false;
         if (this.isCloning) {
           this.hydrateClone();
+        } else if (this.aiOrder) {
+          this.applyAiOrder(this.aiOrder);
         } else {
           this.prefillFiscalAndBranch();
         }
@@ -245,20 +275,7 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
 
   private applyCloneSource(order: PurchaseOrder): void {
     this.cloneFolio = order.folio || this.cloneFolio;
-    const fiscalId = order.fiscal_configuration_id || '';
-    const branchId = order.billing_branch_id || '';
-
-    if (fiscalId && this.fiscalConfigurations.some((row) => row.id === fiscalId)) {
-      this.form.patchValue({ fiscal_configuration_id: fiscalId }, { emitEvent: false });
-      this.applyFiscal(fiscalId, { resetChildren: false });
-      if (branchId && this.branches.some((row) => row.id === branchId)) {
-        this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
-      } else {
-        this.pickDefaultBranch();
-      }
-    } else {
-      this.prefillFiscalAndBranch();
-    }
+    this.prefillLocation(order.fiscal_configuration_id || '', order.billing_branch_id || '');
 
     this.form.patchValue(
       {
@@ -290,23 +307,74 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
       return item;
     });
 
+    const vendor =
+      this.vendorOptions.find((row) => row.id === order.vendor_id) ??
+      (order.vendor ? { ...order.vendor, id: order.vendor.id || order.vendor_id } : null);
+    this.prefillVendorLines(vendor as Vendor | null, lines, () => this.cloneTracker.setOriginal(this.cloneSnapshot()));
+  }
+
+  /** Orden armada con IA: datos, proveedor y renglones ya revisados por el usuario. */
+  private applyAiOrder(order: PurchaseOrderAiPrefill): void {
+    this.prefillLocation(order.fiscal_configuration_id, order.billing_branch_id);
+    this.form.patchValue(
+      { expected_delivery_date: order.expected_delivery_date, notes: order.notes },
+      { emitEvent: false },
+    );
+    if (order.vendor_invoice_numbers.length) {
+      this.vendorInvoiceInputs.set(order.vendor_invoice_numbers.slice(0, this.vendorInvoiceMaxCount));
+    }
+    const lines = order.lines.map((line) => {
+      const item: LineItem = { ...line, iva_unit: 0, ieps_percentage: 0, ieps_unit: 0 };
+      this.calculateTotals(item);
+      return item;
+    });
+    this.activeTab.set('products');
+    this.prefillVendorLines(order.vendor as unknown as Vendor, lines, () => {
+      if (order.pedimento_number) this.form.patchValue({ pedimento_number: order.pedimento_number }, { emitEvent: false });
+    });
+  }
+
+  /** «3 gastos y tipo de cambio 18.6670», para avisar que se guardan junto con la orden. */
+  get aiRealCostSummary(): string {
+    const realCost = this.aiOrder?.real_cost;
+    if (!realCost) return '';
+    const count = realCost.extra_costs.length;
+    return [
+      count ? `${count} ${count === 1 ? 'gasto' : 'gastos'}` : '',
+      realCost.customs_exchange_rate ? `tipo de cambio ${realCost.customs_exchange_rate}` : '',
+    ]
+      .filter(Boolean)
+      .join(' y ');
+  }
+
+  private prefillLocation(fiscalId: string, branchId: string): void {
+    if (fiscalId && this.fiscalConfigurations.some((row) => row.id === fiscalId)) {
+      this.form.patchValue({ fiscal_configuration_id: fiscalId }, { emitEvent: false });
+      this.applyFiscal(fiscalId, { resetChildren: false });
+      if (branchId && this.branches.some((row) => row.id === branchId)) {
+        this.form.patchValue({ billing_branch_id: branchId }, { emitEvent: false });
+      } else {
+        this.pickDefaultBranch();
+      }
+    } else {
+      this.prefillFiscalAndBranch();
+    }
+  }
+
+  /** Selecciona el proveedor sin borrar los renglones y carga su catálogo para las unidades. */
+  private prefillVendorLines(vendor: Vendor | null, lines: LineItem[], ready: () => void): void {
     const finish = () => {
       this.lineItems = lines;
-      this.cloneTracker.setOriginal(this.cloneSnapshot());
+      ready();
       this.loading = false;
       this.loadingProducts = false;
       this.cdr.detectChanges();
     };
-
-    const vendor =
-      this.vendorOptions.find((row) => row.id === order.vendor_id) ??
-      (order.vendor ? { ...order.vendor, id: order.vendor.id || order.vendor_id } : null);
     if (!vendor?.id) {
       finish();
       return;
     }
-    // Selecciona el proveedor sin borrar renglones y carga su catálogo para las unidades.
-    this.applySelectedVendor(vendor as Vendor, false);
+    this.applySelectedVendor(vendor, false);
     this.loadingProducts = true;
     this.purchaseOrderService.getVendorProducts(vendor.id).subscribe({
       next: (products) => {
@@ -1121,6 +1189,10 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
 
     this.purchaseOrderService.createOrder(payload).subscribe({
       next: (order) => {
+        if (this.aiOrder?.real_cost) {
+          this.saveAiRealCost(order, this.aiOrder.real_cost);
+          return;
+        }
         this.saving = false;
         this.cdr.detectChanges();
         this.toast.success(
@@ -1137,6 +1209,23 @@ export class CreatePurchaseOrderModalComponent implements OnInit, OnDestroy {
         const errorMessage = error.message || error.error?.message || 'Error al crear la orden de compra';
         this.toast.error(errorMessage);
       }
+    });
+  }
+
+  /** La orden ya existe: si los gastos fallan se avisa dónde capturarlos, sin volver a crearla. */
+  private saveAiRealCost(order: PurchaseOrder, realCost: UpdatePurchaseOrderRealCostPayload): void {
+    const folio = order?.folio ?? '';
+    this.purchaseOrderService.updateRealCost(order.id, realCost).subscribe({
+      next: (updated) => {
+        this.toast.success(`Orden ${folio} creada con ${this.aiRealCostSummary}`.replace(/\s+/g, ' '));
+        this.dialogRef.close(updated);
+      },
+      error: (error) => {
+        this.toast.error(
+          `La orden ${folio} se creó, pero no se guardaron los gastos: ${resolveHttpErrorMessage(error, 'hubo un error')}. Captúralos en la orden, pestaña Costo real.`,
+        );
+        this.dialogRef.close(order);
+      },
     });
   }
 

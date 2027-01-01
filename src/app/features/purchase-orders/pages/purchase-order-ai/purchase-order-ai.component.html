@@ -1,0 +1,418 @@
+<!-- Crear orden de compra con IA: chat (izquierda) + borrador (derecha). Docs: features/purchase-orders/docs/UI_PURCHASE_ORDER_AI.md -->
+<div class="list-page sai">
+  <app-page-header title="Órdenes de compra">
+    <app-purchase-tabs pageTabs />
+    <button pageActions type="button" class="lp-btn sai-reset" aria-label="Nueva conversación" title="Nueva conversación" [disabled]="sending()" (click)="reset()">
+      <lucide-icon [img]="RotateCcw" [size]="13"></lucide-icon>
+      <span>Nueva conversación</span>
+    </button>
+  </app-page-header>
+
+  <div class="sai__body">
+    <nav class="sai-switcher" role="tablist" aria-label="Chat u orden">
+      <button type="button" role="tab" [class.is-on]="view() === 'chat'" [attr.aria-selected]="view() === 'chat'" (click)="showView('chat')">Chat</button>
+      <button type="button" role="tab" [class.is-on]="view() === 'draft'" [attr.aria-selected]="view() === 'draft'" (click)="showView('draft')">
+        Orden
+        @if (lines().length) {
+          <span class="sai-switcher__n" [class.is-warn]="pendingLines() > 0">{{ lines().length }}</span>
+        }
+      </button>
+    </nav>
+
+    <div class="sai__grid" [class.is-draft]="view() === 'draft'">
+      <app-ai-order-chat
+        class="sai-chat"
+        [session]="session"
+        [ask]="askAi"
+        title="Crea la compra con la factura del proveedor"
+        intro="Sube la factura, cotización o cuenta de gastos (foto, captura, PDF o Excel), o escribe qué compraste."
+        [examples]="chatExamples"
+        placeholder="Escribe o sube la factura…"
+        working="Leyendo el documento y buscando los productos…"
+        [lineCount]="lines().length"
+        [pendingCount]="pendingLines()"
+        (review)="showView('draft')" />
+
+      <section class="sai-draft" aria-label="Borrador de la orden" [class.is-busy]="sending()" [attr.inert]="sending() ? '' : null">
+        <header class="sai-draft__head">
+          <h3>Borrador de la orden</h3>
+          @if (lines().length) {
+            <div class="sai-counts">
+              <span class="sai-pill sai-pill--ok">{{ counts().found }} encontrados</span>
+              @if (counts().ambiguous) { <span class="sai-pill sai-pill--warn">{{ counts().ambiguous }} por elegir</span> }
+              @if (counts().missing) { <span class="sai-pill sai-pill--bad">{{ counts().missing }} sin encontrar</span> }
+            </div>
+          }
+        </header>
+
+        <div class="sai-draft__scroll">
+          <div class="sai-fields">
+            <div class="sai-field sai-field--customer">
+              <span class="sai-field__label">Proveedor *</span>
+              @if (vendor() && !vendorPickerOpen()) {
+                <button type="button" class="sai-control sai-control--value" title="Cambiar proveedor" (click)="changeVendor()">
+                  <span class="sai-control__text">
+                    <strong>{{ vendor()!.name }}</strong>
+                    @if (vendor()!.detail) { <small>{{ vendor()!.detail }}</small> }
+                  </span>
+                  <span class="sai-control__action">Cambiar</span>
+                </button>
+              } @else {
+                <div class="sai-combo">
+                  <lucide-icon class="sai-combo__icon" [img]="Search" [size]="14"></lucide-icon>
+                  <input
+                    #vendorInput
+                    type="text"
+                    class="form-input capture-control sai-control sai-control--search"
+                    autocomplete="off"
+                    [ngModel]="vendorSearch()"
+                    (ngModelChange)="onVendorSearch($event)"
+                    (keydown)="onVendorKeydown($event)"
+                    (blur)="onVendorBlur()"
+                    [placeholder]="vendorHint() ? 'No encontré «' + vendorHint() + '». Búscalo…' : 'Nombre o RFC…'"
+                    aria-label="Buscar proveedor" />
+                  @if (vendorSearch().trim()) {
+                    <div class="sai-results sai-results--customer sai-results--float" role="listbox">
+                      @for (row of vendorResults(); track row.id; let r = $index) {
+                        <button type="button" role="option" [class.is-active]="r === vendorActive()" [attr.aria-selected]="r === vendorActive()" (mousedown)="$event.preventDefault()" (click)="pickVendor(row)" (mouseenter)="vendorActive.set(r)">
+                          <span>{{ row.name }}</span>
+                          @if (row.detail) { <span class="sai-sku">{{ row.detail }}</span> }
+                        </button>
+                      }
+                      <button type="button" class="pai-new" (mousedown)="$event.preventDefault()" (click)="createVendor()">
+                        <lucide-icon [img]="Plus" [size]="13"></lucide-icon>Crear proveedor
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <label class="sai-field sai-field--date">
+              <span class="sai-field__label">Fecha de entrega *</span>
+              <input type="date" class="form-input sai-control" [ngModel]="order().delivery_date" (ngModelChange)="patchOrder({ delivery_date: $event || null })" />
+            </label>
+            <label class="sai-field sai-field--currency">
+              <span class="sai-field__label">Moneda *</span>
+              <select class="form-select capture-control sai-control" [ngModel]="order().currency ?? ''" (ngModelChange)="patchOrder({ currency: $event || null })">
+                <option value="">—</option>
+                <option value="MXN">MXN</option>
+                <option value="USD">USD</option>
+              </select>
+            </label>
+            <label class="sai-field sai-field--fiscal">
+              <span class="sai-field__label">Razón social *</span>
+              <select class="form-select capture-control sai-control" [ngModel]="order().fiscal_configuration_id" (ngModelChange)="onFiscalChange($event)">
+                <option value="">Selecciona…</option>
+                @for (fiscal of fiscals(); track fiscal.id) {
+                  <option [value]="fiscal.id">{{ fiscal.razon_social || fiscal.rfc }}</option>
+                }
+              </select>
+            </label>
+            <label class="sai-field">
+              <span class="sai-field__label">Sucursal *</span>
+              <select class="form-select capture-control sai-control" [ngModel]="order().billing_branch_id" (ngModelChange)="patchOrder({ billing_branch_id: $event })">
+                <option value="">Selecciona…</option>
+                @for (branch of branches(); track branch.id) {
+                  <option [value]="branch.id">{{ branch.name }}</option>
+                }
+              </select>
+            </label>
+
+            @if (!vendor() && vendorOptions().length && !vendorPickerOpen()) {
+              <div class="sai-field--full sai-pickrow">
+                <span class="sai-note sai-note--warn">
+                  <lucide-icon [img]="CircleHelp" [size]="13"></lucide-icon>¿Cuál proveedor es «{{ vendorHint() }}»?
+                </span>
+                <div class="sai-options">
+                  @for (option of vendorOptions(); track option.id; let i = $index) {
+                    <button type="button" class="sai-option" [title]="option.detail || ''" (click)="pickVendor(option)">
+                      <span class="sai-option__n">{{ i + 1 }}</span>{{ option.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <label class="sai-field pai-field--invoice">
+              <span class="sai-field__label">Factura del proveedor</span>
+              <input type="text" class="form-input capture-control sai-control" placeholder="Si son varias, sepáralas con coma" [ngModel]="order().invoice_numbers.join(', ')" [ngModelOptions]="{ updateOn: 'blur' }" (ngModelChange)="setInvoices($event)" />
+            </label>
+            @if (foreignVendor()) {
+              <label class="sai-field pai-field--pedimento">
+                <span class="sai-field__label">Pedimento</span>
+                <input type="text" class="form-input capture-control sai-control" inputmode="numeric" maxlength="32" placeholder="15 dígitos" [ngModel]="order().pedimento_number ?? ''" (ngModelChange)="patchOrder({ pedimento_number: $event.trim() || null })" />
+              </label>
+            }
+            <label class="sai-field pai-field--notes">
+              <span class="sai-field__label">Notas</span>
+              <input type="text" class="form-input capture-control sai-control" maxlength="500" placeholder="Opcional" [ngModel]="order().notes ?? ''" (ngModelChange)="patchOrder({ notes: $event || null })" />
+            </label>
+
+            @if (pedimentoError(); as error) {
+              <p class="sai-field--full sai-note sai-note--bad"><lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>{{ error }}</p>
+            }
+            @if (vendor() && !foreignVendor() && order().pedimento_number) {
+              <p class="sai-field--full sai-note sai-note--warn">
+                <lucide-icon [img]="TriangleAlert" [size]="13"></lucide-icon>El pedimento {{ order().pedimento_number }} no se guarda: este proveedor está como nacional. Cámbialo a internacional en Proveedores.
+              </p>
+            }
+            @for (duplicate of duplicates(); track duplicate.id) {
+              <p class="sai-field--full sai-note sai-note--bad">
+                <lucide-icon [img]="TriangleAlert" [size]="13"></lucide-icon>La factura {{ duplicate.invoice }} ya está en la orden {{ duplicate.folio }}. Revisa que no sea la misma compra.
+              </p>
+            }
+            @if (reviewFailed()) {
+              <p class="sai-field--full sai-note sai-note--bad">
+                <lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>No se pudieron revisar las unidades de los productos.
+                <button type="button" class="sai-link" (click)="retryReview()">Revisar otra vez</button>
+              </p>
+            }
+          </div>
+
+          @if (!lines().length) {
+            <div class="sai-empty">
+              <p>Aquí aparecen los productos y gastos que la IA lea del documento.</p>
+              <p class="sai-empty__legend">
+                <span class="sai-pill sai-pill--ok">Encontrado</span>
+                <span class="sai-pill sai-pill--warn">Elige una opción</span>
+                <span class="sai-pill sai-pill--bad">No encontrado</span>
+              </p>
+            </div>
+          } @else {
+            <div class="sai-table-wrap">
+              <table class="sai-table pai-table">
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th>Lo que dice el documento</th>
+                    <th class="num">Cantidad</th>
+                    <th class="num">Costo sin IVA</th>
+                    <th class="num">IVA %</th>
+                    <th class="num">Importe</th>
+                    <th>Producto en el catálogo</th>
+                    <th><span class="sr-only">Quitar</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of lines(); track $index; let i = $index) {
+                    @let check = checks()[i];
+                    <tr [class]="'is-' + line.status">
+                      <td class="num sai-n">{{ i + 1 }}</td>
+                      <td class="sai-ref-cell">
+                        <span class="sai-ref">{{ line.ref }}</span>
+                        @if (line.code) { <span class="sai-sub">{{ line.code }}</span> }
+                        @if (line.note) { <span class="sai-sub">{{ line.note }}</span> }
+                      </td>
+                      <td class="num sai-qty-cell">
+                        <div class="sai-qty">
+                          <input type="number" class="cell-input" min="0" step="any" inputmode="decimal" aria-label="Cantidad" [ngModel]="line.quantity" (ngModelChange)="setNumber(i, 'quantity', $event)" [class.is-missing]="!(line.quantity! > 0)" />
+                        </div>
+                        @if (check.units.length > 1) {
+                          <select class="form-select capture-control pai-unit" aria-label="Unidad" [ngModel]="check.unit?.uom_id" (ngModelChange)="patchLine(i, { uom_id: $event })">
+                            @for (unit of check.units; track unit.uom_id) { <option [value]="unit.uom_id">{{ unit.name }}</option> }
+                          </select>
+                        } @else if (check.unit || line.unit) {
+                          <span class="sai-sub">{{ check.unit?.name ?? line.unit }}</span>
+                        }
+                      </td>
+                      <td class="num pai-cost-cell">
+                        <div class="sai-qty">
+                          <input type="number" class="cell-input" min="0" step="any" inputmode="decimal" aria-label="Costo unitario sin IVA" [ngModel]="line.unit_cost ?? check.cost" (ngModelChange)="setNumber(i, 'unit_cost', $event)" [class.is-missing]="check.cost == null" />
+                        </div>
+                        @if (check.costFromLast) {
+                          <span class="sai-sub pai-warn">Último costo</span>
+                        } @else if (check.unit?.cost != null && !check.otherCurrency && check.unit!.cost !== check.cost) {
+                          <span class="sai-sub" title="Lo que costó la última vez con este proveedor">Antes {{ money(check.unit!.cost, 4) }}</span>
+                        }
+                      </td>
+                      <td class="num pai-iva-cell">
+                        <div class="sai-qty">
+                          <input type="number" class="cell-input" min="0" max="100" step="any" inputmode="decimal" aria-label="IVA en porcentaje" [ngModel]="line.iva_percentage ?? check.iva" (ngModelChange)="setNumber(i, 'iva_percentage', $event)" [class.is-missing]="line.status === 'found' && !reviewing() && check.iva == null" />
+                        </div>
+                      </td>
+                      <td class="num pai-amount-cell">
+                        <strong>{{ money(check.total) }}</strong>
+                        @if (check.amountMismatch) {
+                          <span class="sai-sub pai-warn">Documento: {{ money(line.amount) }}</span>
+                        }
+                      </td>
+                      <td class="sai-match">
+                        @switch (line.status) {
+                          @case ('found') {
+                            <div class="sai-found">
+                              <lucide-icon [img]="Check" [size]="14"></lucide-icon>
+                              <span>
+                                <strong>{{ line.product?.name }}</strong>
+                                @if (line.product?.sku) { <span class="sai-sku">{{ line.product?.sku }}</span> }
+                                <span class="sai-found__meta"><span class="sai-sub">{{ sourceLabel(line) }}</span></span>
+                              </span>
+                              <button type="button" class="sai-link" (click)="reopenLine(i)">Cambiar</button>
+                            </div>
+                            @if (!reviewing() && !reviewFailed()) {
+                              @if (check.otherUnit && check.unit) {
+                                <p class="sai-note sai-note--warn pai-line-note">
+                                  <lucide-icon [img]="TriangleAlert" [size]="13"></lucide-icon>El documento viene en «{{ check.otherUnit }}» y este producto se maneja en {{ check.unit.name }}. Revisa cantidad y costo.
+                                  <button type="button" class="sai-link" (click)="patchLine(i, { uom_id: check.unit.uom_id })">Usar {{ check.unit.name }}</button>
+                                </p>
+                              } @else if (!check.unit) {
+                                <p class="sai-note sai-note--bad pai-line-note"><lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>Este producto no tiene unidad. Agrégala en Productos.</p>
+                              }
+                              @if (check.otherCurrency) {
+                                <p class="sai-note sai-note--bad pai-line-note">
+                                  <lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>Con este proveedor el producto está en {{ check.otherCurrency }}. Cambia la moneda de la orden o la del costo en Productos.
+                                </p>
+                              }
+                            }
+                          }
+                          @case ('ambiguous') {
+                            <p class="sai-note sai-note--warn"><lucide-icon [img]="CircleHelp" [size]="13"></lucide-icon>Hay {{ line.options.length }} opciones, ¿cuál es?</p>
+                            <div class="sai-options">
+                              @for (option of line.options; track option.id; let o = $index) {
+                                <button type="button" class="sai-option" [title]="option.sku || ''" (click)="chooseProduct(i, option)">
+                                  <span class="sai-option__n">{{ o + 1 }}</span>{{ option.name }}
+                                </button>
+                              }
+                              <button type="button" class="sai-link" (click)="openSearch(i)">Otro…</button>
+                            </div>
+                          }
+                          @case ('not_found') {
+                            <p class="sai-note sai-note--bad">
+                              <lucide-icon [img]="CircleAlert" [size]="13"></lucide-icon>No lo encontré en el catálogo.
+                              @if (searchIndex() !== i) { <button type="button" class="sai-link" (click)="openSearch(i)">Buscar</button> }
+                            </p>
+                          }
+                        }
+                        @if (searchIndex() === i) {
+                          <div class="sai-search sai-search--line">
+                            <lucide-icon [img]="Search" [size]="14"></lucide-icon>
+                            <input #lineInput type="text" class="capture-control" autocomplete="off" placeholder="Buscar producto por nombre o código…" aria-label="Buscar producto" [ngModel]="searchTerm()" (ngModelChange)="onSearchTerm($event)" (keydown)="onProductKeydown($event, i)" />
+                            <button type="button" class="sai-link" (click)="closeSearch()">Cerrar</button>
+                          </div>
+                          @if (searching()) {
+                            <p class="sai-sub">Buscando…</p>
+                          } @else if (searchResults().length) {
+                            <div class="sai-results sai-results--product" role="listbox">
+                              @for (row of searchResults(); track row.id; let r = $index) {
+                                <button type="button" role="option" [class.is-active]="r === searchActive()" [attr.aria-selected]="r === searchActive()" (click)="chooseProduct(i, row)" (mouseenter)="searchActive.set(r)">
+                                  <span>{{ row.name }}</span>
+                                  @if (row.sku) { <span class="sai-sku">{{ row.sku }}</span> }
+                                </button>
+                              }
+                            </div>
+                          } @else if (searchTerm().trim().length >= 2) {
+                            <p class="sai-sub">Sin resultados.</p>
+                          }
+                        }
+                      </td>
+                      <td class="sai-del-cell">
+                        <button type="button" class="sai-icon-btn sai-icon-btn--sm" title="Quitar renglón" aria-label="Quitar renglón" (click)="removeLine(i)">
+                          <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (canRealCost && (lines().length || expenses().length)) {
+            <section class="pai-block" aria-label="Gastos de la compra">
+              <header class="pai-block__head">
+                <h4>Gastos de la compra</h4>
+                <button type="button" class="sai-link" (click)="addExpense()">+ Agregar gasto</button>
+              </header>
+              <div class="pai-customs">
+                <label class="sai-field">
+                  <span class="sai-field__label">Tipo de cambio del pedimento{{ totals().needsRate ? ' *' : '' }}</span>
+                  <input type="number" class="form-input capture-control pai-input" [class.is-missing]="totals().needsRate" min="0" step="any" inputmode="decimal" placeholder="Ej. 18.6670" [ngModel]="order().customs_exchange_rate" (ngModelChange)="setRate($event)" />
+                </label>
+                <label class="sai-field">
+                  <span class="sai-field__label">Fecha del pedimento</span>
+                  <input type="date" class="form-input pai-input" [ngModel]="order().customs_date" (ngModelChange)="patchOrder({ customs_date: $event || null })" />
+                </label>
+              </div>
+              @if (expenses().length) {
+                <p class="pai-help">Sin IVA. Marca «En la factura» si lo cobra el mismo proveedor; déjalo sin marcar si se le paga a otro (agente aduanal, naviera, fletera).</p>
+                <ul class="pai-expenses">
+                  @for (expense of expenses(); track $index; let e = $index) {
+                    <li>
+                      <input type="text" class="form-input capture-control pai-input pai-concept" maxlength="120" placeholder="Concepto" aria-label="Concepto del gasto" [ngModel]="expense.concept" (ngModelChange)="patchExpense(e, { concept: $event })" [class.is-missing]="!expense.concept.trim()" />
+                      <input type="number" class="form-input capture-control pai-input pai-amount" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Importe sin IVA" [ngModel]="expense.amount" (ngModelChange)="setExpenseAmount(e, $event)" [class.is-missing]="expense.amount == null" />
+                      <select class="form-select capture-control pai-input pai-currency" aria-label="Moneda del gasto" [ngModel]="expense.currency" (ngModelChange)="patchExpense(e, { currency: $event })">
+                        <option value="MXN">MXN</option>
+                        <option value="USD">USD</option>
+                      </select>
+                      <label class="pai-check">
+                        <input type="checkbox" [ngModel]="expense.include_in_invoice" (ngModelChange)="patchExpense(e, { include_in_invoice: $event })" />
+                        <span>En la factura</span>
+                      </label>
+                      <button type="button" class="sai-icon-btn sai-icon-btn--sm" title="Quitar gasto" aria-label="Quitar gasto" (click)="removeExpense(e)">
+                        <lucide-icon [img]="Trash2" [size]="14"></lucide-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="pai-help">Sin gastos. Sube la cuenta de gastos en el chat o agrégalos aquí; también se pueden capturar después en la orden.</p>
+              }
+            </section>
+          }
+
+          @if (lines().length) {
+            @let sum = totals();
+            <section class="pai-totals" aria-label="Totales">
+              <dl>
+                <div><dt>Mercancía</dt><dd>{{ money(sum.merchandise) }}</dd></div>
+                <div><dt>IVA</dt><dd>{{ money(sum.iva) }}</dd></div>
+                @if (canRealCost && sum.invoiceExtras !== 0) {
+                  <div><dt>Gastos en la factura</dt><dd>{{ money(sum.invoiceExtras) }}</dd></div>
+                }
+                <div class="is-main"><dt>Total de la factura</dt><dd>{{ money(sum.invoice) }} <small>{{ sum.currency }}</small></dd></div>
+                @if (sum.difference !== null) {
+                  <div class="pai-match" [class.is-bad]="differs()">
+                    @if (!differs()) {
+                      <dt>Cuadra con el documento</dt><dd>{{ money(order().document_total) }}</dd>
+                    } @else {
+                      <dt>El documento dice {{ money(order().document_total) }}</dt><dd>{{ sum.difference! > 0 ? 'Sobran' : 'Faltan' }} {{ money(abs(sum.difference!)) }}</dd>
+                    }
+                  </div>
+                  @if (differs() && sum.differenceIsExpenseIva) {
+                    <p class="pai-help">La diferencia es el IVA de los gastos: aquí se guardan sin IVA.</p>
+                  }
+                }
+              </dl>
+              @if (canRealCost && expenses().length) {
+                @let final = sum.final;
+                <dl>
+                  <div><dt>Mercancía sin IVA</dt><dd>{{ money(final.merchandise) }}</dd></div>
+                  <div><dt>Gastos en la factura</dt><dd>{{ money(final.invoiceExtras) }}</dd></div>
+                  <div><dt>Gastos a otros</dt><dd>{{ money(final.otherExtras) }}</dd></div>
+                  <div class="is-main"><dt>Costo final</dt><dd>{{ money(final.total) }} <small>{{ final.currency }}</small></dd></div>
+                  @if (final.totalUsd !== null) {
+                    <div><dt>Costo final en dólares</dt><dd>{{ money(final.totalUsd) }}</dd></div>
+                  }
+                  @if (sum.incrementPercentage > 0 && final.total !== null) {
+                    <p class="pai-help">Los gastos suben {{ money(sum.incrementPercentage) }}% el costo de cada producto. El IGI se captura en la orden, en Costo real.</p>
+                  }
+                </dl>
+              }
+            </section>
+          }
+        </div>
+
+        <footer class="sai-draft__foot">
+          @if (blockers().length) {
+            <p class="sai-foot-note">Para crear la orden: {{ blockers().join(', ') }}.</p>
+          } @else if (differs()) {
+            <p class="sai-foot-note">El total no cuadra con el documento. Revísalo antes de crear la orden.</p>
+          } @else {
+            <p class="sai-foot-note sai-foot-note--ok">Todo listo. Se abre el alta para revisar y guardar.</p>
+          }
+          <button type="button" class="lp-btn lp-btn--primary" [disabled]="blockers().length > 0" (click)="createOrder()">Crear orden ({{ lines().length }})</button>
+        </footer>
+      </section>
+    </div>
+  </div>
+</div>

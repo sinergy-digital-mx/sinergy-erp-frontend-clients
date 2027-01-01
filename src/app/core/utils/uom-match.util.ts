@@ -4,9 +4,9 @@ const UOM_ALIASES: readonly string[][] = [
   ['gramo', 'g', 'gr', 'grs', 'gramos'],
   ['libra', 'lb', 'lbs', 'libras'],
   ['litro', 'l', 'lt', 'lts', 'litros'],
-  ['galon', 'gal', 'galones'],
-  ['pieza', 'pz', 'pza', 'pzas', 'pzs', 'piezas', 'unidad', 'unidades', 'und'],
-  ['caja', 'cj', 'cja', 'cjas', 'cajas'],
+  ['galon', 'gal', 'galones', 'gallon', 'gallons'],
+  ['pieza', 'pz', 'pza', 'pzas', 'pzs', 'piezas', 'unidad', 'unidades', 'und', 'pc', 'pcs', 'piece', 'pieces', 'ea', 'each'],
+  ['caja', 'cj', 'cja', 'cjas', 'cajas', 'box', 'boxes', 'ctn'],
   ['paquete', 'paq', 'paqs', 'pq', 'paquetes'],
   ['mazo', 'mazos', 'manojo', 'manojos', 'mjo'],
   ['docena', 'doc', 'docenas', 'dz'],
@@ -19,6 +19,11 @@ const UOM_ALIASES: readonly string[][] = [
   ['frasco', 'frascos'],
   ['lata', 'latas'],
   ['cubeta', 'cubetas'],
+  ['juego', 'juegos', 'jgo', 'set', 'sets'],
+  ['par', 'pares', 'pair', 'pairs'],
+  ['pie tabla', 'pies tabla', 'pt', 'bf', 'bdft', 'bd ft', 'board foot', 'board feet'],
+  ['pie lineal', 'pies lineales', 'pl', 'lf', 'lin ft', 'linear foot', 'linear feet'],
+  ['metro lineal', 'metros lineales', 'linear meter', 'linear meters'],
 ];
 
 function canonical(value: unknown): string {

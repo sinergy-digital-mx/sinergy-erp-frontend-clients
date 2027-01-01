@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,27 +7,18 @@ import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/
 import {
   LucideAngularModule,
   Check,
-  ChevronRight,
   CircleAlert,
   CircleHelp,
-  FileSpreadsheet,
-  FileText,
-  Mic,
-  MicOff,
-  Paperclip,
   Search,
-  Send,
-  Sparkles,
   Trash2,
-  X,
   RotateCcw,
 } from 'lucide-angular';
+import { AiOrderChatComponent, AiOrderSentMessage } from '../../../../core/components/ai-order/ai-order-chat.component';
 import { PageHeaderComponent } from '../../../../core/components/list-page';
 import { AiOrderCustomer, AiOrderLine, AiOrderProduct, AiOrderUnit, AiService } from '../../../../core/services/ai.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CustomerService } from '../../../../core/services/customer.service';
 import { ToastService } from '../../../../core/services/toast.service';
-import { downscaleImage } from '../../../../core/utils/image-downscale.util';
 import { Branch } from '../../../settings/models/branch.model';
 import { BranchService } from '../../../settings/services/branch.service';
 import { FiscalConfigurationService } from '../../../settings/services/fiscal-configuration.service';
@@ -44,31 +35,10 @@ import {
 } from '../../models/sales-order-creation-settings.model';
 import { SalesOrderSaleScope } from '../../models/sales-order.model';
 import { SalesOrderService } from '../../services/sales-order.service';
-import {
-  AiOrderData,
-  ChatFile,
-  ChatFileKind,
-  ChatMessage,
-  SalesOrderAiSessionService,
-} from '../../services/sales-order-ai-session.service';
+import { AiOrderData, SalesOrderAiSessionService } from '../../services/sales-order-ai-session.service';
 import { TimeFieldComponent } from '../../../../core/components/time-field/time-field.component';
 import { OrderWindowService } from '../../services/order-window.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
-const MAX_ATTACHMENTS = 6;
-const SHEET_RE = /\.(xlsx|xlsm|xls|csv|ods)$/i;
-
-/** Web Speech API (Chrome/Edge: webkitSpeechRecognition). */
-type SpeechRecognitionLike = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start(): void;
-  stop(): void;
-  onresult: ((event: any) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: any) => void) | null;
-};
 
 /**
  * Crear orden con IA: chat con texto, voz, fotos, PDF y Excel (la orden de compra del cliente).
@@ -79,26 +49,17 @@ type SpeechRecognitionLike = {
 @Component({
   selector: 'app-sales-order-ai',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, PageHeaderComponent, SalesTabsComponent, TimeFieldComponent],
+  imports: [AiOrderChatComponent, FormsModule, LucideAngularModule, PageHeaderComponent, SalesTabsComponent, TimeFieldComponent],
   templateUrl: './sales-order-ai.component.html',
-  styleUrl: './sales-order-ai.component.scss',
+  styleUrl: '../../../../core/components/ai-order/ai-order-page.scss',
 })
 export class SalesOrderAiComponent implements OnDestroy {
   readonly Check = Check;
   readonly CircleAlert = CircleAlert;
   readonly CircleHelp = CircleHelp;
-  readonly FileSpreadsheet = FileSpreadsheet;
-  readonly FileText = FileText;
-  readonly Mic = Mic;
-  readonly MicOff = MicOff;
-  readonly Paperclip = Paperclip;
   readonly Search = Search;
-  readonly Send = Send;
-  readonly Sparkles = Sparkles;
   readonly Trash2 = Trash2;
-  readonly X = X;
   readonly RotateCcw = RotateCcw;
-  readonly ChevronRight = ChevronRight;
 
   private readonly ai = inject(AiService);
   private readonly auth = inject(AuthService);
@@ -111,24 +72,20 @@ export class SalesOrderAiComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  @ViewChild('chatLog') chatLog?: ElementRef<HTMLElement>;
-  @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
-  @ViewChild('messageInput') messageInput?: ElementRef<HTMLTextAreaElement>;
-
-  readonly accept = 'image/*,.pdf,application/pdf,.xlsx,.xls,.xlsm,.csv,.ods';
+  private readonly chat = viewChild(AiOrderChatComponent);
+  readonly chatExamples = [
+    '«Para Alma Verde: 10 kg de cebolla blanca, 5 cajas de jitomate y 3 manojos de cilantro»',
+    'Corrige platicando: «son 8 de cebolla», «quita el cilantro».',
+  ];
 
   /** La conversación vive en el servicio: no se pierde al cambiar de vista. */
-  private readonly session = inject(SalesOrderAiSessionService);
+  readonly session = inject(SalesOrderAiSessionService);
   readonly messages = this.session.messages;
   readonly lines = this.session.lines;
   readonly draft = this.session.draft;
-  readonly attachments = this.session.attachments;
   readonly sending = this.session.sending;
-  readonly dragOver = signal(false);
   /** Qué se ve en pantallas angostas (en las demás se ven los dos). */
   readonly view = signal<'chat' | 'draft'>('chat');
-  /** Foto abierta en grande. */
-  readonly preview = signal<string | null>(null);
 
   // Cliente
   readonly customer = this.session.customer;
@@ -157,12 +114,6 @@ export class SalesOrderAiComponent implements OnDestroy {
   private destroyed = false;
   /** Cantidad 0 = «por pesar» (regla de la organización). */
   readonly zeroQtyAllowed = computed(() => this.settings().rules.allow_zero_quantity);
-
-  // Voz
-  readonly speechSupported = !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
-  readonly recording = signal(false);
-  private recognition: SpeechRecognitionLike | null = null;
-  private speechBase = '';
 
   private readonly productSearch$ = new Subject<string>();
   private readonly customerSearch$ = new Subject<string>();
@@ -318,21 +269,14 @@ export class SalesOrderAiComponent implements OnDestroy {
         }),
     );
     this.loadOrderSetup(resumed);
-    if (resumed) this.scrollChat();
   }
 
   ngOnDestroy(): void {
     this.destroyed = true;
     this.subs.unsubscribe();
-    this.stopRecording();
     if (this.keepDrafts()) this.session.persist();
     // Si las reglas no alcanzaron a cargar no se borra nada.
     else if (this.settingsLoaded) this.session.clear();
-  }
-
-  @HostListener('document:keydown.escape')
-  closePreview(): void {
-    if (this.preview()) this.preview.set(null);
   }
 
   // ---------- Datos de la orden ----------
@@ -428,103 +372,61 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   // ---------- Chat ----------
 
-  onComposerKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      this.send();
-    }
-  }
-
-  /** La caja crece con el texto (hasta 160 px). */
-  autoGrow(el: HTMLTextAreaElement): void {
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }
-
-  send(): void {
-    const text = this.draft().trim();
-    const files = this.attachments();
-    if (this.sending() || (!text && !files.length)) return;
-    this.stopRecording();
-
-    const userMessage: ChatMessage = {
-      role: 'user',
-      text,
-      files: files.map(({ name, kind, url }) => ({ name, kind, url })),
-    };
-    const history = this.messages()
-      .filter((message) => !message.error && message.text)
-      .map((message) => ({ role: message.role, text: message.text }));
-    this.messages.update((list) => [...list, userMessage]);
-    this.draft.set('');
-    this.attachments.set([]);
-    this.sending.set(true);
-    if (this.messageInput) this.messageInput.nativeElement.style.height = 'auto';
-    this.scrollChat();
-
-    const turn = this.session.turn;
+  /** El chat ya agregó el mensaje y marcó `sending`; aquí se consulta a la IA. */
+  readonly askAi = ({ text, history, files, turn }: AiOrderSentMessage): void => {
     const sentNotes = this.order().notes;
-    void Promise.all(
-      files.map(async (item) => ({
-        blob: item.kind === 'image' ? await downscaleImage(item.file, 1800, 0.85) : item.file,
-        name: item.kind === 'image' ? item.name.replace(/\.[^.]+$/, '') + '.jpg' : item.name,
-      })),
-    ).then((payload) => {
-      this.ai
-        .salesOrderTurn({
-          message: text,
-          files: payload,
-          history,
-          lines: this.lines().map((line) => ({
-            ref: line.ref,
-            quantity: line.quantity,
-            unit: line.unit,
-            note: line.note,
-            product_id: line.status === 'found' && line.product ? line.product.id : null,
-          })),
-          customerId: this.customer()?.id ?? null,
-          branchId: this.order().billing_branch_id || null,
-          notes: sentNotes,
-        })
-        .subscribe({
-          next: (result) => {
-            // Se empezó otra conversación (o se salió sin conservar esta): la respuesta ya no aplica.
-            if (turn !== this.session.turn) return;
-            this.sending.set(false);
-            this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, files: [] }]);
-            this.lines.set(result.lines);
-            // "Para mañana": la IA pone la fecha que pidió el cliente.
-            if (result.delivery_date) this.patchOrder({ expected_delivery_date: result.delivery_date });
-            if (result.delivery_time) this.patchOrder({ expected_delivery_time: result.delivery_time });
-            // La IA recibe las notas del borrador y las devuelve completas; si se editaron mientras contestaba, se respetan.
-            if (result.notes !== undefined && this.order().notes === sentNotes) this.patchOrder({ notes: result.notes ?? '' });
-            if (this.destroyed && this.keepDrafts()) this.session.persist();
-            if (!this.customer()) {
-              this.customer.set(result.customer.selected);
-              this.customerOptions.set(result.customer.options ?? []);
-              this.customerHint.set(result.customer.hint);
-            }
-            this.scrollChat();
-            this.focusComposer();
-          },
-          error: (err) => {
-            if (turn !== this.session.turn) return;
-            this.sending.set(false);
-            const message = err?.error?.message;
-            this.messages.update((list) => [
-              ...list,
-              {
-                role: 'assistant',
-                text: (Array.isArray(message) ? message[0] : message) || 'No pude procesar el mensaje. Intenta otra vez.',
-                files: [],
-                error: true,
-              },
-            ]);
-            this.scrollChat();
-          },
-        });
-    });
-  }
+    this.ai
+      .salesOrderTurn({
+        message: text,
+        files,
+        history,
+        lines: this.lines().map((line) => ({
+          ref: line.ref,
+          quantity: line.quantity,
+          unit: line.unit,
+          note: line.note,
+          product_id: line.status === 'found' && line.product ? line.product.id : null,
+        })),
+        customerId: this.customer()?.id ?? null,
+        branchId: this.order().billing_branch_id || null,
+        notes: sentNotes,
+      })
+      .subscribe({
+        next: (result) => {
+          // Se empezó otra conversación (o se salió sin conservar esta): la respuesta ya no aplica.
+          if (turn !== this.session.turn) return;
+          this.sending.set(false);
+          this.messages.update((list) => [...list, { role: 'assistant', text: result.reply, files: [] }]);
+          this.lines.set(result.lines);
+          // "Para mañana": la IA pone la fecha que pidió el cliente.
+          if (result.delivery_date) this.patchOrder({ expected_delivery_date: result.delivery_date });
+          if (result.delivery_time) this.patchOrder({ expected_delivery_time: result.delivery_time });
+          // La IA recibe las notas del borrador y las devuelve completas; si se editaron mientras contestaba, se respetan.
+          if (result.notes !== undefined && this.order().notes === sentNotes) this.patchOrder({ notes: result.notes ?? '' });
+          if (this.destroyed && this.keepDrafts()) this.session.persist();
+          if (!this.customer()) {
+            this.customer.set(result.customer.selected);
+            this.customerOptions.set(result.customer.options ?? []);
+            this.customerHint.set(result.customer.hint);
+          }
+          this.chat()?.focus();
+        },
+        error: (err) => {
+          if (turn !== this.session.turn) return;
+          this.sending.set(false);
+          const message = err?.error?.message;
+          this.messages.update((list) => [
+            ...list,
+            {
+              role: 'assistant',
+              text: (Array.isArray(message) ? message[0] : message) || 'No pude procesar el mensaje. Intenta otra vez.',
+              files: [],
+              error: true,
+            },
+          ]);
+        },
+      });
+  };
 
   reset(): void {
     if (this.sending()) return;
@@ -534,118 +436,7 @@ export class SalesOrderAiComponent implements OnDestroy {
     this.session.clear();
     this.patchOrder(setup);
     this.closeSearch();
-    this.focusComposer();
-  }
-
-  // ---------- Archivos ----------
-
-  openFilePicker(): void {
-    this.fileInput?.nativeElement.click();
-  }
-
-  onFilesPicked(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.addFiles(Array.from(input.files ?? []));
-    input.value = '';
-  }
-
-  /** Ctrl+V de una captura o archivo en el cuadro de texto. */
-  onPaste(event: ClipboardEvent): void {
-    const files = Array.from(event.clipboardData?.files ?? []);
-    if (!files.length) return;
-    event.preventDefault();
-    this.addFiles(files);
-  }
-
-  onDragOver(event: DragEvent): void {
-    if (!event.dataTransfer?.types.includes('Files')) return;
-    event.preventDefault();
-    this.dragOver.set(true);
-  }
-
-  onDrop(event: DragEvent): void {
-    event.preventDefault();
-    this.dragOver.set(false);
-    this.addFiles(Array.from(event.dataTransfer?.files ?? []));
-  }
-
-  removeAttachment(index: number): void {
-    this.attachments.update((list) => list.filter((_, i) => i !== index));
-  }
-
-  /** Abre el archivo: la foto en grande; el PDF en otra pestaña. */
-  openFile(file: ChatFile): void {
-    if (!file.url) {
-      this.toast.info('El archivo ya no está disponible: se recargó la página. Adjúntalo otra vez si lo necesitas.');
-      return;
-    }
-    if (file.kind === 'image') this.preview.set(file.url);
-    else if (file.kind === 'pdf') window.open(file.url, '_blank', 'noopener');
-  }
-
-  private addFiles(files: File[]): void {
-    const accepted = files
-      .map((file) => ({ file, kind: fileKind(file) }))
-      .filter((item): item is { file: File; kind: ChatFileKind } => item.kind !== null);
-    if (accepted.length < files.length) this.toast.warning('Solo se aceptan fotos, PDF y Excel (o CSV).');
-    const room = MAX_ATTACHMENTS - this.attachments().length;
-    if (accepted.length > room) this.toast.warning(`Máximo ${MAX_ATTACHMENTS} archivos por mensaje.`);
-    const added = accepted.slice(0, Math.max(0, room)).map(({ file, kind }) => {
-      const url = URL.createObjectURL(file);
-      this.session.trackUrl(url);
-      return { file, kind, name: file.name || 'archivo', url };
-    });
-    if (added.length) this.attachments.update((list) => [...list, ...added]);
-    this.focusComposer();
-  }
-
-  // ---------- Voz ----------
-
-  toggleRecording(): void {
-    if (this.recording()) {
-      this.stopRecording();
-      return;
-    }
-    const Ctor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!Ctor) {
-      this.toast.warning('Este navegador no permite dictar. Usa Chrome o Edge.');
-      return;
-    }
-    const recognition: SpeechRecognitionLike = new Ctor();
-    recognition.lang = 'es-MX';
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    this.speechBase = this.draft().trim() ? this.draft().trim() + ' ' : '';
-    recognition.onresult = (event: any) => {
-      let finalText = '';
-      let interim = '';
-      for (let i = 0; i < event.results.length; i++) {
-        const result = event.results[i];
-        if (result.isFinal) finalText += result[0].transcript;
-        else interim += result[0].transcript;
-      }
-      this.draft.set((this.speechBase + finalText + interim).replace(/\s+/g, ' ').trimStart());
-      if (this.messageInput) this.autoGrow(this.messageInput.nativeElement);
-    };
-    recognition.onerror = (event: any) => {
-      if (event?.error === 'not-allowed') this.toast.error('Permite el micrófono en el navegador para dictar.');
-      this.recording.set(false);
-    };
-    recognition.onend = () => this.recording.set(false);
-    this.recognition = recognition;
-    recognition.start();
-    this.recording.set(true);
-  }
-
-  private stopRecording(): void {
-    if (!this.recognition) return;
-    try {
-      this.recognition.stop();
-    } catch {
-      /* ya se detuvo */
-    }
-    this.recognition = null;
-    this.recording.set(false);
+    this.chat()?.focus();
   }
 
   // ---------- Cliente ----------
@@ -884,26 +675,8 @@ export class SalesOrderAiComponent implements OnDestroy {
 
   showView(view: 'chat' | 'draft'): void {
     this.view.set(view);
-    if (view === 'chat') this.scrollChat();
+    if (view === 'chat') this.chat()?.scrollToEnd();
   }
-
-  private scrollChat(): void {
-    setTimeout(() => {
-      const el = this.chatLog?.nativeElement;
-      if (el) el.scrollTop = el.scrollHeight;
-    }, 30);
-  }
-
-  private focusComposer(): void {
-    setTimeout(() => this.messageInput?.nativeElement.focus(), 0);
-  }
-}
-
-function fileKind(file: File): ChatFileKind | null {
-  if (file.type.startsWith('image/')) return 'image';
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return 'pdf';
-  if (SHEET_RE.test(file.name) || /spreadsheet|excel|csv/i.test(file.type)) return 'sheet';
-  return null;
 }
 
 /** Cliente de la búsqueda: su nombre primero; la empresa como detalle. */

@@ -314,3 +314,9 @@
   -webkit-tap-highlight-color: transparent;
   min-height: 44px;
 }
+
+// Orden armada con IA: gastos que se guardan junto con la orden.
+.oc-ai-note {
+  flex: none;
+  margin: 0 0 0.5rem;
+}

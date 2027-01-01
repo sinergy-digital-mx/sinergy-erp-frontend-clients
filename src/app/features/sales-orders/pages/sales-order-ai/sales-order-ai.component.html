@@ -21,129 +21,19 @@
   </nav>
   <div class="sai__grid" [class.is-draft]="view() === 'draft'">
     <!-- Chat -->
-    <section
+    <app-ai-order-chat
       class="sai-chat"
-      [class.is-drag]="dragOver()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="dragOver.set(false)"
-      (drop)="onDrop($event)"
-      aria-label="Chat con la IA">
-      <div class="sai-chat__log" #chatLog>
-        @if (!messages().length) {
-          <div class="sai-welcome">
-            <span class="sai-welcome__icon"><lucide-icon [img]="Sparkles" [size]="20"></lucide-icon></span>
-            <h3>Crea la orden platicando</h3>
-            <p>Escribe o dicta el pedido, o sube la orden de compra del cliente: foto, captura, PDF o Excel.</p>
-            <ul>
-              <li>«Para Alma Verde: 10 kg de cebolla blanca, 5 cajas de jitomate y 3 manojos de cilantro»</li>
-              <li>Pega la captura con <kbd>Ctrl+V</kbd> o arrastra el archivo aquí y escribe «para el cliente tal».</li>
-              <li>Corrige platicando: «son 8 de cebolla», «quita el cilantro».</li>
-            </ul>
-          </div>
-        }
-        @for (message of messages(); track $index) {
-          <div class="sai-msg" [class.sai-msg--user]="message.role === 'user'" [class.sai-msg--error]="message.error">
-            @if (message.files.length) {
-              <div class="sai-msg__files">
-                @for (file of message.files; track $index) {
-                  @if (file.kind === 'image' && file.url) {
-                    <button type="button" class="sai-msg__img" (click)="openFile(file)" title="Ver en grande">
-                      <img [src]="file.url" [alt]="file.name" />
-                    </button>
-                  } @else {
-                    <button type="button" class="sai-file" [class.is-link]="file.kind === 'pdf' && !!file.url" (click)="openFile(file)" [title]="file.kind === 'pdf' ? 'Abrir PDF' : file.name">
-                      <lucide-icon [img]="file.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="14"></lucide-icon>
-                      <span>{{ file.name }}</span>
-                    </button>
-                  }
-                }
-              </div>
-            }
-            @if (message.text) {
-              <p class="sai-msg__text">{{ message.text }}</p>
-            }
-          </div>
-        }
-        @if (sending()) {
-          <div class="sai-msg sai-msg--typing" aria-live="polite">
-            <span></span><span></span><span></span>
-            <em>Leyendo el pedido…</em>
-          </div>
-        } @else if (messages().length && lines().length) {
-          <button type="button" class="sai-go" (click)="showView('draft')">
-            <span>
-              <strong>Revisar la orden</strong>
-              <small>{{ lines().length }} {{ lines().length === 1 ? 'producto' : 'productos' }}{{ pendingLines() ? ' · ' + pendingLines() + ' por resolver' : '' }}</small>
-            </span>
-            <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
-          </button>
-        }
-      </div>
-
-      <div class="sai-composer">
-        <div class="sai-box" [class.is-rec]="recording()" (click)="messageInput.focus()">
-          @if (attachments().length) {
-            <div class="sai-box__files">
-              @for (item of attachments(); track item.url; let i = $index) {
-                <span class="sai-thumb" [class.sai-thumb--file]="item.kind !== 'image'" [title]="item.name">
-                  @if (item.kind === 'image') {
-                    <img [src]="item.url" [alt]="item.name" (click)="openFile(item); $event.stopPropagation()" />
-                  } @else {
-                    <span class="sai-thumb__file">
-                      <lucide-icon [img]="item.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="16"></lucide-icon>
-                      <span>{{ item.name }}</span>
-                    </span>
-                  }
-                  <button type="button" (click)="removeAttachment(i); $event.stopPropagation()" aria-label="Quitar imagen" title="Quitar">
-                    <lucide-icon [img]="X" [size]="11"></lucide-icon>
-                  </button>
-                </span>
-              }
-            </div>
-          }
-          <textarea
-            #messageInput
-            class="form-textarea sai-box__input"
-            rows="1"
-            [ngModel]="draft()"
-            (ngModelChange)="draft.set($event); autoGrow(messageInput)"
-            (keydown)="onComposerKeydown($event)"
-            (paste)="onPaste($event)"
-            [placeholder]="recording() ? 'Te escucho…' : 'Escribe el pedido…'"
-            aria-label="Mensaje para la IA"></textarea>
-          <div class="sai-box__bar">
-            <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Adjuntar foto, PDF o Excel (también Ctrl+V o arrastrar)">
-              <lucide-icon [img]="Paperclip" [size]="15"></lucide-icon>
-              <span>Adjuntar</span>
-            </button>
-            <input #fileInput type="file" [accept]="accept" multiple hidden (change)="onFilesPicked($event)" />
-            @if (speechSupported) {
-              <button
-                type="button"
-                class="sai-chip-btn"
-                [class.is-rec]="recording()"
-                (click)="toggleRecording(); $event.stopPropagation()"
-                [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
-                [attr.aria-pressed]="recording()">
-                <lucide-icon [img]="recording() ? MicOff : Mic" [size]="15"></lucide-icon>
-                <span>{{ recording() ? 'Detener' : 'Dictar' }}</span>
-              </button>
-            }
-            <span class="sai-box__spacer"></span>
-            <span class="sai-box__hint"><kbd>Enter</kbd> envía</span>
-            <button
-              type="button"
-              class="sai-send"
-              (click)="send(); $event.stopPropagation()"
-              [disabled]="sending() || (!draft().trim() && !attachments().length)"
-              title="Enviar (Enter) · Shift+Enter salto de línea"
-              aria-label="Enviar">
-              <lucide-icon [img]="Send" [size]="16"></lucide-icon>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+      [session]="session"
+      [ask]="askAi"
+      title="Crea la orden platicando"
+      intro="Escribe o dicta el pedido, o sube la orden de compra del cliente: foto, captura, PDF o Excel."
+      [examples]="chatExamples"
+      pasteHint=" y escribe «para el cliente tal»"
+      placeholder="Escribe el pedido…"
+      working="Leyendo el pedido…"
+      [lineCount]="lines().length"
+      [pendingCount]="pendingLines()"
+      (review)="showView('draft')" />
 
     <!-- Borrador -->
     <section class="sai-draft" aria-label="Borrador de la orden">
@@ -466,13 +356,4 @@
     </section>
   </div>
   </div>
-
-  @if (preview()) {
-    <div class="sai-lightbox" (click)="preview.set(null)" role="dialog" aria-label="Foto en grande">
-      <img [src]="preview()!" alt="Foto en grande" (click)="$event.stopPropagation()" />
-      <button type="button" class="sai-lightbox__close" (click)="preview.set(null)" aria-label="Cerrar">
-        <lucide-icon [img]="X" [size]="18"></lucide-icon>
-      </button>
-    </div>
-  }
 </div>

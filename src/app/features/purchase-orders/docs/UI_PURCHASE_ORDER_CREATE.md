@@ -2,6 +2,10 @@
 
 Componente: `purchase-orders/components/create-purchase-order-modal`. Formulario de página (editar): `pages/purchase-order-form`.
 
+## 2026-12-31 — Alta desde el borrador de IA
+
+- El alta acepta `data.aiOrder` (`PurchaseOrderAiPrefill`): llena datos, productos y, al guardar, los gastos de Costo real. Ver `UI_PURCHASE_ORDER_AI.md`.
+
 ## 2026-12-10 — Sin almacén, razón social por defecto y pestaña Productos
 
 - Se quita "Buscar almacén" y el campo Almacén: el almacén se elige por artículo al recibir (un producto va al seco y otro al frío).

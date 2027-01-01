@@ -15,4 +15,11 @@ describe('findUomByText', () => {
     expect(findUomByText(uoms, '')).toBeUndefined();
     expect(findUomByText(null, 'kg')).toBeUndefined();
   });
+
+  it('reconoce unidades de facturas de madera y herrajes', () => {
+    const units = ['Pieza', 'Pie Tabla', 'Juego'].map((uom_name) => ({ uom_name }));
+    expect(findUomByText(units, 'BF')?.uom_name).toBe('Pie Tabla');
+    expect(findUomByText(units, 'PCS')?.uom_name).toBe('Pieza');
+    expect(findUomByText(units, 'SETS')?.uom_name).toBe('Juego');
+  });
 });

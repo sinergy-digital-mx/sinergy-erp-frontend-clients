@@ -1,0 +1,126 @@
+<div class="sai-chat__log" #chatLog>
+  @if (!session().messages().length) {
+    <div class="sai-welcome">
+      <span class="sai-welcome__icon"><lucide-icon [img]="Sparkles" [size]="20"></lucide-icon></span>
+      <h3>{{ title() }}</h3>
+      <p>{{ intro() }}</p>
+      <ul>
+        @for (example of examples(); track example) {
+          <li>{{ example }}</li>
+        }
+        <li>Pega la captura con <kbd>Ctrl+V</kbd> o arrastra el archivo aquí{{ pasteHint() }}.</li>
+      </ul>
+    </div>
+  }
+  @for (message of session().messages(); track $index) {
+    <div class="sai-msg" [class.sai-msg--user]="message.role === 'user'" [class.sai-msg--error]="message.error">
+      @if (message.files.length) {
+        <div class="sai-msg__files">
+          @for (file of message.files; track $index) {
+            @if (file.kind === 'image' && file.url) {
+              <button type="button" class="sai-msg__img" (click)="openFile(file)" title="Ver en grande">
+                <img [src]="file.url" [alt]="file.name" />
+              </button>
+            } @else {
+              <button type="button" class="sai-file" [class.is-link]="file.kind === 'pdf' && !!file.url" (click)="openFile(file)" [title]="file.kind === 'pdf' ? 'Abrir PDF' : file.name">
+                <lucide-icon [img]="file.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="14"></lucide-icon>
+                <span>{{ file.name }}</span>
+              </button>
+            }
+          }
+        </div>
+      }
+      @if (message.text) {
+        <p class="sai-msg__text">{{ message.text }}</p>
+      }
+    </div>
+  }
+  @if (session().sending()) {
+    <div class="sai-msg sai-msg--typing" aria-live="polite">
+      <span></span><span></span><span></span>
+      <em>{{ working() }}</em>
+    </div>
+  } @else if (session().messages().length && lineCount()) {
+    <button type="button" class="sai-go" (click)="review.emit()">
+      <span>
+        <strong>Revisar la orden</strong>
+        <small>{{ lineCount() }} {{ lineCount() === 1 ? 'producto' : 'productos' }}{{ pendingCount() ? ' · ' + pendingCount() + ' por resolver' : '' }}</small>
+      </span>
+      <lucide-icon [img]="ChevronRight" [size]="16"></lucide-icon>
+    </button>
+  }
+</div>
+
+<div class="sai-composer">
+  <div class="sai-box" [class.is-rec]="recording()" (click)="messageInput.focus()">
+    @if (session().attachments().length) {
+      <div class="sai-box__files">
+        @for (item of session().attachments(); track item.url; let i = $index) {
+          <span class="sai-thumb" [class.sai-thumb--file]="item.kind !== 'image'" [title]="item.name">
+            @if (item.kind === 'image') {
+              <img [src]="item.url" [alt]="item.name" (click)="openFile(item); $event.stopPropagation()" />
+            } @else {
+              <span class="sai-thumb__file">
+                <lucide-icon [img]="item.kind === 'pdf' ? FileText : FileSpreadsheet" [size]="16"></lucide-icon>
+                <span>{{ item.name }}</span>
+              </span>
+            }
+            <button type="button" (click)="removeAttachment(i); $event.stopPropagation()" aria-label="Quitar imagen" title="Quitar">
+              <lucide-icon [img]="X" [size]="11"></lucide-icon>
+            </button>
+          </span>
+        }
+      </div>
+    }
+    <textarea
+      #messageInput
+      class="form-textarea sai-box__input"
+      rows="1"
+      [ngModel]="session().draft()"
+      (ngModelChange)="session().draft.set($event); autoGrow(messageInput)"
+      (keydown)="onComposerKeydown($event)"
+      (paste)="onPaste($event)"
+      [placeholder]="recording() ? 'Te escucho…' : placeholder()"
+      aria-label="Mensaje para la IA"></textarea>
+    <div class="sai-box__bar">
+      <button type="button" class="sai-chip-btn" (click)="openFilePicker(); $event.stopPropagation()" title="Adjuntar foto, PDF o Excel (también Ctrl+V o arrastrar)">
+        <lucide-icon [img]="Paperclip" [size]="15"></lucide-icon>
+        <span>Adjuntar</span>
+      </button>
+      <input #fileInput type="file" [accept]="accept" multiple hidden (change)="onFilesPicked($event)" />
+      @if (speechSupported) {
+        <button
+          type="button"
+          class="sai-chip-btn"
+          [class.is-rec]="recording()"
+          (click)="toggleRecording(); $event.stopPropagation()"
+          [title]="recording() ? 'Detener dictado' : 'Dictar con el micrófono'"
+          [attr.aria-pressed]="recording()">
+          <lucide-icon [img]="recording() ? MicOff : Mic" [size]="15"></lucide-icon>
+          <span>{{ recording() ? 'Detener' : 'Dictar' }}</span>
+        </button>
+      }
+      <span class="sai-box__spacer"></span>
+      <span class="sai-box__hint"><kbd>Enter</kbd> envía</span>
+      <button
+        type="button"
+        class="sai-send"
+        (click)="send(); $event.stopPropagation()"
+        [disabled]="session().sending() || (!session().draft().trim() && !session().attachments().length)"
+        title="Enviar (Enter) · Shift+Enter salto de línea"
+        aria-label="Enviar">
+        <lucide-icon [img]="Send" [size]="16"></lucide-icon>
+      </button>
+    </div>
+  </div>
+</div>
+
+@if (preview(); as photo) {
+  <!-- <dialog>: se dibuja encima de toda la página aunque el chat esté dentro de un contenedor. -->
+  <dialog #lightbox class="sai-lightbox" aria-label="Foto en grande" (click)="preview.set(null)" (close)="preview.set(null)">
+    <img [src]="photo" alt="Foto en grande" (click)="$event.stopPropagation()" />
+    <button type="button" class="sai-lightbox__close" aria-label="Cerrar" (click)="preview.set(null)">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </dialog>
+}
