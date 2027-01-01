@@ -1,12 +1,12 @@
 {
-  "version": "0.0.571",
-  "buildId": "0.0.571-1798771025173",
-  "builtAt": "2027-01-01T02:37:05.173Z",
+  "version": "0.0.572",
+  "buildId": "0.0.572-1798771463808",
+  "builtAt": "2027-01-01T02:44:23.808Z",
   "channel": "frontend",
   "changes": [
     {
-      "scope": "frontend",
-      "message": "Crear órdenes de compra con IA (Maderería): sube la factura y la cuenta de gastos, revisa productos, gastos y totales, y confirma antes de guardar",
+      "scope": "backend",
+      "message": "Órdenes de compra con IA: se corrigió el error que rechazaba las imágenes y documentos",
       "module": "purchase-orders",
       "moduleLabel": "Órdenes de compra"
     }
