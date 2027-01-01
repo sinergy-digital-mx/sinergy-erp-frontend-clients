@@ -6,6 +6,9 @@ import {
   MadereriaInventoryImportJob,
   MadereriaInventoryImportJobStatus,
   MadereriaInventoryImportResult,
+  OrganizationResetPreview,
+  OrganizationResetState,
+  WarehouseStock,
 } from '../models/madereria-inventory-import.model';
 
 @Injectable({
@@ -39,6 +42,30 @@ export class MadereriaInventoryImportService {
     );
   }
 
+  getWarehouseStock(warehouseId: string): Observable<WarehouseStock> {
+    return this.http
+      .get<unknown>(`${this.apiUrl}/warehouses/${warehouseId}/stock`)
+      .pipe(map((response) => this.unwrapData(response) as WarehouseStock));
+  }
+
+  getResetPreview(): Observable<OrganizationResetPreview> {
+    return this.http
+      .get<unknown>(`${this.apiUrl}/reset`)
+      .pipe(map((response) => this.unwrapData(response) as OrganizationResetPreview));
+  }
+
+  getResetStatus(): Observable<OrganizationResetState> {
+    return this.http
+      .get<unknown>(`${this.apiUrl}/reset/status`)
+      .pipe(map((response) => this.unwrapData(response) as OrganizationResetState));
+  }
+
+  startReset(confirmation: string, includeQuotations: boolean): Observable<OrganizationResetState> {
+    return this.http
+      .post<unknown>(`${this.apiUrl}/reset`, { confirmation, include_quotations: includeQuotations })
+      .pipe(map((response) => this.unwrapData(response) as OrganizationResetState));
+  }
+
   private unwrapJob(response: unknown): MadereriaInventoryImportJob {
     const raw = this.unwrapData(response);
     const job = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -64,8 +91,10 @@ export class MadereriaInventoryImportService {
       warehouse_id: result.warehouse_id ?? '',
       warehouse_name: result.warehouse_name ?? '',
       file_rows: result.file_rows ?? 0,
+      products_existing: result.products_existing ?? 0,
       products_created: result.products_created ?? [],
       prices_created: result.prices_created ?? 0,
+      prices_kept: result.prices_kept ?? 0,
       costs_created: result.costs_created ?? 0,
       costs_updated: result.costs_updated ?? 0,
       batches_created: result.batches_created ?? 0,

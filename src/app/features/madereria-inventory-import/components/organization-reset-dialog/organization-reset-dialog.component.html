@@ -1,0 +1,78 @@
+<div class="trf-modal rst">
+  <header class="trf-modal__head">
+    <div class="trf-modal__heading">
+      <h2 class="trf-modal__title">{{ done() ? 'Datos de prueba borrados' : 'Borrar datos de prueba' }}</h2>
+    </div>
+    <button type="button" class="trf-modal__close" (click)="close()" [disabled]="running()" aria-label="Cerrar">
+      <lucide-icon [img]="X" [size]="18"></lucide-icon>
+    </button>
+  </header>
+
+  <div class="trf-modal__body">
+    @if (done()) {
+      <p class="rst__lead">Se borró todo esto. Antes se guardó un respaldo.</p>
+    } @else {
+      <p class="rst__lead">Se borra de <strong>todas las razones sociales y sucursales</strong>. No se puede deshacer desde el sistema.</p>
+    }
+
+    <ul class="rst__list">
+      @for (row of done() ? deletedRows() : main; track row.table) {
+        <li><span>{{ row.label }}</span><strong>{{ row.total | number }}</strong></li>
+      }
+    </ul>
+
+    @if (!done()) {
+      <label class="rst__option">
+        <input type="checkbox" [ngModel]="includeQuotations()" (ngModelChange)="includeQuotations.set($event)" [disabled]="running()" />
+        <span>
+          <strong>Borrar también cotizaciones, anticipos y cortes de caja</strong>
+          <small>
+            @for (row of optional; track row.table) {
+              {{ row.label }}: {{ row.total | number }}{{ $last ? '.' : ' · ' }}
+            }
+            Si no lo marcas, se quedan.
+          </small>
+        </span>
+      </label>
+    }
+
+    <p class="rst__note">
+      Con las órdenes se van sus cobros, adeudos, documentos y facturas de prueba.
+      No se toca el catálogo, precios, clientes, proveedores, usuarios, almacenes ni la configuración.
+      @if (preview.real_invoices > 0) {
+        Tampoco {{ preview.real_invoices === 1 ? 'la factura real' : 'las ' + preview.real_invoices + ' facturas reales' }} ante el SAT (ya canceladas).
+      }
+    </p>
+
+    @if (running()) {
+      <div class="rst__progress" role="status">
+        <span>{{ state()?.message || 'Preparando…' }}</span>
+        <span class="lp-num">{{ state()?.percent || 0 }}%</span>
+        <div class="rst__bar"><div [style.width.%]="state()?.percent || 0"></div></div>
+      </div>
+    } @else if (preview.locked_reason) {
+      <p class="rst__error">{{ preview.locked_reason }}</p>
+    } @else if (!done()) {
+      <label class="trf-field">
+        <span class="trf-field__label">Escribe {{ confirmationWord }} para confirmar</span>
+        <input class="trf-input" type="text" autocomplete="off" [ngModel]="confirmation()" (ngModelChange)="confirmation.set($event)" (keyup.enter)="confirm()" />
+      </label>
+    }
+    @if (error()) {
+      <p class="rst__error" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <footer class="trf-modal__foot">
+    <div class="trf-modal__foot-actions">
+      @if (done()) {
+        <button type="button" class="trf-btn trf-btn--primary" (click)="close()">Cerrar</button>
+      } @else {
+        <button type="button" class="trf-btn" (click)="close()" [disabled]="running()">Cancelar</button>
+        <button type="button" class="trf-btn rst__confirm" (click)="confirm()" [disabled]="!canConfirm()">
+          {{ running() ? 'Borrando…' : 'Borrar todo' }}
+        </button>
+      }
+    </div>
+  </footer>
+</div>

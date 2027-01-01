@@ -1,0 +1,130 @@
+// Mismo formato de modales de Transferencias.
+@use '../../../inventory/styles/transfer-modal' as modal;
+
+@include modal.panel;
+@include modal.chrome;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 90vh;
+}
+
+.rst {
+  max-height: 90vh;
+}
+
+.rst__lead {
+  margin: 0 0 12px;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rst__list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 12px;
+    color: #334155;
+    font-size: 13px;
+
+    & + li {
+      border-top: 1px solid #f1f5f9;
+    }
+  }
+
+  strong {
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.rst__option {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  color: #0f172a;
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.rst__note {
+  margin: 12px 0 14px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.rst__error {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid #fecdd3;
+  border-radius: 10px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 13px;
+}
+
+.rst__progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  color: #334155;
+  font-size: 13px;
+}
+
+.rst__bar {
+  flex: 1 0 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5e7eb;
+
+  div {
+    height: 100%;
+    border-radius: inherit;
+    background: #be123c;
+    transition: width 0.15s ease;
+  }
+}
+
+.rst__confirm:not(:disabled) {
+  border-color: #be123c;
+  background: #be123c;
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: #9f1239;
+  }
+}

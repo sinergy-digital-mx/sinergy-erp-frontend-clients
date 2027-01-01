@@ -1,82 +1,260 @@
-.madereria-import {
-  &__select,
-  &__file-row input[type='file'] {
-    width: 100%;
-    border: 1px solid #d1d5db;
-    border-radius: 0.375rem;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    background: #fff;
-    outline: none;
-  }
+.imp-card {
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
 
-  &__select:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  & + & {
+    margin-top: 12px;
   }
+}
 
-  &__select:disabled {
-    background: #f3f4f6;
-    color: #6b7280;
-  }
+.imp-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
 
-  &__file-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
+.imp-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
 
-  &__stat {
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    padding: 0.75rem;
-    background: #f9fafb;
-  }
-
-  &__stat-label {
-    font-size: 0.75rem;
-    color: #6b7280;
-    margin-bottom: 0.25rem;
-  }
-
-  &__stat-value {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #111827;
-  }
-
-  &__list {
+  h3 {
     margin: 0;
-    padding-left: 1.1rem;
-    font-size: 0.875rem;
-    color: #374151;
-    max-height: 16rem;
-    overflow: auto;
+    color: #0f172a;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+}
+
+.imp-reset {
+  color: #be123c;
+}
+
+.imp-form {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 1023px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  &__list--errors {
-    color: #991b1b;
+  @media (max-width: 639px) {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  &__progress {
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
-    padding: 0.85rem 1rem;
-    background: #f8fafc;
+.imp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  > span {
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 600;
   }
+}
 
-  &__bar {
-    height: 0.5rem;
-    border-radius: 999px;
-    background: #e5e7eb;
-    overflow: hidden;
-  }
+// `:not(#imp-none)` le gana a la regla global de `select` (40px).
+.imp-select:not(#imp-none) {
+  width: 100%;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 1.8rem 0 0.6rem !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 8px !important;
+  font-size: 0.82rem !important;
+  line-height: 32px !important;
+  text-overflow: ellipsis;
+}
 
-  &__bar-fill {
+.imp-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-width: 0;
+}
+
+.imp-file__name {
+  overflow: hidden;
+  color: #475569;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.imp-note {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.imp-note--warn {
+  padding: 8px 12px;
+  border: 1px solid #fcd9a8;
+  border-radius: 8px;
+  background: #fff8ec;
+  color: #7c2d12;
+}
+
+.imp-note--error {
+  color: #be123c;
+}
+
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+
+.imp-hint {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.imp-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 14px;
+  color: #334155;
+  font-size: 0.8rem;
+}
+
+.imp-bar {
+  flex: 1 0 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5e7eb;
+
+  div {
     height: 100%;
-    border-radius: 999px;
-    background: #4f46e5;
-    transition: width 0.25s ease;
+    border-radius: inherit;
+    background: #2563eb;
+    transition: width 0.15s ease;
+  }
+}
+
+.imp-errors {
+  margin: 12px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 0.8rem;
+
+  ul {
+    max-height: 160px;
+    margin: 4px 0 0;
+    padding-left: 18px;
+    overflow: auto;
+    list-style: disc;
+  }
+}
+
+.imp-extra p {
+  margin: 10px 14px 0;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.imp-table__title {
+  margin: 14px 14px 8px;
+  color: #0f172a;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.imp-empty {
+  margin: 0 14px 14px;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.imp-table {
+  border-top: 1px solid #e5e7eb;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  th,
+  td {
+    padding: 5px 14px;
+    text-align: left;
+  }
+
+  th {
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  td {
+    border-top: 1px solid #f1f5f9;
+    color: #334155;
+  }
+
+  .imp-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .imp-sku {
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  // Abajo de 1280px: una tarjeta por producto.
+  @media (max-width: 1279px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 14px;
+      padding: 9px 14px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+    }
+
+    .imp-name {
+      flex: 1 0 100%;
+      order: -1;
+      color: #0f172a;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label) ': ';
+      color: #94a3b8;
+    }
   }
 }
