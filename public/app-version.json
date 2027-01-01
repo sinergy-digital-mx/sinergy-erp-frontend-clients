@@ -1,20 +1,26 @@
 {
-  "version": "0.0.568",
-  "buildId": "0.0.568-1798751486933",
-  "builtAt": "2026-12-31T21:11:26.933Z",
+  "version": "0.0.569",
+  "buildId": "0.0.569-1798764944979",
+  "builtAt": "2027-01-01T00:55:44.979Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Transferencias: si el destino recibe menos, lo que faltó regresa solo al lote de origen, con aviso antes de confirmar y nota en la transferencia",
+      "message": "Maderería, importación de inventario: crea los productos que falten y muestra el resultado con descarga en Excel; IVA 8%; cada lote queda en el historial",
       "module": "inventory",
-      "moduleLabel": "Inventario"
+      "moduleLabel": "Inventario",
+      "requires": [
+        "madereria_inventory_import"
+      ]
     },
     {
-      "scope": "backend",
-      "message": "El IVA y el total recibidos ya cuadran con la factura del proveedor, sin diferencias de centavos",
-      "module": "purchase-orders",
-      "moduleLabel": "Órdenes de compra"
+      "scope": "frontend",
+      "message": "Maderería, importación de inventario: botón para borrar los datos de prueba antes de entrar a producción, con respaldo previo",
+      "module": "inventory",
+      "moduleLabel": "Inventario",
+      "requires": [
+        "madereria_inventory_import"
+      ]
     }
   ]
 }
