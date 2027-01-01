@@ -42,7 +42,6 @@ export class OrganizationResetDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly confirmation = signal('');
-  readonly includeQuotations = signal(false);
   readonly state = signal<OrganizationResetState | null>(null);
   readonly starting = signal(false);
   readonly error = signal('');
@@ -52,9 +51,11 @@ export class OrganizationResetDialogComponent {
   readonly canConfirm = computed(
     () => !this.running() && !this.preview.locked_reason && this.confirmation().trim().toUpperCase() === CONFIRMATION,
   );
-  readonly main = this.rows(Object.keys(LABELS).slice(0, 6));
-  readonly optional = this.rows(Object.keys(LABELS).slice(6));
-  readonly deletedRows = computed(() => (this.includeQuotations() ? [...this.main, ...this.optional] : this.main));
+  readonly rows = Object.entries(LABELS).map(([table, label]) => ({
+    table,
+    label,
+    total: this.preview.counts.find((item) => item.table === table)?.total ?? 0,
+  }));
 
   constructor() {
     this.dialogRef.addPanelClass('trf-modal-panel');
@@ -66,7 +67,7 @@ export class OrganizationResetDialogComponent {
     this.error.set('');
     this.starting.set(true);
     this.service
-      .startReset(this.confirmation(), this.includeQuotations())
+      .startReset(this.confirmation())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (state) => this.follow(state),
@@ -103,13 +104,5 @@ export class OrganizationResetDialogComponent {
           this.error.set(next.error || 'El borrado se interrumpió. Cierra esta ventana y revisa los totales.');
         }
       });
-  }
-
-  private rows(tables: string[]) {
-    return tables.map((table) => ({
-      table,
-      label: LABELS[table],
-      total: this.preview.counts.find((item) => item.table === table)?.total ?? 0,
-    }));
   }
 }

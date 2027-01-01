@@ -60,9 +60,9 @@ export class MadereriaInventoryImportService {
       .pipe(map((response) => this.unwrapData(response) as OrganizationResetState));
   }
 
-  startReset(confirmation: string, includeQuotations: boolean): Observable<OrganizationResetState> {
+  startReset(confirmation: string): Observable<OrganizationResetState> {
     return this.http
-      .post<unknown>(`${this.apiUrl}/reset`, { confirmation, include_quotations: includeQuotations })
+      .post<unknown>(`${this.apiUrl}/reset`, { confirmation, include_quotations: true })
       .pipe(map((response) => this.unwrapData(response) as OrganizationResetState));
   }
 

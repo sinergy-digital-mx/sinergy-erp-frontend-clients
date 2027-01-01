@@ -16,25 +16,10 @@
     }
 
     <ul class="rst__list">
-      @for (row of done() ? deletedRows() : main; track row.table) {
+      @for (row of rows; track row.table) {
         <li><span>{{ row.label }}</span><strong>{{ row.total | number }}</strong></li>
       }
     </ul>
-
-    @if (!done()) {
-      <label class="rst__option">
-        <input type="checkbox" [ngModel]="includeQuotations()" (ngModelChange)="includeQuotations.set($event)" [disabled]="running()" />
-        <span>
-          <strong>Borrar también cotizaciones, anticipos y cortes de caja</strong>
-          <small>
-            @for (row of optional; track row.table) {
-              {{ row.label }}: {{ row.total | number }}{{ $last ? '.' : ' · ' }}
-            }
-            Si no lo marcas, se quedan.
-          </small>
-        </span>
-      </label>
-    }
 
     <p class="rst__note">
       Con las órdenes se van sus cobros, adeudos, documentos y facturas de prueba.
