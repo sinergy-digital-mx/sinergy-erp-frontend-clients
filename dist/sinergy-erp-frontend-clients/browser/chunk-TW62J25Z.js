@@ -1,1 +1,0 @@
-import{U as i,f as a}from"./chunk-VK6AUAEB.js";import{i as o}from"./chunk-VFEE67CR.js";import{fa as r}from"./chunk-NQQVYWK4.js";var p=()=>{let e=r(i),n=r(o);if(!a(e.user_info?.tenant_id))return!0;let t=e.resolvePostLoginRoute();return n.navigateByUrl(t&&t!=="/properties"&&t!=="/contracts"?t:"/customers"),!1};export{p as a};

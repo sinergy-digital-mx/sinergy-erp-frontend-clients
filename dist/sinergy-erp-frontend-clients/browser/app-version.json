@@ -1,17 +1,14 @@
 {
-  "version": "0.0.570",
-  "buildId": "0.0.570-1798768002634",
-  "builtAt": "2027-01-01T01:46:42.634Z",
+  "version": "0.0.571",
+  "buildId": "0.0.571-1798771025173",
+  "builtAt": "2027-01-01T02:37:05.173Z",
   "channel": "frontend",
   "changes": [
     {
       "scope": "frontend",
-      "message": "Maderería, borrar datos de prueba: incluye siempre cotizaciones, anticipos y cortes de caja",
-      "module": "inventory",
-      "moduleLabel": "Inventario",
-      "requires": [
-        "advance_payments"
-      ]
+      "message": "Crear órdenes de compra con IA (Maderería): sube la factura y la cuenta de gastos, revisa productos, gastos y totales, y confirma antes de guardar",
+      "module": "purchase-orders",
+      "moduleLabel": "Órdenes de compra"
     }
   ]
 }
