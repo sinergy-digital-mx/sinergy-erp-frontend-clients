@@ -20,6 +20,7 @@ import {
   MadereriaInventoryImportJob,
   MadereriaInventoryImportResult,
   OrganizationResetPreview,
+  StockMode,
   WarehouseStock,
 } from '../../models/madereria-inventory-import.model';
 import { MadereriaInventoryImportService } from '../../services/madereria-inventory-import.service';
@@ -59,6 +60,9 @@ export class MadereriaInventoryImportPageComponent implements OnInit {
   readonly branchId = signal('');
   readonly warehouseId = signal('');
   readonly stock = signal<WarehouseStock | null>(null);
+  readonly stockLoading = signal(false);
+  /** Sin valor de inicio: el usuario decide si la existencia se suma o se reemplaza. */
+  readonly stockMode = signal<StockMode | null>(null);
   readonly file = signal<File | null>(null);
   readonly fileError = signal('');
   readonly importing = signal(false);
@@ -66,7 +70,16 @@ export class MadereriaInventoryImportPageComponent implements OnInit {
   readonly result = signal<MadereriaInventoryImportResult | null>(null);
   readonly resetPreview = signal<OrganizationResetPreview | null>(null);
 
-  readonly canSubmit = computed(() => this.canImport && !this.importing() && !!this.file() && !!this.warehouseId());
+  readonly asksStockMode = computed(() => !!this.stock()?.batches);
+  readonly canSubmit = computed(
+    () =>
+      this.canImport &&
+      !this.importing() &&
+      !this.stockLoading() &&
+      !!this.file() &&
+      !!this.warehouseId() &&
+      (!this.asksStockMode() || !!this.stockMode()),
+  );
   readonly percent = computed(() => Math.min(100, Math.max(0, this.job()?.percent ?? 0)));
   readonly stats = computed(() => {
     const result = this.result();
@@ -129,12 +142,24 @@ export class MadereriaInventoryImportPageComponent implements OnInit {
   selectWarehouse(id: string): void {
     this.warehouseId.set(id);
     this.stock.set(null);
+    this.stockMode.set(null);
+    this.stockLoading.set(false);
     this.stockSub?.unsubscribe();
     if (!id || !this.canImport) return;
+    this.stockLoading.set(true);
     this.stockSub = this.importService
       .getWarehouseStock(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (stock) => this.stock.set(stock), error: () => this.stock.set(null) });
+      .subscribe({
+        next: (stock) => {
+          this.stock.set(stock);
+          this.stockLoading.set(false);
+        },
+        error: (err) => {
+          this.stockLoading.set(false);
+          this.toast.error(resolveHttpErrorMessage(err, 'No se pudo revisar la existencia del almacén'));
+        },
+      });
   }
 
   selectFile(input: HTMLInputElement): void {
@@ -158,6 +183,7 @@ export class MadereriaInventoryImportPageComponent implements OnInit {
         fiscal_configuration_id: this.companyId(),
         billing_branch_id: this.branchId(),
         warehouse_id: this.warehouseId(),
+        stock_mode: this.stockMode(),
       })
       .pipe(
         switchMap((job) => {

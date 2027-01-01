@@ -2,6 +2,10 @@
 
 API y reglas: `sinergy-erp-backend-clients/src/api/madereria-inventory-import/docs/UI_MADERERIA_INVENTORY_IMPORT.md`.
 
+## 2026-12-31 — Pregunta si se suma o se reemplaza
+
+Motivo: antes solo avisaba que se sumaba. Si el almacén ya tiene existencia hay que elegir **Sumar** o **Reemplazar**; ninguna viene marcada y sin elegir no deja importar. Al cambiar de almacén se vuelve a preguntar. Se manda como `stock_mode`.
+
 ## 2026-12-31 — El borrado incluye siempre cotizaciones y cortes
 
 Se quitó la casilla: cotizaciones, anticipos y cortes de caja salen en la lista y se borran siempre con lo demás. Todo es de prueba y no debe quedar nada a medias. La pantalla manda `include_quotations: true`.

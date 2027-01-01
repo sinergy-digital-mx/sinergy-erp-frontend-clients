@@ -33,6 +33,8 @@ export interface MadereriaInventoryImportResult {
   costs_created: number;
   costs_updated: number;
   batches_created: number;
+  /** Lotes anteriores que quedaron en cero al reemplazar. */
+  batches_replaced: number;
   sat_claves_saved?: number;
   uoms_created?: string[];
   skipped: MadereriaInventoryImportSkippedRow[];
@@ -52,6 +54,9 @@ export interface MadereriaInventoryImportJob {
   result: MadereriaInventoryImportResult | null;
   error: string | null;
 }
+
+/** Qué hacer con la existencia que ya tiene el almacén. */
+export type StockMode = 'add' | 'replace';
 
 export interface WarehouseStock {
   batches: number;

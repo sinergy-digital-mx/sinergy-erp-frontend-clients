@@ -8,6 +8,7 @@ import {
   MadereriaInventoryImportResult,
   OrganizationResetPreview,
   OrganizationResetState,
+  StockMode,
   WarehouseStock,
 } from '../models/madereria-inventory-import.model';
 
@@ -24,12 +25,14 @@ export class MadereriaInventoryImportService {
     fiscal_configuration_id: string;
     billing_branch_id: string;
     warehouse_id: string;
+    stock_mode: StockMode | null;
   }): Observable<MadereriaInventoryImportJob> {
     const formData = new FormData();
     formData.append('file', payload.file);
     formData.append('fiscal_configuration_id', payload.fiscal_configuration_id);
     formData.append('billing_branch_id', payload.billing_branch_id);
     formData.append('warehouse_id', payload.warehouse_id);
+    if (payload.stock_mode) formData.append('stock_mode', payload.stock_mode);
 
     return this.http.post<unknown>(this.apiUrl, formData).pipe(
       map((response) => this.unwrapJob(response))
@@ -98,6 +101,7 @@ export class MadereriaInventoryImportService {
       costs_created: result.costs_created ?? 0,
       costs_updated: result.costs_updated ?? 0,
       batches_created: result.batches_created ?? 0,
+      batches_replaced: result.batches_replaced ?? 0,
       sat_claves_saved: result.sat_claves_saved ?? 0,
       uoms_created: Array.isArray(result.uoms_created) ? result.uoms_created : [],
       skipped: result.skipped ?? [],

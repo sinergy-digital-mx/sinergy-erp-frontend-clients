@@ -96,12 +96,72 @@
   line-height: 1.45;
 }
 
-.imp-note--warn {
-  padding: 8px 12px;
-  border: 1px solid #fcd9a8;
+.imp-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: #0f172a;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  @media (max-width: 639px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.imp-mode__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
-  background: #fff8ec;
-  color: #7c2d12;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 1px 0 0;
+    accent-color: #2563eb;
+  }
+
+  strong {
+    display: block;
+    color: #0f172a;
+    font-size: 0.82rem;
+  }
+
+  small {
+    color: #475569;
+    font-size: 0.76rem;
+    line-height: 1.4;
+  }
+
+  &.is-on {
+    border-color: #2563eb;
+    background: #eff6ff;
+  }
+}
+
+.imp-mode__option--replace {
+  input {
+    accent-color: #c2410c;
+  }
+
+  &.is-on {
+    border-color: #ea580c;
+    background: #fff7ed;
+  }
 }
 
 .imp-note--error {

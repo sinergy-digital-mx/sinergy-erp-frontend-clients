@@ -57,14 +57,28 @@
         <p class="imp-note">Puedes ver esta pantalla, pero no tienes permiso para importar.</p>
       }
       @if (stock()?.batches && !importing() && !result()) {
-        <p class="imp-note imp-note--warn">
-          Este almacén ya tiene {{ stock()!.products | number }} productos con existencia. Lo que importes se <strong>suma</strong>, no lo reemplaza.
-        </p>
+        <fieldset class="imp-mode">
+          <legend>Este almacén ya tiene {{ stock()!.products | number }} productos con existencia. ¿Qué hago con ella?</legend>
+          <label class="imp-mode__option" [class.is-on]="stockMode() === 'add'">
+            <input type="radio" name="stock-mode" value="add" [checked]="stockMode() === 'add'" (change)="stockMode.set('add')" />
+            <span>
+              <strong>Sumar</strong>
+              <small>Lo del archivo se agrega a lo que ya hay.</small>
+            </span>
+          </label>
+          <label class="imp-mode__option imp-mode__option--replace" [class.is-on]="stockMode() === 'replace'">
+            <input type="radio" name="stock-mode" value="replace" [checked]="stockMode() === 'replace'" (change)="stockMode.set('replace')" />
+            <span>
+              <strong>Reemplazar</strong>
+              <small>Queda solo lo del archivo. Lo anterior de este almacén pasa a cero, también lo que no venga en él.</small>
+            </span>
+          </label>
+        </fieldset>
       }
 
       <div class="imp-actions">
         <button type="button" class="lp-btn lp-btn--primary" (click)="submit()" [disabled]="!canSubmit()">
-          {{ importing() ? 'Importando…' : 'Importar' }}
+          {{ importing() ? 'Importando…' : stockMode() === 'replace' ? 'Reemplazar e importar' : 'Importar' }}
         </button>
         <span class="imp-hint">Lo que no esté en catálogo se crea. Los productos que ya tienen precio lo conservan.</span>
       </div>
@@ -103,6 +117,9 @@
         }
 
         <div class="imp-extra">
+          @if (res.batches_replaced) {
+            <p>La existencia anterior quedó en cero ({{ res.batches_replaced | number }} lotes).</p>
+          }
           @if (res.prices_kept) {
             <p>{{ res.prices_kept | number }} productos ya tenían otro precio en el sistema y lo conservaron.</p>
           }
